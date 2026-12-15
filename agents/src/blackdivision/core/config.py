@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -7,7 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     """Agent service settings, read from the environment / agents/.env."""
 
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    # agents/.env is found no matter which folder the service is started from
+    model_config = SettingsConfigDict(env_file=(Path(__file__).resolve().parents[3] / ".env", ".env"), extra="ignore")
 
     laravel_url: str = "http://127.0.0.1:8000"
     service_token: str

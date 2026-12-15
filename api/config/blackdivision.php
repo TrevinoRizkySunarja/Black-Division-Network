@@ -1,9 +1,9 @@
 <?php
 
 return [
-    'business_name' => env('BD_BUSINESS_NAME', 'Fietsfix Noord'),
-    'greeting' => env('BD_GREETING', 'Hoi! Waarmee kan ik je helpen?'),
-    'primary_color' => env('BD_PRIMARY_COLOR', '#C2410C'),
+    'business_name' => env('BD_BUSINESS_NAME', 'Black Division'),
+    'greeting' => env('BD_GREETING', 'Waarmee kan Black Division je helpen?'),
+    'primary_color' => env('BD_PRIMARY_COLOR', '#3F6212'),
     'language' => env('BD_LANGUAGE', 'nl'),
     'widget_key' => env('BD_WIDGET_KEY'),
     'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('BD_ALLOWED_ORIGINS', 'http://localhost:5173'))))),

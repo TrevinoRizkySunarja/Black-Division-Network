@@ -30,6 +30,7 @@
         <env name="BD_WIDGET_KEY" value="test-widget-key"/>
         <env name="BD_SERVICE_TOKEN" value="test-service-token"/>
         <env name="BD_AGENTS_URL" value="http://agents.test"/>
+        <env name="LOG_CHANNEL" value="null"/>
         <env name="SANCTUM_STATEFUL_DOMAINS" value="localhost:5173"/>
         <env name="QUEUE_CONNECTION" value="sync"/>
         <env name="SESSION_DRIVER" value="array"/>

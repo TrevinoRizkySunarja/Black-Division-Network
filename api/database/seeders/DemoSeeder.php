@@ -8,8 +8,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Fictional demo business for local development. Local-only credentials:
- * owner@example.test / password
+ * Black Division's own knowledge base, used by the chatbot on its own website.
+ * Local-only owner credentials: owner@example.test / password (change before going live).
+ * Review these texts: the bot only answers with what is written here.
  */
 class DemoSeeder extends Seeder
 {
@@ -21,14 +22,15 @@ class DemoSeeder extends Seeder
         );
 
         $entries = [
-            ['faq', 'Openingstijden', 'We zijn open van maandag tot en met vrijdag van 09:00 tot 18:00 en op zaterdag van 10:00 tot 16:00. Op zondag zijn we gesloten.'],
-            ['faq', 'Reparatieduur', 'Een standaard reparatie is meestal binnen 2 werkdagen klaar. Een binnenband plakken kan vaak terwijl je wacht.'],
-            ['faq', 'Afspraak maken', 'Je hoeft geen afspraak te maken voor kleine reparaties. Voor een onderhoudsbeurt plannen we je fiets graag in via de chat of het contactformulier.'],
-            ['pricing', 'Prijzen reparaties', 'Binnenband plakken kost 12,50 euro. Een nieuwe binnenband inclusief montage kost 22,50 euro. Een kleine onderhoudsbeurt kost 45 euro en een grote onderhoudsbeurt kost 89 euro.'],
-            ['policy', 'Garantie', 'Op onze reparaties geven we 3 maanden garantie. Is er iets mis met een reparatie, neem dan contact met ons op.'],
-            ['policy', 'Betalen', 'Je kunt bij ons betalen met pin of contant. Betalen gebeurt bij het ophalen van de fiets.'],
-            ['brand_voice', 'Toon', 'We praten vriendelijk, kort en duidelijk. We tutoyeren klanten en beloven nooit iets wat we niet zeker weten.'],
-            ['sop', 'Contact', 'Klanten kunnen ons bereiken via de chat op de website of via het contactformulier. We reageren binnen 1 werkdag.'],
+            ['faq', 'Wat doet Black Division', 'Black Division bouwt en beheert AI-klantenservice voor kleine bedrijven. Een team van drie AI-agents beantwoordt vragen in de chat op je website, vat het contactformulier samen en zet antwoorden klaar die jij goedkeurt.'],
+            ['faq', 'Hoe werkt de chatbot', 'De chatbot antwoordt alleen met informatie uit jouw eigen kennisbank, zoals je prijzen, openingstijden en voorwaarden. Weet de chatbot iets niet zeker, dan neemt een medewerker het gesprek over.'],
+            ['faq', 'Goedkeuring van antwoorden', 'Er gaat geen e-mail naar een klant zonder dat jij of je team het antwoord hebt goedgekeurd. Goedkeuren kan in het portaal of in de app op je telefoon.'],
+            ['faq', 'Ochtendrapport', 'Elke ochtend krijg je een rapport van één pagina met wat er de afgelopen nacht is binnengekomen en wat er nog op jouw goedkeuring wacht.'],
+            ['faq', 'Rollen in het team', 'Je kunt teamleden toevoegen met een rol: kijker, manager, directie of eigenaar. Alleen managers en hoger mogen antwoorden goedkeuren.'],
+            ['pricing', 'Prijzen', 'De prijs hangt af van je bedrijf en het aantal gesprekken. Na een gratis kennismakingsgesprek krijg je een vaste prijs voor de installatie en een vast bedrag per maand.'],
+            ['policy', 'Privacy', 'Gegevens uit de chat en het contactformulier gebruiken we alleen om je vraag te beantwoorden. We verwijderen ze na 90 dagen.'],
+            ['brand_voice', 'Toon', 'We schrijven kort, zakelijk en eerlijk. We beloven nooit iets wat niet in de kennisbank staat.'],
+            ['sop', 'Contact', 'Stel je vraag in de chat of vul het contactformulier in. We reageren binnen 1 werkdag per e-mail.'],
         ];
 
         foreach ($entries as [$category, $title, $body]) {

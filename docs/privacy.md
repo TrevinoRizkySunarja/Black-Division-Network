@@ -33,5 +33,5 @@ Access and deletion requests go to the business. Right now the owner deletes a p
 
 ## Notices on the site
 
-The demo site tells visitors that a chatbot may answer, that emails are checked by a person, and that data
+Black Division's own site tells visitors that a chatbot may answer, that emails are checked by a person, and that data
 is deleted after 90 days. Copy that text into each client's privacy statement.

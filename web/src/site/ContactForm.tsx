@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { apiFetch, fieldErrors } from '../lib/api'
 
+const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
+
 export function ContactForm() {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
   const [consent, setConsent] = useState(false)
@@ -48,7 +50,7 @@ export function ContactForm() {
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>
-          Toestemming: <span className="font-medium">Fietsfix Noord</span> mag mijn gegevens gebruiken om mijn vraag te beantwoorden. We bewaren ze maximaal 90 dagen.
+          Toestemming: <span className="font-medium">{brand}</span> mag mijn gegevens gebruiken om mijn vraag te beantwoorden. We bewaren ze maximaal 90 dagen.
         </span>
       </label>
       {errors.consent && <p className="text-sm text-danger">{errors.consent}</p>}

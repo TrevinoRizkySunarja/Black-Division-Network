@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '../test/fetch'
 import { ChatWidget } from './ChatWidget'
 
-const config = { business_name: 'Fietsfix Noord', greeting: 'Hoi! Waarmee kan ik je helpen?', primary_color: '#C2410C', language: 'nl' }
+const config = { business_name: 'Black Division', greeting: 'Hoi! Waarmee kan ik je helpen?', primary_color: '#C2410C', language: 'nl' }
 
 function setup(fakeTimers = false) {
   const user = userEvent.setup(fakeTimers ? { advanceTimers: vi.advanceTimersByTime } : {})
@@ -98,5 +98,25 @@ describe('ChatWidget', () => {
     await waitFor(() => expect(api.calls.filter((c) => c.url.includes('/messages'))).toHaveLength(1))
     expect(await screen.findByText('Hoi Sam, we regelen het.')).toBeInTheDocument()
     expect(screen.getAllByText('Een collega kijkt mee.')).toHaveLength(1)
+  })
+
+  it('keeps the typed text when a message is still being sent', async () => {
+    let release: () => void = () => undefined
+    const api = mockFetch([{ path: '/api/widget/config', body: config }])
+    const original = api.fn.getMockImplementation()!
+    api.fn.mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).endsWith('/api/chat')) {
+        await new Promise<void>((r) => (release = r))
+        return new Response(JSON.stringify({ conversation_id: 1, status: 'answered', reply: 'ok', show_handoff_form: false }), { status: 200 })
+      }
+      return original(input, init)
+    })
+    const user = setup()
+    const input = await screen.findByLabelText(/bericht/i)
+    await user.type(input, 'eerste{Enter}')
+    await user.type(input, 'tweede{Enter}')
+
+    expect(input).toHaveValue('tweede')
+    release()
   })
 })

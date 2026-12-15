@@ -52,7 +52,7 @@ flowchart LR
 |---|---|---|
 | `api/` | Laravel 13, Sanctum, Pest | Owns all data. Public chat/contact endpoints, owner API, roles, approvals, report, retention |
 | `agents/` | Python 3.12+, FastAPI, BM25, Anthropic SDK | Tracker logs and spots repeats, Predictor scores risk and confidence, Commander answers, hands off or proposes |
-| `web/` | React 19, Vite, Tailwind, Vitest | Demo business site, chat widget (also as embeddable `widget.js`), owner portal |
+| `web/` | React 19, Vite, Tailwind, Vitest | Black Division's own website with the chat widget and contact form, the embeddable `widget.js` for client sites, and the owner portal |
 | `mobile/` | Expo SDK 58, expo-router, Jest | Owner app: approvals, morning report, activity |
 | `docs/` | | [API contract](docs/api-contract.md), [architecture](docs/architecture.md), [security](docs/security.md), [privacy](docs/privacy.md), [business model canvas](docs/business-model-canvas.md), design spec and plan |
 | `brand/` | | Logo, profile photo, banner |
@@ -67,7 +67,7 @@ cd api
 composer install
 copy .env.example .env
 php artisan key:generate
-php artisan migrate --seed          # demo owner: owner@example.test / password (local only)
+php artisan migrate --seed          # owner@example.test / password, local only: change before going live
 php artisan serve --host=0.0.0.0    # http://127.0.0.1:8000
 ```
 
@@ -87,7 +87,7 @@ copy .env.example .env               # SERVICE_TOKEN = BD_SERVICE_TOKEN from api
 cd web
 npm install
 copy .env.example .env               # VITE_WIDGET_KEY = BD_WIDGET_KEY from api/.env
-npm run dev                          # http://localhost:5173/demo and /portal
+npm run dev                          # http://localhost:5173 (site) and /portal
 ```
 
 ```powershell

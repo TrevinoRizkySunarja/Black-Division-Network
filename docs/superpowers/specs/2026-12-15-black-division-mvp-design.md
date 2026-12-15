@@ -276,3 +276,8 @@ reports), `owner` (+ team and role management). Enforced in Laravel with one Gat
 (`User::ABILITIES`) on the routes; `/api/me` returns role + abilities so the portal and app hide what a role
 may not do. New accounts default to `viewer`; the last owner cannot be demoted; new passwords need 12+
 characters with letters and numbers. Agents have their own least-privilege tool grants per department.
+
+### 10.3 No fictional demo business (2026-12-15, Trevino)
+The fictional bike shop is gone. The website in `web/` is Black Division's own site (dark night-ops style);
+its chat widget and contact form run on the agents with Black Division's own knowledge base, so prospects
+try the product on the company site. The widget bundle (`widget.js`) is what goes on client sites.

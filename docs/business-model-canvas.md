@@ -21,7 +21,7 @@ Prices and numbers marked *(to test)* are assumptions to check with the first fi
 
 ## Channels
 
-- Demo site with a live chat (`/demo`) to show in a two-minute call.
+- Black Division's own website, where the chat and contact form run on the agents themselves: prospects try the product before the first call.
 - Direct outreach to local businesses: email with a link to the demo, visits in person.
 - LinkedIn and Instagram posts with before/after examples.
 - Freelance platforms for one-off setup jobs.

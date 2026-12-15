@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
-import { DemoPage } from './demo/DemoPage'
+import { HomePage } from './site/HomePage'
 import { ActivityPage } from './portal/ActivityPage'
 import { AuthProvider, RequireAuth } from './portal/auth'
 import { ConversationDetailPage, ConversationsPage } from './portal/ConversationsPage'
@@ -21,7 +21,8 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
-        <Route path="/demo" element={<DemoPage />} />
+        <Route path="/" element={<HomePage />} />
+        <Route path="/demo" element={<Navigate to="/" replace />} />
         <Route
           path="/portal/*"
           element={
@@ -42,7 +43,7 @@ createRoot(document.getElementById('root')!).render(
             </AuthProvider>
           }
         />
-        <Route path="*" element={<Navigate to="/demo" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>,

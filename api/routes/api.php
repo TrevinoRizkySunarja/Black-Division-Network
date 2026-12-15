@@ -1,8 +1,14 @@
 <?php
 
+use App\Http\Controllers\Public;
 use App\Http\Controllers\Service;
 use App\Http\Middleware\ServiceToken;
+use App\Http\Middleware\WidgetKey;
 use Illuminate\Support\Facades\Route;
+
+// Public: the chat widget and the contact form on the business website.
+Route::get('widget/config', Public\WidgetConfigController::class)->middleware(WidgetKey::class);
+Route::post('contact', [Public\ContactController::class, 'store'])->middleware('throttle:contact');
 
 // Called by the Python agent service (shared secret header X-Service-Token).
 Route::prefix('service')->middleware(ServiceToken::class)->group(function () {

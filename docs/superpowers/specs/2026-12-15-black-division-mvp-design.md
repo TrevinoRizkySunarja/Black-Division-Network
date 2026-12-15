@@ -239,3 +239,25 @@ the demo business, CI matrix details.
 - Manual: run all three servers locally, chat on `/demo` in the built-in browser, see a handoff
   appear in the portal, approve it. The mobile app on a real phone (Expo Go) is **not** verifiable
   by Claude; Trevino checks that themself.
+
+## 10. Added by Trevino during the build (2026-12-15)
+
+Trevino asked for "everything on it": downloadable contract documents, a form inbox, rights/permissions,
+management of agents per department, a board of directors (directie) view, Excel sheets, a data-analyst
+agent and upkeep, a hub board with live stats (columns, charts, progress circles), a clean MVC database,
+and OWASP Top 10 compliance.
+
+How it is handled:
+- **Now, inside this MVP:** OWASP Top 10 hardening as its own task (security headers, login throttling,
+  access checks, dependency audits in CI, `docs/security.md` mapping every OWASP item to a measure and a
+  test). Laravel's MVC structure (models, controllers, form requests, services) is already the pattern.
+- **Phase 2 (its own design + plan, after the MVP is green and pushed):**
+  1. Roles and permissions (owner, director, manager, viewer) and a "directie" view.
+  2. Departments with their own agents (start: Customer, Back office, Intelligence), each with on/off,
+     limits and an activity log.
+  3. Hub board: live KPI tiles, column (kanban) view of actions, charts and progress circles.
+  4. Documents: contract and template library (PDF/DOCX download), generated from templates.
+  5. Form inbox: every form (contact, handoff, future forms) in one inbox with status and assignment.
+  6. Excel export/import (XLSX) for conversations, submissions, actions and KPIs.
+  7. Data-analyst agent: weekly analysis and trends into the hub board; upkeep agent: health checks,
+     failed jobs, retention, dependency updates as approval actions.

@@ -601,6 +601,21 @@ Handoff text (`nl`): "Daar kijkt een collega even naar. Laat hieronder je naam e
 - [ ] **Step 2:** Verify: `npx --yes @action-validator/cli .github/workflows/ci.yml` passes (or, if unavailable, `python -c "import yaml,sys;yaml.safe_load(open(sys.argv[1]))" .github/workflows/ci.yml`). All four local suites still pass.
 - [ ] **Step 3: Commit** `docs: readme, architecture, business model canvas, privacy; ci`
 
+## Task 21: Security hardening (OWASP Top 10)
+
+**Files:**
+- Create: `api/app/Http/Middleware/SecurityHeaders.php`, `docs/security.md`
+- Modify: `api/bootstrap/app.php` (append SecurityHeaders globally), `.github/workflows/ci.yml` (`composer audit`, `npm audit --audit-level=high` for web and mobile, `pip-audit` for agents), `api/.env.example` (`APP_DEBUG=false` note for production)
+- Test: `api/tests/Feature/SecurityTest.php`
+
+**Interfaces:** `SecurityHeaders` sets `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(), microphone=(), geolocation=()`, `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` on API responses, and `Strict-Transport-Security` only when the request is HTTPS.
+
+- [ ] **Step 1: Write failing tests:** `api responses carry the security headers`, `hsts only over https`, `owner endpoints never leak password or remember_token`, `validation errors do not echo stack traces when debug is off`, `service endpoints reject the widget key and public endpoints reject the service token` (no key confusion).
+- [ ] **Step 2:** Run `./vendor/bin/pest --filter=SecurityTest`. Expected: FAIL.
+- [ ] **Step 3:** Implement the middleware and CI audit steps. Write `docs/security.md`: one row per OWASP Top 10 (2021) item (A01–A10) → measure in this repo → test or check that proves it.
+- [ ] **Step 4:** Run all four suites plus `composer audit`. Expected: PASS, no high/critical advisories.
+- [ ] **Step 5: Commit** `feat(security): owasp top 10 hardening`
+
 ## Task 20: End-to-end check and push
 
 - [ ] **Step 1:** Start `php artisan migrate:fresh --seed && php artisan serve`, `uvicorn … --port 8100` (fake provider) and `npm run dev`, each as its own background process.

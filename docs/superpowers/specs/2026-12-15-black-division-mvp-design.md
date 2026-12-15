@@ -261,3 +261,11 @@ How it is handled:
   6. Excel export/import (XLSX) for conversations, submissions, actions and KPIs.
   7. Data-analyst agent: weekly analysis and trends into the hub board; upkeep agent: health checks,
      failed jobs, retention, dependency updates as approval actions.
+
+### 10.1 Trading module rule: strategy vetting (2026-12-15)
+Every strategy that enters the trading-research module is first checked for legitimacy, and only then
+backtested and paper-traded. It is rejected outright if it depends on: rug pulls or "bundling" token launches,
+pump-and-dump, wash trading, front-running/insider info, referral/"comment X for the link" funnels, or
+screenshots of balances as proof. Checked and **rejected**: Instagram reel by kanisher6 (DfQ-P0MtU6S):
+on-screen "just be evil / by cheating", wallet screenshot as proof, comments describe bundle-and-rug memecoins
+(market manipulation and fraud; illegal in the EU under MiCA and Dutch criminal law). Not built into the product.

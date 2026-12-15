@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="500" viewBox="0 0 1500 500">
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#B4F03C" stroke-opacity="0.05" stroke-width="1.5"/>
+    </pattern>
+    <radialGradient id="vig" cx="30%" cy="50%" r="80%">
+      <stop offset="0" stop-color="#121519"/><stop offset="1" stop-color="#040505"/>
+    </radialGradient>
+    <linearGradient id="scan" x1="0" x2="1">
+      <stop offset="0" stop-color="#B4F03C" stop-opacity="0"/><stop offset="0.5" stop-color="#B4F03C" stop-opacity="0.5"/><stop offset="1" stop-color="#B4F03C" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-100%" y="-400%" width="300%" height="900%">
+      <feGaussianBlur stdDeviation="6" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+  <rect width="1500" height="500" fill="url(#vig)"/>
+  <rect width="1500" height="500" fill="url(#grid)"/>
+  <!-- HUD corner brackets -->
+  <g stroke="#B4F03C" stroke-opacity="0.6" stroke-width="3" fill="none">
+    <path d="M40 80V40H80"/><path d="M1460 80V40H1420"/><path d="M40 420V460H80"/><path d="M1460 420V460H1420"/>
+  </g>
+  <!-- emblem (kept inside the centre so avatar overlays on the left don't cover it) -->
+  <g transform="translate(330 120) scale(1.3)">
+    <path d="M100 18 L172 52 L164 132 L100 182 L36 132 L28 52 Z" fill="#0F1113" stroke="#E6E8E3" stroke-width="6"/>
+    <path d="M100 34 L158 61 L152 126 L100 166 L48 126 L42 61 Z" fill="none" stroke="#2A2F34" stroke-width="2"/>
+    <g filter="url(#glow)" fill="#B4F03C">
+      <path d="M52 86 L92 98 L90 108 L58 100 Z"/><path d="M148 86 L108 98 L110 108 L142 100 Z"/>
+    </g>
+  </g>
+  <g font-family="Bahnschrift, 'Arial Narrow', sans-serif" fill="#E6E8E3">
+    <text x="640" y="236" font-size="104" font-weight="700" letter-spacing="6">BLACK</text>
+    <text x="640" y="336" font-size="104" font-weight="700" letter-spacing="6">DIVISION</text>
+  </g>
+  <rect x="640" y="362" width="560" height="2" fill="url(#scan)"/>
+  <text x="640" y="398" font-family="Consolas, 'Courier New', monospace" font-size="22" letter-spacing="5" fill="#8E958F"><tspan fill="#B4F03C">// </tspan>NIGHT OPERATIONS · AI CUSTOMER SERVICE</text>
+  <text x="1440" y="448" text-anchor="end" font-family="Consolas, monospace" font-size="16" letter-spacing="3" fill="#4A5048">SECTOR 07 · 0300H · STATUS: ACTIVE</text>
+</svg>

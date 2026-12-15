@@ -2,6 +2,15 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { DemoPage } from './demo/DemoPage'
+import { ActivityPage } from './portal/ActivityPage'
+import { AuthProvider, RequireAuth } from './portal/auth'
+import { ConversationDetailPage, ConversationsPage } from './portal/ConversationsPage'
+import { InboxPage } from './portal/InboxPage'
+import { KnowledgePage } from './portal/KnowledgePage'
+import { LoginPage } from './portal/LoginPage'
+import { PortalLayout } from './portal/PortalLayout'
+import { ReportsPage } from './portal/ReportsPage'
+import { SubmissionsPage } from './portal/SubmissionsPage'
 import './index.css'
 
 createRoot(document.getElementById('root')!).render(
@@ -9,6 +18,25 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/demo" element={<DemoPage />} />
+        <Route
+          path="/portal/*"
+          element={
+            <AuthProvider>
+              <Routes>
+                <Route path="login" element={<LoginPage />} />
+                <Route element={<RequireAuth><PortalLayout /></RequireAuth>}>
+                  <Route index element={<InboxPage />} />
+                  <Route path="conversations" element={<ConversationsPage />} />
+                  <Route path="conversations/:id" element={<ConversationDetailPage />} />
+                  <Route path="submissions" element={<SubmissionsPage />} />
+                  <Route path="knowledge" element={<KnowledgePage />} />
+                  <Route path="reports" element={<ReportsPage />} />
+                  <Route path="activity" element={<ActivityPage />} />
+                </Route>
+              </Routes>
+            </AuthProvider>
+          }
+        />
         <Route path="*" element={<Navigate to="/demo" replace />} />
       </Routes>
     </BrowserRouter>

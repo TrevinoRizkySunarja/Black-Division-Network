@@ -1,0 +1,36 @@
+import { NavLink, Outlet } from 'react-router'
+import { useAuth } from './auth'
+
+const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
+const links = [
+  ['/portal', 'Inbox'],
+  ['/portal/conversations', 'Gesprekken'],
+  ['/portal/submissions', 'Formulieren'],
+  ['/portal/knowledge', 'Kennisbank'],
+  ['/portal/reports', 'Rapporten'],
+  ['/portal/activity', 'Activiteit'],
+] as const
+
+export function PortalLayout() {
+  const { user, logout } = useAuth()
+  return (
+    <div className="min-h-screen bg-ink text-text md:grid md:grid-cols-[220px_1fr]">
+      <aside className="border-b border-line bg-panel p-4 md:min-h-screen md:border-r md:border-b-0">
+        <p className="font-display text-lg font-bold">{brand}</p>
+        <p className="p-label mt-1">Control room</p>
+        <nav className="mt-6 flex gap-1 overflow-x-auto md:flex-col">
+          {links.map(([to, label]) => (
+            <NavLink key={to} to={to} end={to === '/portal'} className={({ isActive }) => `rounded-md px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-raised text-signal' : 'text-muted hover:text-text'}`}>
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="mt-6 hidden border-t border-line pt-4 text-xs text-muted md:block">
+          <p>{user?.name}</p>
+          <button type="button" onClick={logout} className="mt-2 hover:text-text">Uitloggen</button>
+        </div>
+      </aside>
+      <main className="mx-auto w-full max-w-5xl p-6 md:p-10"><Outlet /></main>
+    </div>
+  )
+}

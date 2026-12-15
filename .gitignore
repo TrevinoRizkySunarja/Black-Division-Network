@@ -21,3 +21,4 @@ storage/*.key
 .vscode/
 .superpowers/
 .claude/
+*.egg-info/

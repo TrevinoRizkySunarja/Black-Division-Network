@@ -50,7 +50,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => (int) env('SANCTUM_TOKEN_MINUTES', 60 * 24 * 30), // phone tokens expire after 30 days
 
     /*
     |--------------------------------------------------------------------------

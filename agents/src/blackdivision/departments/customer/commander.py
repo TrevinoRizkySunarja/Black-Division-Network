@@ -91,7 +91,8 @@ class Commander:
             NAME,
             "propose_action",
             type="kb_suggestion",
-            payload={"title": message[:200], "body": f"Deze vraag kwam {result['repeat_count']} keer binnen: \"{message[:300]}\". Schrijf hier het antwoord voor de FAQ.", "question_key": key},
+            # body stays empty: the owner writes the answer; the hint only explains why this was proposed
+            payload={"title": message[:200], "body": "", "hint": f"Deze vraag kwam {result['repeat_count']} keer binnen zonder antwoord. Schrijf het antwoord voor de FAQ.", "question_key": key},
             proposed_by=NAME,
             reason=f"asked {result['repeat_count']} times without an answer",
         )

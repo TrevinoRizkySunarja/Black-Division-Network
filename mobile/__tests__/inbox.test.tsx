@@ -74,4 +74,24 @@ describe('InboxScreen', () => {
     expect(await screen.findByText(/alleen lezen/i)).toBeTruthy()
     expect(screen.queryByRole('button', { name: /goedkeuren/i })).toBeNull()
   })
+
+  it('shows who an email goes to before approving', async () => {
+    const email = { id: 9, type: 'email_reply', status: 'pending', proposed_by: 'commander', reason: null, created_at: '2026-12-15T08:00:00Z',
+      payload: { to: 'klant@example.test', subject: 'Re: je bericht', suggested_reply: 'Dag!' } }
+    mockFetch([OWNER, { path: '/api/actions', body: { data: [email], total: 1 } }])
+    await renderApp(<InboxScreen />)
+
+    expect(await screen.findByText(/aan: klant@example.test/i)).toBeTruthy()
+  })
+
+  it('a FAQ suggestion starts empty with the hint as placeholder', async () => {
+    const kb = { id: 8, type: 'kb_suggestion', status: 'pending', proposed_by: 'commander', reason: 'asked 3 times', created_at: '2026-12-15T08:00:00Z',
+      payload: { title: 'Weekend?', body: '', hint: 'Deze vraag kwam 3 keer binnen zonder antwoord.' } }
+    mockFetch([OWNER, { path: '/api/actions', body: { data: [kb], total: 1 } }])
+    await renderApp(<InboxScreen />)
+
+    const input = await screen.findByLabelText('Antwoord')
+    expect(input.props.value).toBe('')
+    expect(input.props.placeholder).toBe('Deze vraag kwam 3 keer binnen zonder antwoord.')
+  })
 })

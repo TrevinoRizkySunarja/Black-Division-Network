@@ -100,3 +100,8 @@ def test_make_provider_defaults_to_fake(monkeypatch):
     provider = make_provider(Settings(_env_file=None))
     assert isinstance(provider, BudgetedProvider)
     assert isinstance(provider.inner, FakeProvider)
+
+
+def test_anthropic_provider_sets_a_client_timeout():
+    provider = AnthropicProvider(api_key="test-key", model="claude-opus-5-5", timeout=12)
+    assert provider.client.timeout == 12

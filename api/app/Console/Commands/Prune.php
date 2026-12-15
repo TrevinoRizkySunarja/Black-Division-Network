@@ -25,8 +25,10 @@ class Prune extends Command
         $conversations = Conversation::where('updated_at', '<', $cutoff)->whereNotIn('id', $keepConversations)->delete();
         $submissions = ContactSubmission::where('created_at', '<', $cutoff)->whereNotIn('id', $keepSubmissions)->delete();
         $events = AgentEvent::where('created_at', '<', $cutoff)->delete();
+        // Decided actions hold emails, questions and replies too; open ones stay until decided.
+        $actions = Action::where('status', '!=', 'pending')->where('created_at', '<', $cutoff)->delete();
 
-        $this->info("Pruned {$conversations} conversations, {$submissions} contact submissions, {$events} events.");
+        $this->info("Pruned {$conversations} conversations, {$submissions} contact submissions, {$events} events, {$actions} actions.");
 
         return self::SUCCESS;
     }

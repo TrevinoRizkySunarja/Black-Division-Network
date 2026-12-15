@@ -85,4 +85,25 @@ describe('InboxPage', () => {
     expect(screen.queryByRole('button', { name: /afwijzen/i })).not.toBeInTheDocument()
     expect(screen.getByText(/alleen lezen/i)).toBeInTheDocument()
   })
+
+  it('a FAQ suggestion starts empty, shows the hint, and sends title and answer', async () => {
+    const kb = { id: 8, type: 'kb_suggestion', status: 'pending', proposed_by: 'commander', reason: 'asked 3 times', created_at: '2026-12-15T08:00:00Z',
+      payload: { title: 'Werken jullie ook in het weekend?', body: '', hint: 'Deze vraag kwam 3 keer binnen zonder antwoord.', question_key: 'k' } }
+    const api = mockFetch([OWNER, { path: '/api/actions', body: { data: [kb], total: 1, current_page: 1, last_page: 1 } },
+      { method: 'POST', path: '/api/actions/8/approve', body: { data: { ...kb, status: 'done' } } }])
+    const user = userEvent.setup()
+    renderWithAuth(<InboxPage />)
+
+    const answer = await screen.findByLabelText(/faq-tekst/i)
+    expect(answer).toHaveValue('')
+    expect(answer).toHaveAttribute('placeholder', 'Deze vraag kwam 3 keer binnen zonder antwoord.')
+    const title = screen.getByLabelText(/titel/i)
+    await user.clear(title)
+    await user.type(title, 'Weekend')
+    await user.type(answer, 'Nee, alleen op werkdagen.')
+    await user.click(screen.getByRole('button', { name: /goedkeuren/i }))
+
+    await waitFor(() => expect(api.callsTo('/api/actions/8/approve', 'POST')[0]?.body).toEqual({ text: 'Nee, alleen op werkdagen.', title: 'Weekend' }))
+    expect(await screen.findByText(/toegevoegd aan de kennisbank/i)).toBeInTheDocument()
+  })
 })

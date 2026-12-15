@@ -7,6 +7,8 @@ use App\Models\AgentEvent;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
@@ -32,6 +34,25 @@ class UserController extends Controller
         AgentEvent::record('owner', 'user.created', "{$user->email} added as {$user->role}", ['user_id' => $user->id]);
 
         return response()->json(['data' => $user->only(['id', 'name', 'email', 'role'])], 201);
+    }
+
+    /** Removing someone also revokes their phone tokens and portal sessions. */
+    public function destroy(Request $request, User $user): Response
+    {
+        if ($user->is($request->user())) {
+            throw ValidationException::withMessages(['user' => 'You cannot remove yourself.']);
+        }
+        if ($user->role === 'owner' && User::where('role', 'owner')->count() === 1) {
+            throw ValidationException::withMessages(['user' => 'There must always be at least one owner.']);
+        }
+
+        $user->tokens()->delete();
+        DB::table('sessions')->where('user_id', $user->id)->delete();
+        $email = $user->email;
+        $user->delete();
+        AgentEvent::record('owner', 'user.removed', "{$email} removed", null);
+
+        return response()->noContent();
     }
 
     public function update(Request $request, User $user): JsonResponse

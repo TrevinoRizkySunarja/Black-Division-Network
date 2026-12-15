@@ -68,10 +68,16 @@ class AgentClient
     private function post(string $path, array $body): array
     {
         try {
-            return $this->http()->post($path, $body)->throw()->json() ?? [];
+            $data = $this->http()->post($path, $body)->throw()->json();
         } catch (ConnectionException|RequestException $e) {
             throw new AgentUnavailable($e->getMessage(), previous: $e);
         }
+
+        if (! is_array($data)) {
+            throw new AgentUnavailable('agent service returned something that is not a JSON object');
+        }
+
+        return $data;
     }
 
     private function http(): PendingRequest

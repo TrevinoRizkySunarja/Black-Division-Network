@@ -23,7 +23,7 @@ export function ActionItem({ action, onDone, canApprove }: { action: Action; onD
     setError(null)
     try {
       await api(`/api/actions/${action.id}/${kind}`, { method: 'POST', json: kind === 'approve' ? { text } : { reason } })
-      onDone(kind === 'approve' ? 'Goedgekeurd en verstuurd.' : 'Afgewezen.')
+      onDone(kind === 'reject' ? 'Afgewezen.' : action.type === 'kb_suggestion' ? 'Toegevoegd aan de kennisbank.' : 'Goedgekeurd en verstuurd.')
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) onDone('Al afgehandeld (bijvoorbeeld in het portaal).')
       else setError(err instanceof ApiError && err.status === 422 ? 'Schrijf eerst een antwoord.' : 'Dat lukte niet.')
@@ -38,8 +38,9 @@ export function ActionItem({ action, onDone, canApprove }: { action: Action; onD
     <View style={[styles.card, { borderColor: c.line, backgroundColor: c.panel }]}>
       <Label>{`${typeLabel[action.type]} · #${action.id}`}</Label>
       <Text style={{ color: c.text, fontSize: 17, fontWeight: '600' }}>{action.payload.question ?? action.payload.title ?? action.payload.subject}</Text>
+      {action.payload.to && <Text style={{ color: c.muted }}>Aan: {action.payload.to}</Text>}
       {action.reason && <Text style={[{ color: c.warn, fontSize: 12 }, mono]}>{action.reason}</Text>}
-      <TextInput accessibilityLabel="Antwoord" editable={canApprove} multiline style={[input, { minHeight: 90, textAlignVertical: 'top' }]} value={text} onChangeText={setText} />
+      <TextInput accessibilityLabel="Antwoord" editable={canApprove} placeholder={action.type === 'kb_suggestion' ? action.payload.hint : undefined} placeholderTextColor={c.muted} multiline style={[input, { minHeight: 90, textAlignVertical: 'top' }]} value={text} onChangeText={setText} />
       {error && <Text style={{ color: c.danger }}>{error}</Text>}
       {!canApprove ? (
         <Text style={{ color: c.muted }}>Alleen lezen: je rol mag niet goedkeuren of afwijzen.</Text>

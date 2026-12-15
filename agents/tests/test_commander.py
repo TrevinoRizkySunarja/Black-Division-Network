@@ -69,6 +69,8 @@ async def test_third_repeat_proposes_kb_suggestion_once(team, laravel):
     assert action["type"] == "kb_suggestion"
     assert action["proposed_by"] == "commander"
     assert action["payload"]["question_key"] == "auto wassen"
+    assert action["payload"]["body"] == ""
+    assert "3" in action["payload"]["hint"]
 
 
 async def test_agents_talk_over_the_bus_and_it_is_logged(team, laravel):

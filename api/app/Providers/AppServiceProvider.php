@@ -18,6 +18,11 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \App\Support\SecretsCheck::assertSafe($this->app->environment(), [
+            'BD_SERVICE_TOKEN' => config('blackdivision.service_token'),
+            'BD_WIDGET_KEY' => config('blackdivision.widget_key'),
+        ]);
+
         // Public endpoints: limit abuse and LLM cost per visitor IP.
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));

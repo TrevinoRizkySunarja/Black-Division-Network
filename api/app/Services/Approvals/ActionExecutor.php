@@ -14,29 +14,32 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Carries out what an owner approved. Locked + status-checked so a double tap
- * (portal and phone at once) can never send a mail twice.
+ * Carries out what an owner approved.
+ *
+ * The action is claimed first with one conditional UPDATE (pending -> done). Only the request that
+ * wins the claim runs the side effects, so a double tap (portal and phone at once) can never send a
+ * mail twice. Any failure rolls the claim back, and the action is pending again.
  */
 class ActionExecutor
 {
-    public function approve(Action $action, User $by, ?string $text): Action
+    public function approve(Action $action, User $by, ?string $text, ?string $title = null): Action
     {
-        return DB::transaction(function () use ($action, $by, $text) {
-            $action = $this->lockPending($action);
+        return DB::transaction(function () use ($action, $by, $text, $title) {
+            $action = $this->claim($action, $by, 'done');
             $payload = $action->payload;
 
             match ($action->type) {
-                'chat_handoff' => $this->replyInChat($payload, $this->finalText($text, $payload)),
-                'email_reply' => $this->replyByEmail($payload, $this->finalText($text, $payload)),
+                'chat_handoff' => $this->replyInChat($payload, $this->finalText($text, $payload['suggested_reply'] ?? '')),
+                'email_reply' => $this->replyByEmail($payload, $this->finalText($text, $payload['suggested_reply'] ?? '')),
+                // A FAQ entry goes live for the bot: it needs a real answer written by a person.
                 'kb_suggestion' => KnowledgeEntry::create([
-                    'title' => mb_substr((string) $payload['title'], 0, 200),
-                    'body' => $text !== null && trim($text) !== '' ? trim($text) : (string) $payload['body'],
+                    'title' => mb_substr(trim((string) ($title ?: $payload['title'])), 0, 200),
+                    'body' => $this->finalText($text, (string) ($payload['body'] ?? '')),
                     'category' => 'faq',
                     'is_active' => true,
                 ]),
             };
 
-            $action->update(['status' => 'done', 'decided_by' => $by->id, 'decided_at' => now()]);
             AgentEvent::record('owner', 'action.approved', "{$action->type} #{$action->id} approved", ['action_id' => $action->id]);
 
             return $action;
@@ -46,28 +49,31 @@ class ActionExecutor
     public function reject(Action $action, User $by, string $reason): Action
     {
         return DB::transaction(function () use ($action, $by, $reason) {
-            $action = $this->lockPending($action);
-            $action->update(['status' => 'rejected', 'decided_by' => $by->id, 'decided_at' => now(), 'reason' => mb_substr($reason, 0, 255)]);
+            $action = $this->claim($action, $by, 'rejected', mb_substr($reason, 0, 255));
             AgentEvent::record('owner', 'action.rejected', "{$action->type} #{$action->id} rejected", ['action_id' => $action->id]);
 
             return $action;
         });
     }
 
-    private function lockPending(Action $action): Action
+    private function claim(Action $action, User $by, string $status, ?string $reason = null): Action
     {
-        $locked = Action::whereKey($action->id)->lockForUpdate()->firstOrFail();
+        $changes = ['status' => $status, 'decided_by' => $by->id, 'decided_at' => now(), 'updated_at' => now()];
+        if ($reason !== null) {
+            $changes['reason'] = $reason;
+        }
 
-        if ($locked->status !== 'pending') {
+        $claimed = Action::whereKey($action->id)->where('status', 'pending')->update($changes);
+        if ($claimed !== 1) {
             throw new ActionNotPending;
         }
 
-        return $locked;
+        return Action::findOrFail($action->id);
     }
 
-    private function finalText(?string $text, array $payload): string
+    private function finalText(?string $text, string $fallback): string
     {
-        $final = trim($text ?? '') !== '' ? trim($text) : trim((string) ($payload['suggested_reply'] ?? ''));
+        $final = trim($text ?? '') !== '' ? trim($text) : trim($fallback);
 
         if ($final === '') {
             throw ValidationException::withMessages(['text' => 'Write a reply before approving.']);

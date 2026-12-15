@@ -9,7 +9,7 @@ return [
     'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('BD_ALLOWED_ORIGINS', 'http://localhost:5173'))))),
     'agents_url' => rtrim((string) env('BD_AGENTS_URL', 'http://127.0.0.1:8100'), '/'),
     'service_token' => env('BD_SERVICE_TOKEN'),
-    'agents_timeout' => (int) env('BD_AGENTS_TIMEOUT', 20),
+    'agents_timeout' => (int) env('BD_AGENTS_TIMEOUT', 45), // agents: bus hop 20 s incl. one Claude call of max 15 s, plus the answer call
     'max_messages_per_session' => (int) env('BD_MAX_MESSAGES_PER_SESSION', 30),
     'retention_days' => (int) env('BD_RETENTION_DAYS', 90),
     'report_time' => env('BD_REPORT_TIME', '07:00'),

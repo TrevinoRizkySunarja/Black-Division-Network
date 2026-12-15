@@ -11,8 +11,9 @@ const typeLabel: Record<Action['type'], string> = {
 type Props = { action: Action; onDone: (message: string) => void; canApprove: boolean }
 
 export function ActionCard({ action, onDone, canApprove }: Props) {
-  const initial = action.type === 'kb_suggestion' ? (action.payload.body ?? '') : (action.payload.suggested_reply ?? '')
-  const [text, setText] = useState(initial)
+  const isFaq = action.type === 'kb_suggestion'
+  const [text, setText] = useState(isFaq ? (action.payload.body ?? '') : (action.payload.suggested_reply ?? ''))
+  const [title, setTitle] = useState(action.payload.title ?? '')
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -22,8 +23,9 @@ export function ActionCard({ action, onDone, canApprove }: Props) {
     setBusy(true)
     setError(null)
     try {
-      await apiFetch(`/api/actions/${action.id}/${kind}`, { method: 'POST', json: kind === 'approve' ? { text } : { reason } })
-      onDone(kind === 'approve' ? 'Goedgekeurd en verstuurd.' : 'Afgewezen.')
+      const json = kind === 'reject' ? { reason } : isFaq ? { text, title } : { text }
+      await apiFetch(`/api/actions/${action.id}/${kind}`, { method: 'POST', json })
+      onDone(kind === 'reject' ? 'Afgewezen.' : isFaq ? 'Toegevoegd aan de kennisbank.' : 'Goedgekeurd en verstuurd.')
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         onDone('Al afgehandeld (bijvoorbeeld op je telefoon).')
@@ -35,7 +37,7 @@ export function ActionCard({ action, onDone, canApprove }: Props) {
     }
   }
 
-  const context = action.payload.question ?? action.payload.title ?? action.payload.subject
+  const context = isFaq ? null : (action.payload.question ?? action.payload.subject)
 
   return (
     <article className="p-card space-y-4">
@@ -51,9 +53,22 @@ export function ActionCard({ action, onDone, canApprove }: Props) {
         </div>
       </header>
       {action.reason && <p className="text-sm text-muted">Waarom: <span className="text-text">{action.reason}</span> · voorgesteld door {action.proposed_by}</p>}
+      {isFaq && (
+        <label className="block space-y-1">
+          <span className="p-label">Titel</span>
+          <input className="p-input" value={title} readOnly={!canApprove} onChange={(e) => setTitle(e.target.value)} maxLength={200} />
+        </label>
+      )}
       <label className="block space-y-1">
-        <span className="p-label">{action.type === 'kb_suggestion' ? 'FAQ-tekst' : 'Antwoord aan klant'}</span>
-        <textarea className="p-input min-h-28" readOnly={!canApprove} value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} />
+        <span className="p-label">{isFaq ? 'FAQ-tekst' : 'Antwoord aan klant'}</span>
+        <textarea
+          className="p-input min-h-28"
+          readOnly={!canApprove}
+          value={text}
+          placeholder={isFaq ? action.payload.hint : undefined}
+          onChange={(e) => setText(e.target.value)}
+          maxLength={5000}
+        />
       </label>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {!canApprove ? (

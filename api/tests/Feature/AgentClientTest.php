@@ -76,3 +76,9 @@ it('report returns markdown', function () {
     expect(app(AgentClient::class)->report(CarbonImmutable::parse('2026-12-15')))->toBe('# Rapport');
     Http::assertSent(fn (Request $r) => $r['date'] === '2026-12-15');
 });
+
+it('throws AgentUnavailable when the agents return JSON that is not an object', function () {
+    Http::fake(['agents.test/*' => Http::response('"oops"', 200, ['Content-Type' => 'application/json'])]);
+
+    app(AgentClient::class)->chat(conversation(), 'hoi');
+})->throws(AgentUnavailable::class);

@@ -66,3 +66,26 @@ def test_settings_defaults(monkeypatch):
     assert s.llm_daily_limit == 500
     assert s.anthropic_model == "claude-opus-5-5"
     assert s.business_language == "nl"
+
+
+def test_settings_refuse_placeholder_token_outside_local(monkeypatch):
+    import pytest
+    from pydantic import ValidationError
+
+    from blackdivision.core.config import Settings
+
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, service_token="change-me-service-token", environment="production")
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, service_token="short", environment="production")
+    assert Settings(_env_file=None, service_token="a1" * 20, environment="production").environment == "production"
+    assert Settings(_env_file=None, service_token="change-me-service-token").environment == "local"
+
+
+def test_timeouts_fit_inside_laravels_wait(monkeypatch):
+    from blackdivision.core.config import Settings
+
+    s = Settings(_env_file=None, service_token="t")
+    # one bus hop (with the model check) must fit in the Laravel timeout, with room for the answer call
+    assert s.llm_timeout < s.bus_timeout
+    assert s.bus_timeout + s.llm_timeout <= 45

@@ -25,9 +25,12 @@ class ActionController extends Controller
 
     public function approve(Request $request, Action $action, ActionExecutor $executor): JsonResponse
     {
-        $data = $request->validate(['text' => ['nullable', 'string', 'max:5000']]);
+        $data = $request->validate([
+            'text' => ['nullable', 'string', 'max:5000'],
+            'title' => ['nullable', 'string', 'max:200'],
+        ]);
 
-        return response()->json(['data' => $executor->approve($action, $request->user(), $data['text'] ?? null)]);
+        return response()->json(['data' => $executor->approve($action, $request->user(), $data['text'] ?? null, $data['title'] ?? null)]);
     }
 
     public function reject(Request $request, Action $action, ActionExecutor $executor): JsonResponse

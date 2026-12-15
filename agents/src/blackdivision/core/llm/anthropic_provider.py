@@ -18,9 +18,13 @@ EFFORT: dict[Task, str] = {"answer": "low", "check": "low", "reply": "low", "rep
 
 
 class AnthropicProvider:
-    def __init__(self, api_key: str | None, model: str, client: anthropic.AsyncAnthropic | None = None) -> None:
+    def __init__(
+        self, api_key: str | None, model: str, client: anthropic.AsyncAnthropic | None = None, timeout: float = 15.0
+    ) -> None:
         # No key given: the SDK resolves ANTHROPIC_API_KEY or an `ant auth login` profile itself.
-        self.client = client or (anthropic.AsyncAnthropic(api_key=api_key) if api_key else anthropic.AsyncAnthropic())
+        # One retry at most and a hard timeout, so a slow call becomes a handoff instead of a hang.
+        options = {"timeout": timeout, "max_retries": 1}
+        self.client = client or (anthropic.AsyncAnthropic(api_key=api_key, **options) if api_key else anthropic.AsyncAnthropic(**options))
         self.model = model
 
     async def complete(self, task: Task, system: str, user: str) -> str:

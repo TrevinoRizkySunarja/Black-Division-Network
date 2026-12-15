@@ -19,6 +19,7 @@ export type Action = {
     subject?: string
     title?: string
     body?: string
+    hint?: string
   }
 }
 

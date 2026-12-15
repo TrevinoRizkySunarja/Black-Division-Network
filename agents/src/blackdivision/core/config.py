@@ -2,6 +2,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -20,11 +21,21 @@ class Settings(BaseSettings):
     confidence_threshold: float = 0.7
     kb_min_score: float = 0.0  # BM25 scores depend on corpus size; coverage + LLM check decide
     kb_cache_ttl: int = 60
-    bus_timeout: float = 5.0
+    bus_timeout: float = 20.0  # one agent hop, including a model call
+    llm_timeout: float = 15.0  # per Claude request; Laravel waits BD_AGENTS_TIMEOUT (45 s) in total
+    environment: str = "local"
     business_language: Literal["nl", "en"] = "nl"
     predictor_llm_check: bool = True
     repeat_threshold: int = 3
     repeat_window_days: int = 7
+
+    @model_validator(mode="after")
+    def _refuse_unsafe_token(self) -> "Settings":
+        """Outside local/testing the shared secret must be random and long (OWASP A05/A07)."""
+        if self.environment not in ("local", "testing"):
+            if self.service_token.startswith("change-me") or len(self.service_token) < 32:
+                raise ValueError("SERVICE_TOKEN must be a random value of at least 32 characters")
+        return self
 
 
 @lru_cache

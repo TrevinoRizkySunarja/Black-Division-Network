@@ -58,5 +58,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('users', [Owner\UserController::class, 'index']);
         Route::post('users', [Owner\UserController::class, 'store']);
         Route::patch('users/{user}', [Owner\UserController::class, 'update']);
+        Route::delete('users/{user}', [Owner\UserController::class, 'destroy']);
     });
 });

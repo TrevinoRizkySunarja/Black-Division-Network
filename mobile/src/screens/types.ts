@@ -5,7 +5,7 @@ export type Action = {
   proposed_by: string
   reason: string | null
   created_at: string
-  payload: { question?: string; suggested_reply?: string; title?: string; body?: string; subject?: string; to?: string }
+  payload: { question?: string; suggested_reply?: string; title?: string; body?: string; hint?: string; subject?: string; to?: string }
 }
 export type Paginated<T> = { data: T[]; total: number }
 export type Report = { id: number; date: string; body: string }

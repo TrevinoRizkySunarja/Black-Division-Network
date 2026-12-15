@@ -550,7 +550,7 @@ Handoff text (`nl`): "Daar kijkt een collega even naar. Laat hieronder je naam e
 
 **Interfaces:**
 - Consumes: `POST /api/auth/token` (with `device_name` from `expo-device` or `"expo"`) and the owner action, report and event endpoints with a bearer token.
-- Produces: the token stored under the SecureStore key `bd_token`. A 401 clears it and goes to login. The inbox has pull-to-refresh, and Approve/Reject with the same rules as the web `ActionCard` (409 → "Al afgehandeld").
+- Produces: the token stored under the SecureStore key `bd_token`. A 401 clears it and goes to login. The inbox has pull-to-refresh, a report screen with a "generate now" button (`POST /api/reports/generate`), and Approve/Reject with the same rules as the web `ActionCard` (409 → "Al afgehandeld").
 
 - [ ] **Step 1: Write failing tests:**
   - `login stores token and navigates`

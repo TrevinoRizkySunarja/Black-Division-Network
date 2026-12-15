@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Repo root: `C:\Users\serve\Development\Black-Division-Network`, remote `https://github.com/TrevinoRizkySunarja/Black-Division-Network` (**public**).
+- Repo root: `C:\Users\serve\Development\BD-Business`, remote `https://github.com/TrevinoRizkySunarja/Black-Division-Network` (**public**).
 - No secrets, real customer data or real client names in code, seeds, tests or history. Only `.env.example` files with placeholders are committed; `.env` is gitignored everywhere.
 - The brand name "Black Division" lives in one config value per app (`BD_BUSINESS_NAME` / `BRAND_NAME`), never hard-coded in more than one place per app.
 - All tests run offline, with no paid API calls. The agents' default `LLM_PROVIDER=fake`.

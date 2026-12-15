@@ -195,7 +195,7 @@ Trevino decides. `docs/business-model-canvas.md` with the nine blocks for the ch
 - Live chat answers go out automatically only under the rules in 5.3; everything else goes through approval.
 - BM25 retrieval, no vector DB. Default LLM: Claude API, small model for chat; FakeProvider in tests.
 - Retention default 90 days. Mail driver `log` by default. No licence yet.
-- Local location: `C:\Users\serve\Development\Black-Division-Network`, remote = the public repo above.
+- Local location: `C:\Users\serve\Development\BD-Business`, remote = the public repo above.
 
 Settled after the builder review (designer's calls, correctable):
 - **Owners**: one install = one business; one or more owner accounts, all equal, no roles. In the

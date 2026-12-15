@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Auth;
+use App\Http\Controllers\Owner;
 use App\Http\Controllers\Public;
 use App\Http\Controllers\Service;
 use App\Http\Middleware\ServiceToken;
@@ -22,4 +24,17 @@ Route::prefix('service')->middleware(ServiceToken::class)->group(function () {
     Route::post('events', [Service\EventController::class, 'store']);
     Route::get('conversations/{conversation}', [Service\ConversationController::class, 'show']);
     Route::post('actions', [Service\ActionController::class, 'store']);
+});
+
+// Owner: portal (cookie session) and mobile app (bearer token).
+Route::post('auth/token', [Auth\TokenController::class, 'store'])->middleware('throttle:login');
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::delete('auth/token', [Auth\TokenController::class, 'destroy']);
+    Route::get('me', Owner\MeController::class);
+    Route::apiResource('knowledge', Owner\KnowledgeController::class)->except('show');
+    Route::get('conversations', [Owner\ConversationController::class, 'index']);
+    Route::get('conversations/{conversation}', [Owner\ConversationController::class, 'show']);
+    Route::get('contact-submissions', [Owner\ContactSubmissionController::class, 'index']);
+    Route::get('events', [Owner\EventController::class, 'index']);
 });

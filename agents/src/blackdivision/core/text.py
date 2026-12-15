@@ -8,11 +8,11 @@ STOPWORDS = frozenset(
     de het een en of maar dat die dit deze is zijn was waren ben bent wordt worden word
     ik je jij u we wij jullie ze zij hij hem haar mijn me mij ons onze uw jouw hun
     van voor op in aan met om tot bij naar uit over door als dan ook nog al wel niet geen
-    wat wie waar welke hoe hoeveel er hier daar te zo heel erg kan kunnen kun moet moeten mag
+    wat wie waar welke hoe hoeveel wanneer waarom hoelang er hier daar te zo heel erg kan kunnen kun moet moeten mag
     zou zouden wil willen hebben heb hebt heeft had graag even toch nou hoi hallo hey dag
     the a an and or but that this these those is are was were be been am i you we they he she it
     my your our their me us him her of for on at to from with by as into about can could would
-    should do does did have has had what who where which how when please hi hello thanks
+    should do does did have has had what who where which how when why please hi hello thanks
     """.split()
 )
 

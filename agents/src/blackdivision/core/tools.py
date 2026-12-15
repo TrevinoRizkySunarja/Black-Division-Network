@@ -42,7 +42,7 @@ class ToolRegistry:
                 raise UnknownTool(name)
         self._grants.setdefault(agent, set()).update(names)
 
-    async def call(self, agent: str, name: str, **kwargs: Any) -> Any:
+    async def call(self, agent: str, name: str, /, **kwargs: Any) -> Any:
         tool = self._tools.get(name)
         if tool is None:
             raise UnknownTool(name)

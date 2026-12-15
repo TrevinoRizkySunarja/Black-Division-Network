@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-5"
     llm_daily_limit: int = 500
     confidence_threshold: float = 0.7
-    kb_min_score: float = 0.5
+    kb_min_score: float = 0.0  # BM25 scores depend on corpus size; coverage + LLM check decide
     kb_cache_ttl: int = 60
     bus_timeout: float = 5.0
     business_language: Literal["nl", "en"] = "nl"

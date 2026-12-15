@@ -47,6 +47,7 @@
   --bd-warn: #e0a526;
   --bd-danger: #e5484d;
   --bd-grid: rgb(180 240 60 / 0.035);
+  --bd-vignette: rgb(0 0 0 / 0.35);
 
   --d-paper: #0b0c0d;
   --d-earth: #ece7de;
@@ -72,6 +73,7 @@
   --bd-warn: #a16207;
   --bd-danger: #b42318;
   --bd-grid: rgb(13 15 14 / 0.04);
+  --bd-vignette: rgb(0 0 0 / 0.05);
 
   --d-paper: #faf7f2;
   --d-earth: #1f1a14;
@@ -101,7 +103,7 @@
   .bd-night {
     background-color: var(--bd-ink);
     background-image:
-      radial-gradient(ellipse at top, transparent 40%, rgb(0 0 0 / 0.35)),
+      radial-gradient(ellipse at top, transparent 40%, var(--bd-vignette)),
       linear-gradient(var(--bd-grid) 1px, transparent 1px),
       linear-gradient(90deg, var(--bd-grid) 1px, transparent 1px);
     background-size: 100% 100%, 32px 32px, 32px 32px;

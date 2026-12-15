@@ -1,0 +1,17 @@
+<?php
+
+return [
+    'business_name' => env('BD_BUSINESS_NAME', 'Fietsfix Noord'),
+    'greeting' => env('BD_GREETING', 'Hoi! Waarmee kan ik je helpen?'),
+    'primary_color' => env('BD_PRIMARY_COLOR', '#111111'),
+    'language' => env('BD_LANGUAGE', 'nl'),
+    'widget_key' => env('BD_WIDGET_KEY'),
+    'allowed_origins' => array_values(array_filter(array_map('trim', explode(',', (string) env('BD_ALLOWED_ORIGINS', 'http://localhost:5173'))))),
+    'agents_url' => rtrim((string) env('BD_AGENTS_URL', 'http://127.0.0.1:8100'), '/'),
+    'service_token' => env('BD_SERVICE_TOKEN'),
+    'agents_timeout' => (int) env('BD_AGENTS_TIMEOUT', 20),
+    'max_messages_per_session' => (int) env('BD_MAX_MESSAGES_PER_SESSION', 30),
+    'retention_days' => (int) env('BD_RETENTION_DAYS', 90),
+    'report_time' => env('BD_REPORT_TIME', '07:00'),
+    'timezone' => env('BD_TIMEZONE', 'Europe/Amsterdam'),
+];

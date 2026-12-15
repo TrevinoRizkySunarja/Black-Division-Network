@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     service_token: str
     llm_provider: Literal["fake", "anthropic"] = "fake"
     anthropic_api_key: str | None = None
-    anthropic_model: str = "claude-haiku-5-5"
+    anthropic_model: str = "claude-opus-5-5"
     llm_daily_limit: int = 500
     confidence_threshold: float = 0.7
     kb_min_score: float = 0.5

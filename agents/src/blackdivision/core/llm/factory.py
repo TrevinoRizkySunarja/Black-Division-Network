@@ -1,0 +1,14 @@
+from ..config import Settings
+from .anthropic_provider import AnthropicProvider
+from .base import LLMProvider
+from .budget import BudgetedProvider
+from .fake import FakeProvider
+
+
+def make_provider(settings: Settings) -> BudgetedProvider:
+    inner: LLMProvider
+    if settings.llm_provider == "anthropic":
+        inner = AnthropicProvider(settings.anthropic_api_key, settings.anthropic_model)
+    else:
+        inner = FakeProvider(settings.business_language)
+    return BudgetedProvider(inner, settings.llm_daily_limit)

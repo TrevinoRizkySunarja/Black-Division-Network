@@ -64,5 +64,5 @@ def test_settings_defaults(monkeypatch):
     assert s.llm_provider == "fake"
     assert s.confidence_threshold == 0.7
     assert s.llm_daily_limit == 500
-    assert s.anthropic_model == "claude-haiku-5-5"
+    assert s.anthropic_model == "claude-opus-5-5"
     assert s.business_language == "nl"

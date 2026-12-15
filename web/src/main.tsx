@@ -11,7 +11,10 @@ import { LoginPage } from './portal/LoginPage'
 import { PortalLayout } from './portal/PortalLayout'
 import { ReportsPage } from './portal/ReportsPage'
 import { SubmissionsPage } from './portal/SubmissionsPage'
+import { applyStoredTheme } from './theme/ThemeToggle'
 import './index.css'
+
+applyStoredTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

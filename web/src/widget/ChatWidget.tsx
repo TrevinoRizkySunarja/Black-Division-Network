@@ -2,9 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from 
 import { HandoffForm } from './HandoffForm'
 import { useChat } from './useChat'
 
-type Props = { widgetKey: string; defaultOpen?: boolean }
+type Props = { widgetKey: string; defaultOpen?: boolean; className?: string }
 
-export function ChatWidget({ widgetKey, defaultOpen = false }: Props) {
+export function ChatWidget({ widgetKey, defaultOpen = false, className = 'right-4 bottom-4' }: Props) {
   const chat = useChat(widgetKey)
   const [open, setOpen] = useState(defaultOpen)
   const [draft, setDraft] = useState('')
@@ -26,21 +26,21 @@ export function ChatWidget({ widgetKey, defaultOpen = false }: Props) {
   const title = chat.config?.business_name ?? 'Chat'
 
   return (
-    <div className="bd-widget fixed right-4 bottom-4 z-50 flex flex-col items-end gap-3" style={style}>
+    <div className={`bd-widget fixed z-50 ${className} flex flex-col items-end gap-3`} style={style}>
       {open && (
-        <section aria-label={`Chat met ${title}`} className="flex h-[min(560px,80vh)] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[var(--w-line)] bg-[var(--w-paper)] shadow-xl">
+        <section aria-label={`Chat met ${title}`} className="flex h-[min(560px,80vh)] w-[min(380px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-[var(--w-line)] bg-[var(--w-paper)] text-[var(--w-text)] shadow-2xl">
           <header className="flex items-center justify-between bg-[var(--w-primary)] px-4 py-3 text-white">
             <div>
               <p className="font-semibold">{title}</p>
               <p className="text-xs opacity-90">Meestal direct antwoord. Lastige vragen gaan naar een collega.</p>
             </div>
-            <button type="button" aria-label="Chat sluiten" onClick={() => setOpen(false)} className="rounded p-1 hover:bg-white/15">✕</button>
+            <button type="button" aria-label="Chat sluiten" onClick={() => setOpen(false)} className="rounded p-1 hover:bg-[var(--w-card)]/15">✕</button>
           </header>
 
           <ol ref={listRef} className="flex-1 space-y-2 overflow-y-auto p-3" aria-live="polite">
             {chat.messages.map((m) => (
               <li key={m.id} className={m.role === 'visitor' ? 'flex justify-end' : 'flex justify-start'}>
-                <p className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'visitor' ? 'bg-[var(--w-primary)] text-white' : m.role === 'owner' ? 'border border-[var(--w-primary)] bg-white' : 'bg-[var(--w-sand)]'}`}>
+                <p className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'visitor' ? 'bg-[var(--w-primary)] text-white' : m.role === 'owner' ? 'border border-[var(--w-primary)] bg-[var(--w-card)]' : 'bg-[var(--w-sand)]'}`}>
                   {m.role === 'owner' && <span className="mb-0.5 block text-[11px] font-medium text-[var(--w-muted)]">Medewerker</span>}
                   {m.text}
                 </p>
@@ -60,7 +60,7 @@ export function ChatWidget({ widgetKey, defaultOpen = false }: Props) {
           {handoffDone && !chat.showHandoffForm && chat.status === 'handoff' && (
             <p className="mx-3 mb-2 text-xs text-[var(--w-muted)]">Bedankt! Je krijgt antwoord in deze chat en per mail.</p>
           )}
-          {chat.error && <p role="alert" className="mx-3 mb-2 text-xs text-red-700">{chat.error}</p>}
+          {chat.error && <p role="alert" className="mx-3 mb-2 text-xs text-danger">{chat.error}</p>}
 
           <form onSubmit={submit} className="flex gap-2 border-t border-[var(--w-line)] p-3">
             <label className="sr-only" htmlFor="bd-chat-input">Bericht</label>

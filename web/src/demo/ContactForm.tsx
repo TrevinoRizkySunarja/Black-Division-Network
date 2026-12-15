@@ -25,7 +25,7 @@ export function ContactForm() {
   }
 
   if (state === 'sent') {
-    return <p role="status" className="rounded-xl bg-[var(--d-sand)] p-6">Bedankt! We hebben je bericht ontvangen en reageren binnen 1 werkdag per mail.</p>
+    return <p role="status" className="rounded-xl bg-sand p-6">Bedankt! We hebben je bericht ontvangen en reageren binnen 1 werkdag per mail.</p>
   }
 
   const field = (key: keyof typeof form, label: string, props: Record<string, unknown> = {}) => (
@@ -36,7 +36,7 @@ export function ContactForm() {
       ) : (
         <input className="d-input" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} required aria-invalid={!!errors[key]} {...props} />
       )}
-      {errors[key] && <span className="mt-1 block text-sm text-red-700">{errors[key]}</span>}
+      {errors[key] && <span className="mt-1 block text-sm text-danger">{errors[key]}</span>}
     </label>
   )
 
@@ -51,8 +51,8 @@ export function ContactForm() {
           Toestemming: <span className="font-medium">Fietsfix Noord</span> mag mijn gegevens gebruiken om mijn vraag te beantwoorden. We bewaren ze maximaal 90 dagen.
         </span>
       </label>
-      {errors.consent && <p className="text-sm text-red-700">{errors.consent}</p>}
-      {state === 'failed' && Object.keys(errors).length === 0 && <p role="alert" className="text-sm text-red-700">Versturen lukte niet. Probeer het later nog eens.</p>}
+      {errors.consent && <p className="text-sm text-danger">{errors.consent}</p>}
+      {state === 'failed' && Object.keys(errors).length === 0 && <p role="alert" className="text-sm text-danger">Versturen lukte niet. Probeer het later nog eens.</p>}
       <button type="submit" className="d-button" disabled={state === 'sending'}>{state === 'sending' ? 'Bezig…' : 'Versturen'}</button>
     </form>
   )

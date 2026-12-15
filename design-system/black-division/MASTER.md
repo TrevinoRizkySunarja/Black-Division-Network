@@ -8,7 +8,18 @@ Python not available for the generator). Two surfaces share type and spacing, no
 - Surfaces: (1) **Portal + app** for the owner (control room); (2) **demo business site** with chat widget and contact form.
 - Feeling: portal = calm, precise, in control, "operations room at night". Demo site = warm, local, trustworthy.
 
-## Portal palette (dark)
+## Theme switch
+Main theme is **dark ("night operations")**: near-black, tactical grid backdrop, HUD corner brackets on cards,
+`//` mono labels, night-vision green signal. Light ("daylight") is opt-in via the toggle bottom-right and is
+remembered per browser (`localStorage.bd_theme`). Mood inspired by night-ops military fiction; no names, logos
+or assets from any existing game are used.
+
+## Portal palette (dark, updated 2026-12-15)
+ink `#07080A`, panel `#0F1113`, raised `#171A1D`, line `#24282C`, text `#E6E8E3`, muted `#8E958F`,
+signal `#B4F03C` (night-vision green), ok `#3DD68C`, warn `#E0A526`, danger `#E5484D`.
+Light: ink `#EEEFEA`, panel `#FFFFFF`, line `#CDD1C9`, text `#0D0F0E`, muted `#555B55`, signal `#3F6212`.
+
+## Original portal palette (superseded)
 | Token | Hex | Use |
 |---|---|---|
 | `ink` | `#0A0A0B` | page background |

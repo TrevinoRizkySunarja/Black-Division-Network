@@ -25,7 +25,7 @@ export function HandoffForm({ onSubmit }: Props) {
   const ready = name.trim() !== '' && email.trim() !== '' && consent && !busy
 
   return (
-    <form aria-label="Je gegevens" onSubmit={submit} className="mx-3 mb-3 space-y-2 rounded-lg border border-[var(--w-line)] bg-white p-3 text-sm">
+    <form aria-label="Je gegevens" onSubmit={submit} className="mx-3 mb-3 space-y-2 rounded-lg border border-[var(--w-line)] bg-[var(--w-card)] p-3 text-sm">
       <p className="font-medium">Laat je gegevens achter, dan krijg je antwoord.</p>
       <label className="block">
         <span className="text-xs text-[var(--w-muted)]">Naam</span>
@@ -39,7 +39,7 @@ export function HandoffForm({ onSubmit }: Props) {
         <input type="checkbox" className="mt-0.5" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
         <span>Toestemming: gebruik deze gegevens om mijn vraag te beantwoorden (max. 90 dagen bewaard).</span>
       </label>
-      {error && <p role="alert" className="text-xs text-red-700">{error}</p>}
+      {error && <p role="alert" className="text-xs text-danger">{error}</p>}
       <button type="submit" disabled={!ready} className="w-button w-full">Doorsturen</button>
     </form>
   )

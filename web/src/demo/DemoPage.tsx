@@ -1,3 +1,4 @@
+import { ThemeToggle } from '../theme/ThemeToggle'
 import { ChatWidget } from '../widget/ChatWidget'
 import { ContactForm } from './ContactForm'
 
@@ -20,7 +21,7 @@ const hours = [
 export function DemoPage() {
   return (
     <div className="min-h-screen bg-paper text-earth">
-      <div className="bg-earth px-4 py-2 text-center text-xs text-paper/80">
+      <div className="border-b border-crease bg-sand px-4 py-2 text-center font-mono text-[11px] tracking-widest text-dust uppercase">
         Demo-omgeving van Black Division · fictief bedrijf, geen echte bestellingen
       </div>
 
@@ -42,7 +43,7 @@ export function DemoPage() {
             </p>
             <a href="#contact" className="d-button mt-8 inline-block">Stel je vraag</a>
           </div>
-          <aside className="rounded-xl border border-crease bg-white p-6">
+          <aside className="rounded-xl border border-crease bg-card p-6">
             <h2 className="text-lg font-semibold">Openingstijden</h2>
             <dl className="mt-4 space-y-2 text-sm">
               {hours.map(([day, time]) => (
@@ -60,7 +61,7 @@ export function DemoPage() {
             <h2 className="text-3xl font-bold">Prijzen</h2>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2">
               {prices.map(([label, price]) => (
-                <li key={label} className="flex items-baseline justify-between rounded-lg bg-white px-5 py-4">
+                <li key={label} className="flex items-baseline justify-between rounded-lg bg-card px-5 py-4">
                   <span>{label}</span>
                   <span className="font-mono text-lg">{price}</span>
                 </li>
@@ -82,7 +83,7 @@ export function DemoPage() {
               Privacy: we gebruiken je gegevens alleen om je vraag te beantwoorden en verwijderen ze na 90 dagen. Chatberichten kunnen door een AI-assistent worden beantwoord; antwoorden per mail worden altijd door een medewerker gecontroleerd.
             </p>
           </div>
-          <div className="rounded-xl border border-crease bg-white p-6 md:p-8">
+          <div className="rounded-xl border border-crease bg-card p-6 md:p-8">
             <ContactForm />
           </div>
         </section>
@@ -92,7 +93,8 @@ export function DemoPage() {
         Fietsfix Noord is een fictief demobedrijf · Klantenservice door Black Division
       </footer>
 
-      <ChatWidget widgetKey={widgetKey} />
+      <ChatWidget widgetKey={widgetKey} className="right-4 bottom-20" />
+      <ThemeToggle className="fixed right-4 bottom-4 z-50" />
     </div>
   )
 }

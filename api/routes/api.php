@@ -37,4 +37,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('conversations/{conversation}', [Owner\ConversationController::class, 'show']);
     Route::get('contact-submissions', [Owner\ContactSubmissionController::class, 'index']);
     Route::get('events', [Owner\EventController::class, 'index']);
+    Route::get('actions', [Owner\ActionController::class, 'index']);
+    Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);
+    Route::post('actions/{action}/reject', [Owner\ActionController::class, 'reject']);
 });

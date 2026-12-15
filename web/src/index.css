@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+@import '@fontsource/archivo/600.css';
+@import '@fontsource/archivo/700.css';
+@import '@fontsource/ibm-plex-sans/400.css';
+@import '@fontsource/ibm-plex-sans/500.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+
+/* Design system: design-system/black-division/MASTER.md */
+@theme {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Archivo', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* portal (dark) */
+  --color-ink: #0a0a0b;
+  --color-panel: #141416;
+  --color-raised: #1c1c1f;
+  --color-line: #2a2a2e;
+  --color-text: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-signal: #d4ff3a;
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-danger: #ef4444;
+
+  /* demo business site (light) */
+  --color-paper: #faf7f2;
+  --color-earth: #1f1a14;
+  --color-rust: #c2410c;
+  --color-sand: #efe7da;
+  --color-crease: #e2d8c8;
+  --color-dust: #6b5e4e;
+}
+
+:root {
+  --d-sand: #efe7da;
+  --w-paper: #faf7f2;
+  --w-sand: #efe7da;
+  --w-line: #e2d8c8;
+  --w-muted: #6b5e4e;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@layer components {
+  /* chat widget */
+  .w-input {
+    @apply mt-0.5 w-full rounded-md border border-[var(--w-line)] bg-white px-3 py-2 text-sm text-earth outline-none focus:border-[var(--w-primary)];
+  }
+  .w-button {
+    @apply rounded-md bg-[var(--w-primary)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* demo site */
+  .d-input {
+    @apply w-full rounded-md border border-crease bg-white px-3 py-2.5 text-earth outline-none focus:border-rust focus:ring-2 focus:ring-rust/20;
+  }
+  .d-button {
+    @apply rounded-md bg-rust px-5 py-2.5 font-medium text-white transition hover:brightness-110 disabled:opacity-60;
+  }
+
+  /* portal */
+  .p-card {
+    @apply rounded-[10px] border border-line bg-panel p-5;
+  }
+  .p-label {
+    @apply font-mono text-[11px] tracking-wider text-muted uppercase;
+  }
+  .p-input {
+    @apply w-full rounded-md border border-line bg-raised px-3 py-2 text-sm text-text outline-none placeholder:text-muted/70 focus:border-signal;
+  }
+  .p-button {
+    @apply inline-flex h-10 items-center justify-center rounded-md bg-signal px-4 text-sm font-semibold text-ink transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .p-button-ghost {
+    @apply inline-flex h-10 items-center justify-center rounded-md border border-line px-4 text-sm text-text transition hover:bg-raised disabled:opacity-50;
+  }
+  .p-button-danger {
+    @apply inline-flex h-10 items-center justify-center rounded-md border border-danger/60 px-4 text-sm text-danger transition hover:bg-danger/10 disabled:opacity-50;
+  }
+}

@@ -1,0 +1,9 @@
+/* Styles for the embeddable widget; injected into its shadow root. No web fonts (they would not load inside a shadow root). */
+@import 'tailwindcss';
+@import '../styles/tokens.css';
+
+:host {
+  all: initial;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--d-earth);
+}

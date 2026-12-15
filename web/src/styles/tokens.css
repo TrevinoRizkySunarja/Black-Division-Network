@@ -1,0 +1,159 @@
+/*
+ * Design system: design-system/black-division/MASTER.md
+ * Main theme is DARK ("night operations"). Light is opt-in via [data-theme='light'] on <html>.
+ */
+@custom-variant light (&:where([data-theme=light], [data-theme=light] *));
+
+@theme inline {
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Archivo', 'IBM Plex Sans', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* portal / app */
+  --color-ink: var(--bd-ink);
+  --color-panel: var(--bd-panel);
+  --color-raised: var(--bd-raised);
+  --color-line: var(--bd-line);
+  --color-text: var(--bd-text);
+  --color-muted: var(--bd-muted);
+  --color-signal: var(--bd-signal);
+  --color-ok: var(--bd-ok);
+  --color-warn: var(--bd-warn);
+  --color-danger: var(--bd-danger);
+
+  /* demo business site + chat widget */
+  --color-paper: var(--d-paper);
+  --color-earth: var(--d-earth);
+  --color-sand: var(--d-sand);
+  --color-card: var(--d-card);
+  --color-crease: var(--d-crease);
+  --color-dust: var(--d-dust);
+  --color-rust: var(--d-rust);
+  --color-on-rust: var(--d-on-rust);
+}
+
+:root,
+:host {
+  color-scheme: dark;
+  /* night ops */
+  --bd-ink: #07080a;
+  --bd-panel: #0f1113;
+  --bd-raised: #171a1d;
+  --bd-line: #24282c;
+  --bd-text: #e6e8e3;
+  --bd-muted: #8e958f;
+  --bd-signal: #b4f03c;
+  --bd-ok: #3dd68c;
+  --bd-warn: #e0a526;
+  --bd-danger: #e5484d;
+  --bd-grid: rgb(180 240 60 / 0.035);
+
+  --d-paper: #0b0c0d;
+  --d-earth: #ece7de;
+  --d-sand: #15171a;
+  --d-card: #111315;
+  --d-crease: #2a2e33;
+  --d-dust: #a39c91;
+  --d-rust: #ee7a3d;
+  --d-on-rust: #0b0c0d;
+}
+
+[data-theme='light'],
+:host([data-theme='light']) {
+  color-scheme: light;
+  --bd-ink: #eeefea;
+  --bd-panel: #ffffff;
+  --bd-raised: #e4e6e0;
+  --bd-line: #cdd1c9;
+  --bd-text: #0d0f0e;
+  --bd-muted: #555b55;
+  --bd-signal: #3f6212;
+  --bd-ok: #15803d;
+  --bd-warn: #a16207;
+  --bd-danger: #b42318;
+  --bd-grid: rgb(13 15 14 / 0.04);
+
+  --d-paper: #faf7f2;
+  --d-earth: #1f1a14;
+  --d-sand: #efe7da;
+  --d-card: #ffffff;
+  --d-crease: #e2d8c8;
+  --d-dust: #6b5e4e;
+  --d-rust: #c2410c;
+  --d-on-rust: #ffffff;
+}
+
+/* chat widget tokens follow the demo-site theme */
+:root,
+:host,
+[data-theme='light'],
+:host([data-theme='light']) {
+  --w-paper: var(--d-paper);
+  --w-sand: var(--d-sand);
+  --w-card: var(--d-card);
+  --w-line: var(--d-crease);
+  --w-muted: var(--d-dust);
+  --w-text: var(--d-earth);
+}
+
+@layer components {
+  /* night-ops backdrop: faint tactical grid + vignette */
+  .bd-night {
+    background-color: var(--bd-ink);
+    background-image:
+      radial-gradient(ellipse at top, transparent 40%, rgb(0 0 0 / 0.35)),
+      linear-gradient(var(--bd-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bd-grid) 1px, transparent 1px);
+    background-size: 100% 100%, 32px 32px, 32px 32px;
+  }
+
+  /* chat widget */
+  .w-input {
+    @apply mt-0.5 w-full rounded-md border border-[var(--w-line)] bg-[var(--w-card)] px-3 py-2 text-sm text-[var(--w-text)] outline-none placeholder:text-[var(--w-muted)] focus:border-[var(--w-primary)];
+  }
+  .w-button {
+    @apply rounded-md bg-[var(--w-primary)] px-4 py-2 text-sm font-medium text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  /* demo site */
+  .d-input {
+    @apply w-full rounded-md border border-crease bg-card px-3 py-2.5 text-earth outline-none placeholder:text-dust focus:border-rust focus:ring-2 focus:ring-rust/25;
+  }
+  .d-button {
+    @apply rounded-md bg-rust px-5 py-2.5 font-semibold text-on-rust transition hover:brightness-110 disabled:opacity-60;
+  }
+
+  /* portal: cards with HUD corner brackets */
+  .p-card {
+    @apply relative rounded-[10px] border border-line bg-panel p-5;
+  }
+  .p-card::before,
+  .p-card::after {
+    content: '';
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    border-color: var(--bd-signal);
+    opacity: 0.55;
+    pointer-events: none;
+  }
+  .p-card::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 10px; }
+  .p-card::after { right: -1px; bottom: -1px; border-right: 2px solid; border-bottom: 2px solid; border-bottom-right-radius: 10px; }
+
+  .p-label {
+    @apply font-mono text-[11px] tracking-[0.18em] text-muted uppercase;
+  }
+  .p-label::before { content: '// '; color: var(--bd-signal); opacity: 0.7; }
+  .p-input {
+    @apply w-full rounded-md border border-line bg-raised px-3 py-2 text-sm text-text outline-none placeholder:text-muted/70 focus:border-signal;
+  }
+  .p-button {
+    @apply inline-flex h-10 items-center justify-center rounded-md bg-signal px-4 text-sm font-semibold tracking-wide text-ink uppercase transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .p-button-ghost {
+    @apply inline-flex h-10 items-center justify-center rounded-md border border-line px-4 text-sm text-text transition hover:bg-raised disabled:opacity-50;
+  }
+  .p-button-danger {
+    @apply inline-flex h-10 items-center justify-center rounded-md border border-danger/60 px-4 text-sm text-danger transition hover:bg-danger/10 disabled:opacity-50;
+  }
+}

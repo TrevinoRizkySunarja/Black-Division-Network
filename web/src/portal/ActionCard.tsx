@@ -8,9 +8,9 @@ const typeLabel: Record<Action['type'], string> = {
   kb_suggestion: 'Nieuwe FAQ voorgesteld',
 }
 
-type Props = { action: Action; onDone: (message: string) => void }
+type Props = { action: Action; onDone: (message: string) => void; canApprove: boolean }
 
-export function ActionCard({ action, onDone }: Props) {
+export function ActionCard({ action, onDone, canApprove }: Props) {
   const initial = action.type === 'kb_suggestion' ? (action.payload.body ?? '') : (action.payload.suggested_reply ?? '')
   const [text, setText] = useState(initial)
   const [rejecting, setRejecting] = useState(false)
@@ -53,10 +53,12 @@ export function ActionCard({ action, onDone }: Props) {
       {action.reason && <p className="text-sm text-muted">Waarom: <span className="text-text">{action.reason}</span> · voorgesteld door {action.proposed_by}</p>}
       <label className="block space-y-1">
         <span className="p-label">{action.type === 'kb_suggestion' ? 'FAQ-tekst' : 'Antwoord aan klant'}</span>
-        <textarea className="p-input min-h-28" value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} />
+        <textarea className="p-input min-h-28" readOnly={!canApprove} value={text} onChange={(e) => setText(e.target.value)} maxLength={5000} />
       </label>
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-      {rejecting ? (
+      {!canApprove ? (
+        <p className="text-sm text-muted">Alleen lezen: je rol mag niet goedkeuren of afwijzen.</p>
+      ) : rejecting ? (
         <div className="flex flex-wrap items-end gap-2">
           <label className="min-w-48 flex-1 space-y-1">
             <span className="p-label">Reden</span>

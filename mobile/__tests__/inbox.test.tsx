@@ -9,6 +9,8 @@ const handoff = {
   id: 5, type: 'chat_handoff', status: 'pending', proposed_by: 'commander', reason: 'refund', created_at: '2026-12-15T08:00:00Z',
   payload: { conversation_id: 9, question: 'Ik wil mijn geld terug', suggested_reply: 'Hoi, we regelen het.' },
 }
+const OWNER = { path: '/api/me', body: { id: 1, name: 'Demo', role: 'owner', abilities: ['approve-actions', 'manage-knowledge', 'generate-reports', 'manage-users'] } }
+const VIEWER = { path: '/api/me', body: { id: 2, name: 'Kijker', role: 'viewer', abilities: [] } }
 const list = { data: [handoff], total: 1, current_page: 1, last_page: 1 }
 
 beforeEach(async () => {
@@ -17,16 +19,18 @@ beforeEach(async () => {
 
 describe('InboxScreen', () => {
   it('renders pending actions with the bearer token', async () => {
-    const api = mockFetch([{ path: '/api/actions', body: list }])
+    const api = mockFetch([OWNER, { path: '/api/actions', body: list }])
     await renderApp(<InboxScreen />)
 
     expect(await screen.findByText('Ik wil mijn geld terug')).toBeTruthy()
-    expect(api.calls[0].headers.Authorization).toBe('Bearer 1|abc')
-    expect(api.calls[0].url).toContain('status=pending')
+    const call = api.callsTo('/api/actions')[0]
+    expect(call.headers.Authorization).toBe('Bearer 1|abc')
+    expect(call.url).toContain('status=pending')
   })
 
   it('approve calls the endpoint once even on a double tap', async () => {
     const api = mockFetch([
+      OWNER,
       { path: '/api/actions', body: list },
       { method: 'POST', path: '/api/actions/5/approve', body: { data: { ...handoff, status: 'done' } }, delay: 50 },
     ])
@@ -44,6 +48,7 @@ describe('InboxScreen', () => {
 
   it('409 shows already handled', async () => {
     mockFetch([
+      OWNER,
       { path: '/api/actions', body: list },
       { method: 'POST', path: '/api/actions/5/approve', status: 409, body: { message: 'This action was already handled.' } },
     ])
@@ -59,5 +64,14 @@ describe('InboxScreen', () => {
     await renderApp(<InboxScreen />)
 
     await waitFor(async () => expect(await SecureStore.getItemAsync('bd_token')).toBeNull())
+  })
+
+  it('a viewer cannot approve or reject', async () => {
+    mockFetch([VIEWER, { path: '/api/actions', body: list }])
+    await renderApp(<InboxScreen />)
+
+    expect(await screen.findByText('Ik wil mijn geld terug')).toBeTruthy()
+    expect(await screen.findByText(/alleen lezen/i)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /goedkeuren/i })).toBeNull()
   })
 })

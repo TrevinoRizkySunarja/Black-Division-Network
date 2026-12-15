@@ -1,6 +1,7 @@
 import { NavLink, Outlet } from 'react-router'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { useAuth } from './auth'
+import { ROLE_LABEL } from './UsersPage'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
 const links = [
@@ -13,14 +14,15 @@ const links = [
 ] as const
 
 export function PortalLayout() {
-  const { user, logout } = useAuth()
+  const { user, logout, can } = useAuth()
+  const visible = can('manage-users') ? [...links, ['/portal/team', 'Team'] as const] : links
   return (
     <div className="bd-night min-h-screen text-text md:grid md:grid-cols-[220px_1fr]">
       <aside className="border-b border-line bg-panel p-4 md:min-h-screen md:border-r md:border-b-0">
         <p className="font-display text-lg font-bold">{brand}</p>
         <p className="p-label mt-1">Night operations</p>
         <nav className="mt-6 flex gap-1 overflow-x-auto md:flex-col">
-          {links.map(([to, label]) => (
+          {visible.map(([to, label]) => (
             <NavLink key={to} to={to} end={to === '/portal'} className={({ isActive }) => `rounded-md px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-raised text-signal' : 'text-muted hover:text-text'}`}>
               {label}
             </NavLink>
@@ -28,6 +30,7 @@ export function PortalLayout() {
         </nav>
         <div className="mt-6 hidden border-t border-line pt-4 text-xs text-muted md:block">
           <p>{user?.name}</p>
+          {user && <p className="mt-1 font-mono text-[11px] tracking-widest text-signal uppercase">{ROLE_LABEL[user.role]}</p>}
           <button type="button" onClick={logout} className="mt-2 hover:text-text">Uitloggen</button>
         </div>
       </aside>

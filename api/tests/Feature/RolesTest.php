@@ -1,0 +1,100 @@
+<?php
+
+use App\Models\Action;
+use App\Models\Conversation;
+use App\Models\User;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+
+function userWithRole(string $role): User
+{
+    return User::factory()->create(['role' => $role]);
+}
+
+function pendingHandoff(): Action
+{
+    $conversation = Conversation::create(['session_id' => 'session-roles-000001', 'status' => 'handoff']);
+
+    return Action::create(['type' => 'chat_handoff', 'proposed_by' => 'commander',
+        'payload' => ['conversation_id' => $conversation->id, 'question' => 'q', 'suggested_reply' => 'Hoi']]);
+}
+
+beforeEach(function () {
+    Mail::fake();
+    Http::fake(['agents.test/v1/report' => Http::response(['markdown' => '# Rapport'])]);
+});
+
+it('new users default to viewer', function () {
+    expect(User::factory()->create()->fresh()->role)->toBe('viewer');
+});
+
+it('me returns the role and the abilities', function () {
+    $this->actingAs(userWithRole('manager'), 'sanctum')
+        ->getJson('/api/me')
+        ->assertOk()
+        ->assertJsonPath('role', 'manager')
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge']);
+});
+
+it('viewer can read but not act', function () {
+    $action = pendingHandoff();
+    $this->actingAs(userWithRole('viewer'), 'sanctum');
+
+    $this->getJson('/api/actions?status=pending')->assertOk();
+    $this->getJson('/api/knowledge')->assertOk();
+    $this->getJson('/api/reports')->assertOk();
+    $this->postJson("/api/actions/{$action->id}/approve")->assertForbidden();
+    $this->postJson("/api/actions/{$action->id}/reject", ['reason' => 'x'])->assertForbidden();
+    $this->postJson('/api/knowledge', ['title' => 't', 'body' => 'b', 'category' => 'faq'])->assertForbidden();
+    $this->postJson('/api/reports/generate')->assertForbidden();
+    $this->getJson('/api/users')->assertForbidden();
+    expect($action->fresh()->status)->toBe('pending');
+});
+
+it('manager can approve and edit knowledge but not generate reports or manage users', function () {
+    $action = pendingHandoff();
+    $this->actingAs(userWithRole('manager'), 'sanctum');
+
+    $this->postJson("/api/actions/{$action->id}/approve")->assertOk();
+    $this->postJson('/api/knowledge', ['title' => 't', 'body' => 'b', 'category' => 'faq'])->assertCreated();
+    $this->postJson('/api/reports/generate')->assertForbidden();
+    $this->getJson('/api/users')->assertForbidden();
+});
+
+it('director can generate reports but not manage users', function () {
+    $this->actingAs(userWithRole('director'), 'sanctum');
+
+    $this->postJson('/api/reports/generate')->assertOk();
+    $this->getJson('/api/users')->assertForbidden();
+});
+
+it('owner manages users and roles', function () {
+    $this->actingAs(userWithRole('owner'), 'sanctum');
+
+    $id = $this->postJson('/api/users', ['name' => 'Mila', 'email' => 'mila@example.test', 'password' => 'Lange-Wachtzin-2026', 'role' => 'manager'])
+        ->assertCreated()->assertJsonPath('data.role', 'manager')->assertJsonMissingPath('data.password')->json('data.id');
+
+    $this->patchJson("/api/users/{$id}", ['role' => 'director'])->assertOk()->assertJsonPath('data.role', 'director');
+    $this->getJson('/api/users')->assertOk()->assertJsonCount(2, 'data');
+});
+
+it('rejects weak passwords and unknown roles', function () {
+    $this->actingAs(userWithRole('owner'), 'sanctum');
+
+    $this->postJson('/api/users', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'short1', 'role' => 'manager'])->assertJsonValidationErrors('password');
+    $this->postJson('/api/users', ['name' => 'X', 'email' => 'x@example.test', 'password' => 'Lange-Wachtzin-2026', 'role' => 'god'])->assertJsonValidationErrors('role');
+});
+
+it('the last owner cannot be demoted', function () {
+    $owner = userWithRole('owner');
+    $this->actingAs($owner, 'sanctum');
+
+    $this->patchJson("/api/users/{$owner->id}", ['role' => 'viewer'])->assertUnprocessable()->assertJsonValidationErrors('role');
+    expect($owner->fresh()->role)->toBe('owner');
+});
+
+it('the demo seed owner has the owner role', function () {
+    $this->seed(\Database\Seeders\DemoSeeder::class);
+
+    expect(User::where('email', 'owner@example.test')->value('role'))->toBe('owner');
+});

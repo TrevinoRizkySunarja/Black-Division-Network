@@ -7,7 +7,7 @@ import { Button, Label, styles } from './ui'
 
 const typeLabel = { chat_handoff: 'Chat overgedragen', email_reply: 'Contactformulier', kb_suggestion: 'Nieuwe FAQ' } as const
 
-export function ActionItem({ action, onDone }: { action: Action; onDone: (message: string) => void }) {
+export function ActionItem({ action, onDone, canApprove }: { action: Action; onDone: (message: string) => void; canApprove: boolean }) {
   const { c } = useTheme()
   const [text, setText] = useState(action.type === 'kb_suggestion' ? (action.payload.body ?? '') : (action.payload.suggested_reply ?? ''))
   const [reason, setReason] = useState('')
@@ -39,9 +39,11 @@ export function ActionItem({ action, onDone }: { action: Action; onDone: (messag
       <Label>{`${typeLabel[action.type]} · #${action.id}`}</Label>
       <Text style={{ color: c.text, fontSize: 17, fontWeight: '600' }}>{action.payload.question ?? action.payload.title ?? action.payload.subject}</Text>
       {action.reason && <Text style={[{ color: c.warn, fontSize: 12 }, mono]}>{action.reason}</Text>}
-      <TextInput accessibilityLabel="Antwoord" multiline style={[input, { minHeight: 90, textAlignVertical: 'top' }]} value={text} onChangeText={setText} />
+      <TextInput accessibilityLabel="Antwoord" editable={canApprove} multiline style={[input, { minHeight: 90, textAlignVertical: 'top' }]} value={text} onChangeText={setText} />
       {error && <Text style={{ color: c.danger }}>{error}</Text>}
-      {rejecting ? (
+      {!canApprove ? (
+        <Text style={{ color: c.muted }}>Alleen lezen: je rol mag niet goedkeuren of afwijzen.</Text>
+      ) : rejecting ? (
         <View style={{ gap: 8 }}>
           <TextInput accessibilityLabel="Reden" style={input} value={reason} onChangeText={setReason} placeholder="Reden" placeholderTextColor={c.muted} />
           <View style={{ flexDirection: 'row', gap: 8 }}>

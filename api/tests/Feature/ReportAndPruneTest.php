@@ -41,7 +41,7 @@ it('report command stores a fallback when agents are down', function () {
 
 it('generate endpoint creates todays report', function () {
     Http::fake(['agents.test/v1/report' => Http::response(['markdown' => '# Vandaag'])]);
-    $this->actingAs(User::factory()->create(), 'sanctum');
+    $this->actingAs(User::factory()->create(['role' => 'director']), 'sanctum');
     $today = now('Europe/Amsterdam')->toDateString();
 
     $this->postJson('/api/reports/generate')->assertOk()->assertJsonPath('data.date', $today)->assertJsonPath('data.body', '# Vandaag');

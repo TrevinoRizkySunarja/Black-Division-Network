@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -20,5 +22,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+
+        // Role-based access control (OWASP A01): one Gate per ability, see User::ABILITIES.
+        foreach (['approve-actions', 'manage-knowledge', 'generate-reports', 'manage-users'] as $ability) {
+            Gate::define($ability, fn (User $user) => in_array($ability, $user->abilities(), true));
+        }
     }
 }

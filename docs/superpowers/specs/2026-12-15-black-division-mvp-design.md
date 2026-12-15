@@ -269,3 +269,10 @@ pump-and-dump, wash trading, front-running/insider info, referral/"comment X for
 screenshots of balances as proof. Checked and **rejected**: Instagram reel by kanisher6 (DfQ-P0MtU6S):
 on-screen "just be evil / by cheating", wallet screenshot as proof, comments describe bundle-and-rug memecoins
 (market manipulation and fraud; illegal in the EU under MiCA and Dutch criminal law). Not built into the product.
+
+### 10.2 Roles and permissions moved into the MVP (2026-12-15, Trevino)
+Roles `viewer` (reads everything), `manager` (+ approve/reject actions, edit knowledge), `director` (+ generate
+reports), `owner` (+ team and role management). Enforced in Laravel with one Gate per ability
+(`User::ABILITIES`) on the routes; `/api/me` returns role + abilities so the portal and app hide what a role
+may not do. New accounts default to `viewer`; the last owner cannot be demoted; new passwords need 12+
+characters with letters and numbers. Agents have their own least-privilege tool grants per department.

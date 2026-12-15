@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { ActionCard } from './ActionCard'
+import { useAuth } from './auth'
 import type { Action, Paginated } from './types'
 
 export function InboxPage() {
+  const { can } = useAuth()
   const [actions, setActions] = useState<Action[] | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [error, setError] = useState(false)
@@ -37,6 +39,7 @@ export function InboxPage() {
         <ActionCard
           key={action.id}
           action={action}
+          canApprove={can('approve-actions')}
           onDone={(message) => {
             setNotice(message)
             void load()

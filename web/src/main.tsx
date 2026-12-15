@@ -11,6 +11,7 @@ import { LoginPage } from './portal/LoginPage'
 import { PortalLayout } from './portal/PortalLayout'
 import { ReportsPage } from './portal/ReportsPage'
 import { SubmissionsPage } from './portal/SubmissionsPage'
+import { UsersPage } from './portal/UsersPage'
 import { applyStoredTheme } from './theme/ThemeToggle'
 import './index.css'
 
@@ -35,6 +36,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="knowledge" element={<KnowledgePage />} />
                   <Route path="reports" element={<ReportsPage />} />
                   <Route path="activity" element={<ActivityPage />} />
+                  <Route path="team" element={<UsersPage />} />
                 </Route>
               </Routes>
             </AuthProvider>

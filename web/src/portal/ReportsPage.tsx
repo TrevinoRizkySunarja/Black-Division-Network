@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { apiFetch } from '../lib/api'
+import { useAuth } from './auth'
 import { Markdown } from './Markdown'
 import type { Paginated, Report } from './types'
 
 export function ReportsPage() {
+  const canGenerate = useAuth().can('generate-reports')
   const [reports, setReports] = useState<Report[]>([])
   const [selected, setSelected] = useState<Report | null>(null)
   const [busy, setBusy] = useState(false)
@@ -32,7 +34,7 @@ export function ReportsPage() {
     <section className="space-y-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div><p className="p-label">Elke ochtend 07:00</p><h1 className="mt-1 text-3xl font-bold">Rapporten</h1></div>
-        <button type="button" className="p-button" disabled={busy} onClick={generate}>{busy ? 'Bezig…' : 'Nu genereren'}</button>
+        {canGenerate && <button type="button" className="p-button" disabled={busy} onClick={generate}>{busy ? 'Bezig…' : 'Nu genereren'}</button>}
       </header>
       <div className="grid gap-6 md:grid-cols-[200px_1fr]">
         <nav className="flex gap-2 overflow-x-auto md:flex-col">

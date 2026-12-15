@@ -1,13 +1,14 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router'
 import { apiFetch } from '../lib/api'
-import type { User } from './types'
+import type { Ability, User } from './types'
 
 type Auth = {
   user: User | null
   loading: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
+  can: (ability: Ability) => boolean
 }
 
 const AuthContext = createContext<Auth | null>(null)
@@ -43,7 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null)
   }, [])
 
-  return <AuthContext.Provider value={{ user, loading, login, logout }}>{children}</AuthContext.Provider>
+  const can = useCallback((ability: Ability) => user?.abilities.includes(ability) ?? false, [user])
+
+  return <AuthContext.Provider value={{ user, loading, login, logout, can }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(): Auth {

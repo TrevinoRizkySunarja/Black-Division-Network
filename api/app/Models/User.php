@@ -11,12 +11,29 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'role'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    /** Roles from least to most rights. */
+    public const ROLES = ['viewer', 'manager', 'director', 'owner'];
+
+    /** What each role may do (checked with Gates, see AppServiceProvider). */
+    public const ABILITIES = [
+        'viewer' => [],
+        'manager' => ['approve-actions', 'manage-knowledge'],
+        'director' => ['approve-actions', 'manage-knowledge', 'generate-reports'],
+        'owner' => ['approve-actions', 'manage-knowledge', 'generate-reports', 'manage-users'],
+    ];
+
     /** @use HasFactory<UserFactory> */
     use HasApiTokens, HasFactory, Notifiable;
+
+    /** @return list<string> */
+    public function abilities(): array
+    {
+        return self::ABILITIES[$this->role] ?? [];
+    }
 
     /**
      * Get the attributes that should be cast.

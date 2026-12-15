@@ -32,15 +32,31 @@ Route::post('auth/token', [Auth\TokenController::class, 'store'])->middleware('t
 Route::middleware('auth:sanctum')->group(function () {
     Route::delete('auth/token', [Auth\TokenController::class, 'destroy']);
     Route::get('me', Owner\MeController::class);
-    Route::apiResource('knowledge', Owner\KnowledgeController::class)->except('show');
+
+    // Reading is open to every role (viewer and up).
+    Route::get('knowledge', [Owner\KnowledgeController::class, 'index']);
     Route::get('conversations', [Owner\ConversationController::class, 'index']);
     Route::get('conversations/{conversation}', [Owner\ConversationController::class, 'show']);
     Route::get('contact-submissions', [Owner\ContactSubmissionController::class, 'index']);
     Route::get('events', [Owner\EventController::class, 'index']);
     Route::get('actions', [Owner\ActionController::class, 'index']);
-    Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);
-    Route::post('actions/{action}/reject', [Owner\ActionController::class, 'reject']);
     Route::get('reports', [Owner\ReportController::class, 'index']);
-    Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware('throttle:6,1');
     Route::get('reports/{date}', [Owner\ReportController::class, 'show']);
+
+    // Acting needs a role with the matching ability (User::ABILITIES).
+    Route::middleware('can:manage-knowledge')->group(function () {
+        Route::post('knowledge', [Owner\KnowledgeController::class, 'store']);
+        Route::put('knowledge/{knowledge}', [Owner\KnowledgeController::class, 'update']);
+        Route::delete('knowledge/{knowledge}', [Owner\KnowledgeController::class, 'destroy']);
+    });
+    Route::middleware('can:approve-actions')->group(function () {
+        Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);
+        Route::post('actions/{action}/reject', [Owner\ActionController::class, 'reject']);
+    });
+    Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware(['can:generate-reports', 'throttle:6,1']);
+    Route::middleware('can:manage-users')->group(function () {
+        Route::get('users', [Owner\UserController::class, 'index']);
+        Route::post('users', [Owner\UserController::class, 'store']);
+        Route::patch('users/{user}', [Owner\UserController::class, 'update']);
+    });
 });

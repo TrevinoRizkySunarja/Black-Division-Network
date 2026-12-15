@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, RefreshControl, Text } from 'react-native'
 import { api } from '../lib/api'
+import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
 import { ActionItem } from './ActionItem'
 import type { Action, Paginated } from './types'
 import { Label, Screen } from './ui'
 
 export function InboxScreen() {
+  const { can } = useAuth()
   const { c } = useTheme()
   const [actions, setActions] = useState<Action[] | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -42,6 +44,7 @@ export function InboxScreen() {
         renderItem={({ item }) => (
           <ActionItem
             action={item}
+            canApprove={can('approve-actions')}
             onDone={(message) => {
               setNotice(message)
               void load()

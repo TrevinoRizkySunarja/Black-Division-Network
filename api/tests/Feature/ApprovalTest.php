@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Mail;
 
 beforeEach(function () {
     Mail::fake();
-    $this->owner = User::factory()->create();
+    $this->owner = User::factory()->create(['role' => 'owner']);
     $this->actingAs($this->owner, 'sanctum');
 });
 

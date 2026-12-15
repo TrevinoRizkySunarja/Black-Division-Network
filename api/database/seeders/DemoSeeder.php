@@ -17,7 +17,7 @@ class DemoSeeder extends Seeder
     {
         User::updateOrCreate(
             ['email' => 'owner@example.test'],
-            ['name' => 'Demo Owner', 'password' => Hash::make('password')],
+            ['name' => 'Demo Owner', 'password' => Hash::make('password'), 'role' => 'owner'],
         );
 
         $entries = [

@@ -7,7 +7,7 @@ use App\Models\KnowledgeEntry;
 use App\Models\User;
 
 beforeEach(function () {
-    $this->actingAs(User::factory()->create(), 'sanctum');
+    $this->actingAs(User::factory()->create(['role' => 'manager']), 'sanctum');
 });
 
 it('knowledge crud works and validates category', function () {

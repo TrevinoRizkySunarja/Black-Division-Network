@@ -40,4 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('actions', [Owner\ActionController::class, 'index']);
     Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);
     Route::post('actions/{action}/reject', [Owner\ActionController::class, 'reject']);
+    Route::get('reports', [Owner\ReportController::class, 'index']);
+    Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware('throttle:6,1');
+    Route::get('reports/{date}', [Owner\ReportController::class, 'show']);
 });

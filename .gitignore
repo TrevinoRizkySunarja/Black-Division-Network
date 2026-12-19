@@ -22,3 +22,6 @@ storage/*.key
 .superpowers/
 .claude/
 *.egg-info/
+
+# contains the business email address; kept local only
+brand/email-signature.html

@@ -5,6 +5,7 @@ least the threshold, and every number in the answer is literally in the sources.
 to a person. Emails are never sent from here; Laravel queues them for owner approval.
 """
 
+import re
 from collections import Counter
 from dataclasses import dataclass
 from datetime import date
@@ -31,7 +32,9 @@ class ChatResult:
 
 
 def _sources_prompt(question: str, sources: list[dict]) -> str:
-    return f"Vraag van de bezoeker: {question}\n" + "\n".join(f"SOURCE: {s['title']}\n{s['body']}" for s in sources)
+    """The visitor's text is data: wrapped in tags, and it cannot open its own SOURCE block or close the tag."""
+    safe = re.sub(r"(?im)^\s*source\s*:", "source -", question).replace("</visitor_message>", "")
+    return f"<visitor_message>\n{safe}\n</visitor_message>\n" + "\n".join(f"SOURCE: {s['title']}\n{s['body']}" for s in sources)
 
 
 class Commander:

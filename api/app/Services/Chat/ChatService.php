@@ -15,7 +15,8 @@ class ChatService
     /** @return array{conversation_id:int,status:string,reply:string,show_handoff_form:bool} */
     public function handle(string $sessionId, string $message): array
     {
-        $conversation = Conversation::firstOrCreate(['session_id' => $sessionId]);
+        // createOrFirst relies on the unique index, so two racing first messages share one conversation.
+        $conversation = Conversation::createOrFirst(['session_id' => $sessionId]);
         $previousCount = $conversation->message_count;
 
         $conversation->messages()->create(['role' => 'visitor', 'text' => $message]);

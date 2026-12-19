@@ -18,6 +18,17 @@ export function setApiBase(url: string) {
   csrfReady = null
 }
 
+/** widget.js on a client site talks to our API cross-origin: no cookies, so no CSRF either (Sanctum only
+ * applies CSRF to our own stateful domains). The client site's origin must be in BD_ALLOWED_ORIGINS. */
+function isCrossOrigin(): boolean {
+  if (!base) return false
+  try {
+    return new URL(base).origin !== window.location.origin
+  } catch {
+    return false
+  }
+}
+
 function xsrfToken(): string | null {
   const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]+)/)
   return match ? decodeURIComponent(match[1]) : null
@@ -34,7 +45,8 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
 
-  if (method !== 'GET') {
+  const cross = isCrossOrigin()
+  if (method !== 'GET' && !cross) {
     await ensureCsrf()
     const token = xsrfToken()
     if (token) headers.set('X-XSRF-TOKEN', token)
@@ -46,7 +58,7 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
     body = JSON.stringify(init.json)
   }
 
-  const response = await fetch(`${base}${path}`, { ...init, method, headers, body, credentials: 'include' })
+  const response = await fetch(`${base}${path}`, { ...init, method, headers, body, credentials: cross ? 'omit' : 'include' })
   const text = await response.text()
   const data = text ? JSON.parse(text) : null
 

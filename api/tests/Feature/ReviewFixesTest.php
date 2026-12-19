@@ -123,3 +123,10 @@ it('refuses a weak password for the first owner', function () {
 
     expect(User::count())->toBe(0);
 });
+
+it('allows only one conversation per session id', function () {
+    Conversation::create(['session_id' => 'session-unique-00001']);
+
+    expect(fn () => Conversation::create(['session_id' => 'session-unique-00001']))
+        ->toThrow(\Illuminate\Database\UniqueConstraintViolationException::class);
+});

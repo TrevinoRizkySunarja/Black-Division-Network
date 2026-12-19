@@ -7,6 +7,7 @@ import css from './widget.css?inline'
  * Drop-in chat widget for a client's site:
  * <script src="https://.../widget.js" data-key="WIDGET_KEY" data-api="https://api.example.nl" defer></script>
  * Optional: data-theme="light" (dark is the default).
+ * Add the client site's origin (e.g. https://klant.nl) to BD_ALLOWED_ORIGINS in api/.env, or the browser blocks the calls.
  */
 export function mountFromScript(script: HTMLScriptElement): HTMLElement {
   const key = script.dataset.key

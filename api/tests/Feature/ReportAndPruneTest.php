@@ -97,3 +97,13 @@ it('schedule contains both commands at the right times', function () {
         ->and($prune)->not->toBeNull()
         ->and($prune->expression)->toBe('0 3 * * *');
 });
+
+it('fallback report counts only real contact forms', function () {
+    Http::fake(fn () => throw new ConnectionException('down'));
+    ContactSubmission::create(['name' => 'A', 'email' => 'a@example.test', 'message' => 'm', 'consent_at' => now(), 'form' => 'contact']);
+    ContactSubmission::create(['name' => 'B', 'email' => 'b@example.test', 'message' => 'm', 'consent_at' => now(), 'form' => 'handoff']);
+
+    $this->artisan('blackdivision:morning-report', ['--date' => now('Europe/Amsterdam')->toDateString()])->assertSuccessful();
+
+    expect(\App\Models\Report::sole()->body)->toContain('Contactformulieren: 1');
+});

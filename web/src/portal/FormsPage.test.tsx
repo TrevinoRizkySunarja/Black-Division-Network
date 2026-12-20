@@ -30,10 +30,10 @@ describe('FormsPage', () => {
     setup()
 
     expect(await screen.findByText('Ik wil mijn geld terug')).toBeInTheDocument()
-    expect(screen.getByRole('tab', { name: /nieuw/i })).toHaveTextContent('4')
-    expect(screen.getByRole('tab', { name: /bezig/i })).toHaveTextContent('1')
-    expect(screen.getByRole('tab', { name: /beantwoord/i })).toHaveTextContent('9')
-    expect(screen.getByRole('tab', { name: /spam/i })).toHaveTextContent('2')
+    expect(within(screen.getByRole('group', { name: 'Statusfilter' })).getByRole('button', { name: /nieuw/i })).toHaveTextContent('4')
+    expect(within(screen.getByRole('group', { name: 'Statusfilter' })).getByRole('button', { name: /bezig/i })).toHaveTextContent('1')
+    expect(within(screen.getByRole('group', { name: 'Statusfilter' })).getByRole('button', { name: /beantwoord/i })).toHaveTextContent('9')
+    expect(within(screen.getByRole('group', { name: 'Statusfilter' })).getByRole('button', { name: /spam/i })).toHaveTextContent('2')
     expect(api.callsTo('/api/forms')[0].url).toContain('status=new')
   })
 
@@ -43,7 +43,7 @@ describe('FormsPage', () => {
     setup()
     await screen.findByText('Ik wil mijn geld terug')
 
-    await user.click(screen.getByRole('tab', { name: /beantwoord/i }))
+    await user.click(screen.getByRole('button', { name: /beantwoord/i }))
 
     await waitFor(() => expect(api.callsTo('/api/forms').at(-1)!.url).toContain('status=answered'))
   })

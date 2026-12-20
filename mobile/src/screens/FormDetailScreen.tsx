@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
-import { type Form, type FormStatus, formLabel, statusLabel } from './formMeta'
+import { ACTION_LABEL, ACTION_STATUS, type Form, type FormStatus, formLabel, statusLabel } from './formMeta'
 import { Button, Label, Screen, styles } from './ui'
 
 const statuses: FormStatus[] = ['in_progress', 'answered', 'closed', 'spam']
@@ -67,7 +67,7 @@ export function FormDetailScreen({ id }: { id: string }) {
               <View style={{ gap: 4 }}>
                 <Label>Gekoppelde acties</Label>
                 {form.actions.map((a) => (
-                  <Text key={a.id} style={{ color: c.muted }}>{`#${a.id} ${a.type} (${a.status})`}</Text>
+                  <Text key={a.id} style={{ color: c.muted }}>{`${ACTION_LABEL[a.type] ?? a.type} · ${ACTION_STATUS[a.status] ?? a.status}`}</Text>
                 ))}
               </View>
             )}

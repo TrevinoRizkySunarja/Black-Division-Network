@@ -47,6 +47,11 @@ export function FormsPage() {
     return () => { cancelled = true }
   }, [status, chip, q, page, version])
 
+  // After a change empties the last page, step back instead of getting stuck past the end.
+  useEffect(() => {
+    if (result && result.last_page > 0 && page > result.last_page) setPage(result.last_page)
+  }, [result, page])
+
   const counts = result?.counts
   const pick = (next: () => void) => { next(); setPage(1) }
   const chipButton = (key: Exclude<Chip, null>, label: string) => (
@@ -64,13 +69,12 @@ export function FormsPage() {
     <section className="space-y-6">
       <header><p className="p-label">Formulieren</p><h1 className="mt-1 text-3xl font-bold">Formulierinbox</h1></header>
 
-      <div role="tablist" aria-label="Statusfilter" className="flex flex-wrap gap-1 border-b border-line">
+      <div role="group" aria-label="Statusfilter" className="flex flex-wrap gap-1 border-b border-line">
         {STATUSES.map((s) => (
           <button
             key={s}
             type="button"
-            role="tab"
-            aria-selected={status === s}
+            aria-pressed={status === s}
             onClick={() => pick(() => setStatus(s))}
             className={`px-3 py-2 text-sm ${status === s ? 'border-b-2 border-signal text-signal' : 'text-muted hover:text-text'}`}
           >
@@ -95,11 +99,11 @@ export function FormsPage() {
 
       {error && <p role="alert" className="p-card text-danger">Formulieren konden niet laden.</p>}
       {!error && !result && <p className="text-muted">Laden…</p>}
-      {!error && result && result.data.length === 0 && <p className="p-card text-muted">Geen formulieren gevonden.</p>}
-
-      {result && result.data.length > 0 && (
+      {/* The detail panel stays visible even when the edited item leaves the current list. */}
+      {result && (
         <div className="grid gap-4 lg:grid-cols-[1fr_1fr]">
           <div className="space-y-2">
+            {result.data.length === 0 && <p className="p-card text-muted">Geen formulieren gevonden.</p>}
             {result.data.map((f) => (
               <button
                 key={f.id}

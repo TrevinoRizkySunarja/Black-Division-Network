@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Public;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChatMessageRequest;
 use App\Http\Requests\HandoffContactRequest;
@@ -29,12 +30,13 @@ class ChatController extends Controller
 
         // The form inbox: one handoff submission per conversation (a second submit updates it).
         $lastQuestion = $conversation->messages()->where('role', 'visitor')->reorder('id', 'desc')->value('text');
-        $existing = ContactSubmission::where('form', 'handoff')->where('conversation_id', $conversation->id)->first();
         $fields = ['name' => $name, 'email' => $email, 'consent_at' => now(), 'message' => mb_substr((string) $lastQuestion, 0, 5000)];
-        if ($existing) {
-            $existing->update($fields);
-        } else {
-            ContactSubmission::create($fields + ['form' => 'handoff', 'conversation_id' => $conversation->id]);
+        $key = ['form' => 'handoff', 'conversation_id' => $conversation->id];
+        // A unique index on conversation_id backs this up: two submits at once still give one row.
+        try {
+            ContactSubmission::updateOrCreate($key, $fields);
+        } catch (UniqueConstraintViolationException) {
+            ContactSubmission::where($key)->update($fields);
         }
 
         return response()->json(['ok' => true]);

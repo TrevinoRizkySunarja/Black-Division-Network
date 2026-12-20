@@ -54,7 +54,7 @@ class HubStats
             'chats' => Conversation::where('created_at', '>=', $since)->count(),
             'answered' => $this->events('chat.answered', $since)->count(),
             'handed_off' => $this->events('chat.handed_off', $since)->count(),
-            'contact_forms' => ContactSubmission::where('created_at', '>=', $since)->count(),
+            'contact_forms' => ContactSubmission::where('form', 'contact')->where('created_at', '>=', $since)->count(),
             'pending_actions' => Action::where('status', 'pending')->count(),
             'pending_older_than_24h' => Action::where('status', 'pending')->where('created_at', '<', $now->copy()->subDay())->count(),
         ];
@@ -95,7 +95,7 @@ class HubStats
 
         $series = [
             'chats' => Conversation::query(),
-            'contact_forms' => ContactSubmission::query(),
+            'contact_forms' => ContactSubmission::where('form', 'contact'),
             'answered' => AgentEvent::where('type', 'chat.answered'),
             'handed_off' => AgentEvent::where('type', 'chat.handed_off'),
         ];

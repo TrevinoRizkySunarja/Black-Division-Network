@@ -11,7 +11,7 @@ class FormIndexRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'status' => ['nullable', Rule::in(ContactSubmission::STATUSES)],
+            'status' => ['nullable', Rule::in([...ContactSubmission::STATUSES, 'open'])], // open = new + in_progress
             'form' => ['nullable', Rule::in(ContactSubmission::FORMS)],
             // "me", "unassigned" or a user id.
             'assigned' => ['nullable', 'string', 'regex:/^(me|unassigned|\d{1,18})$/'],

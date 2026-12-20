@@ -42,7 +42,7 @@ class ReportService
             '',
             '- Chats: '.Conversation::where('created_at', '>=', $since)->count(),
             '- Overgedragen: '.Conversation::where('status', 'handoff')->where('updated_at', '>=', $since)->count(),
-            '- Contactformulieren: '.ContactSubmission::where('created_at', '>=', $since)->count(),
+            '- Contactformulieren: '.ContactSubmission::where('form', 'contact')->where('created_at', '>=', $since)->count(),
             '- Wacht op goedkeuring: '.Action::where('status', 'pending')->count(),
         ]);
     }

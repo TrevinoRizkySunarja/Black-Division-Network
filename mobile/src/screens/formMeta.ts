@@ -14,3 +14,15 @@ export type Form = {
 }
 export const statusLabel: Record<FormStatus, string> = { new: 'Nieuw', in_progress: 'Bezig', answered: 'Beantwoord', closed: 'Gesloten', spam: 'Spam' }
 export const formLabel = { contact: 'Contact', handoff: 'Chat' } as const
+
+export const ACTION_LABEL: Record<string, string> = {
+  chat_handoff: 'Chat-overdracht',
+  email_reply: 'E-mailantwoord',
+  kb_suggestion: 'Kennisbank-voorstel',
+}
+
+export const ACTION_STATUS: Record<string, string> = {
+  pending: 'wacht op goedkeuring',
+  done: 'afgehandeld',
+  rejected: 'afgewezen',
+}

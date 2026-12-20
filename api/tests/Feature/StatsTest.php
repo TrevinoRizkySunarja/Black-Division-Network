@@ -236,3 +236,13 @@ it('keeps 14 distinct days across the spring DST change', function () {
         ->and($daily->pluck('date')->unique())->toHaveCount(14)
         ->and($daily->firstWhere('date', '2027-03-28')['chats'])->toBe(1);
 });
+
+it('does not count chat handoff forms as contact forms', function () {
+    at('2026-12-20 08:00:00', fn () => ContactSubmission::create(['name' => 'A', 'email' => 'a@example.test', 'message' => 'm', 'consent_at' => now(), 'form' => 'contact']));
+    at('2026-12-20 08:30:00', fn () => ContactSubmission::create(['name' => 'B', 'email' => 'b@example.test', 'message' => 'm', 'consent_at' => now(), 'form' => 'handoff']));
+
+    $json = $this->getJson('/api/stats')->json();
+
+    expect($json['today']['contact_forms'])->toBe(1)
+        ->and(collect($json['daily'])->last()['contact_forms'])->toBe(1);
+});

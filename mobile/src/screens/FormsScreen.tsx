@@ -1,4 +1,4 @@
-import { router } from 'expo-router'
+import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
 import { api } from '../lib/api'
@@ -6,20 +6,21 @@ import { useTheme } from '../lib/theme'
 import { type Form, formLabel, statusLabel } from './formMeta'
 import { Screen, styles } from './ui'
 
-type Counts = { new: number; mine: number; unassigned: number }
+type Counts = { new: number; in_progress: number; mine: number; unassigned: number }
 type Response = { data: Form[]; counts: Counts }
-type Segment = 'new' | 'mine' | 'unassigned'
+type Segment = 'open' | 'mine' | 'unassigned'
 
-const query: Record<Segment, string> = { new: 'status=new', mine: 'assigned=me', unassigned: 'assigned=unassigned' }
+// Every segment shows only work that is still open (new + in progress), matching the counts.
+const query: Record<Segment, string> = { open: 'status=open', mine: 'status=open&assigned=me', unassigned: 'status=open&assigned=unassigned' }
 const segments: { key: Segment; label: string }[] = [
-  { key: 'new', label: 'Nieuw' },
+  { key: 'open', label: 'Open' },
   { key: 'mine', label: 'Mijn' },
   { key: 'unassigned', label: 'Niet toegewezen' },
 ]
 
 export function FormsScreen() {
   const { c } = useTheme()
-  const [segment, setSegment] = useState<Segment>('new')
+  const [segment, setSegment] = useState<Segment>('open')
   const [items, setItems] = useState<Form[]>([])
   const [counts, setCounts] = useState<Counts | null>(null)
   const [loading, setLoading] = useState(true)
@@ -41,15 +42,21 @@ export function FormsScreen() {
   }, [segment])
   useEffect(() => {
     setLoading(true)
-    void load()
-  }, [load])
+  }, [segment])
+  // Reload whenever the screen gets focus again (e.g. back from a form you just changed).
+  useFocusEffect(
+    useCallback(() => {
+      void load()
+    }, [load]),
+  )
 
   return (
     <Screen>
       <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
         {segments.map((s) => {
           const active = s.key === segment
-          const text = counts ? `${s.label} · ${counts[s.key]}` : s.label
+          const count = counts ? (s.key === 'open' ? counts.new + counts.in_progress : counts[s.key]) : null
+          const text = count === null ? s.label : `${s.label} · ${count}`
           return (
             <Pressable
               key={s.key}

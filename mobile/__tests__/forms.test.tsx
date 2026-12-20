@@ -5,7 +5,10 @@ import { FormDetailScreen } from '../src/screens/FormDetailScreen'
 import { FormsScreen } from '../src/screens/FormsScreen'
 import { mockFetch, renderApp } from './helpers'
 
-jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }))
+jest.mock('expo-router', () => {
+  const React = require('react')
+  return { router: { replace: jest.fn(), push: jest.fn() }, useFocusEffect: (cb: () => void) => React.useEffect(cb, [cb]) }
+})
 
 const MANAGER = { path: '/api/me', body: { id: 3, name: 'Mila', role: 'manager', abilities: ['manage-forms'] } }
 const VIEWER = { path: '/api/me', body: { id: 2, name: 'Kijker', role: 'viewer', abilities: [] } }
@@ -34,9 +37,9 @@ describe('FormsScreen', () => {
     expect(screen.getByText('Contact')).toBeTruthy()
     expect(screen.getByText('Noor')).toBeTruthy()
     expect(screen.getByText('Niet toegewezen · 3')).toBeTruthy()
-    expect(screen.getByText('Nieuw · 4')).toBeTruthy()
+    expect(screen.getByText('Open · 5')).toBeTruthy()
     expect(screen.getByText('Mijn · 1')).toBeTruthy()
-    expect(api.callsTo('/api/forms')[0].url).toContain('status=new')
+    expect(api.callsTo('/api/forms')[0].url).toContain('status=open')
     expect(api.callsTo('/api/forms')[0].headers.Authorization).toBe('Bearer 1|abc')
   })
 
@@ -46,9 +49,9 @@ describe('FormsScreen', () => {
     await screen.findByText('Ik wil mijn geld terug')
 
     await fireEvent.press(screen.getByText('Mijn · 1'))
-    await waitFor(() => expect(api.callsTo('/api/forms').some((c) => c.url.includes('assigned=me'))).toBe(true))
+    await waitFor(() => expect(api.callsTo('/api/forms').some((c) => c.url.includes('assigned=me') && c.url.includes('status=open'))).toBe(true))
     await fireEvent.press(screen.getByText('Niet toegewezen · 3'))
-    await waitFor(() => expect(api.callsTo('/api/forms').some((c) => c.url.includes('assigned=unassigned'))).toBe(true))
+    await waitFor(() => expect(api.callsTo('/api/forms').some((c) => c.url.includes('assigned=unassigned') && c.url.includes('status=open'))).toBe(true))
   })
 
   it('opens the detail on press', async () => {
@@ -81,7 +84,7 @@ describe('FormDetailScreen', () => {
     expect(screen.getByText('sam@example.test')).toBeTruthy()
     expect(screen.getByText('Toegewezen aan: niemand')).toBeTruthy()
     expect(screen.getByText('Status: Nieuw')).toBeTruthy()
-    expect(screen.getByText(/chat_handoff/)).toBeTruthy()
+    expect(screen.getByText(/Chat-overdracht/)).toBeTruthy()
   })
 
   it('assign to me sends the PATCH once on a double tap', async () => {
@@ -143,5 +146,14 @@ describe('FormDetailScreen', () => {
     mockFetch([MANAGER, { path: '/api/forms/12', status: 500, body: {} }])
     await renderApp(<FormDetailScreen id="12" />)
     expect(await screen.findByText(/kon het formulier niet laden/i)).toBeTruthy()
+  })
+})
+
+describe('FormDetailScreen labels', () => {
+  it('shows linked actions in Dutch', async () => {
+    mockFetch([MANAGER, { path: '/api/forms/12', body: { data: { ...form, actions: [{ id: 5, type: 'chat_handoff', status: 'pending' }] } } }])
+    await renderApp(<FormDetailScreen id="12" />)
+
+    expect(await screen.findByText('Chat-overdracht · wacht op goedkeuring')).toBeTruthy()
   })
 })

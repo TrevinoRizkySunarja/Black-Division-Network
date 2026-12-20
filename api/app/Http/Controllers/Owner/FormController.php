@@ -22,7 +22,8 @@ class FormController extends Controller
         $query = ContactSubmission::with('assignee:id,name');
 
         if ($status = $request->input('status')) {
-            $query->where('status', $status);
+            // "open" = everything that still needs work (new + in_progress)
+            $status === 'open' ? $query->whereIn('status', self::OPEN) : $query->where('status', $status);
         }
         if ($form = $request->input('form')) {
             $query->where('form', $form);
@@ -71,7 +72,8 @@ class FormController extends Controller
         $data = $request->validated();
 
         $statusChanged = array_key_exists('status', $data) && $data['status'] !== $submission->status;
-        $assignChanged = array_key_exists('assigned_to', $data) && $data['assigned_to'] !== $submission->assigned_to;
+        $newAssignee = array_key_exists('assigned_to', $data) && $data['assigned_to'] !== null ? (int) $data['assigned_to'] : null;
+        $assignChanged = array_key_exists('assigned_to', $data) && $newAssignee !== $submission->assigned_to;
         $from = $submission->status;
         $before = $submission->assigned_to;
 

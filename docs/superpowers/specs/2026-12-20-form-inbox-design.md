@@ -76,3 +76,12 @@ Returns `{ "data": {...} }`. 422 for an unknown status or an assignee without `m
 3. **mobile/**: `src/screens/FormsScreen.tsx` + `FormDetailScreen.tsx`, routes, link from the inbox
    header, Jest tests.
 4. Lead: integrate, all suites, browser check, review, push.
+
+## After review (2026-12-20)
+- Hub board and morning report count only `form=contact` as contact forms (handoff forms were counted twice).
+- `GET /api/forms?status=open` = new + in_progress. The app's segments are Open / Mijn / Niet toegewezen,
+  all limited to open items so the list matches the counts; the list reloads when the screen gets focus.
+- Unique index on `contact_submissions.conversation_id`; the handoff form uses `updateOrCreate` and survives
+  a race.
+- Web: status filters are pressed buttons, the detail panel stays when the list empties, the page number is
+  clamped to the last page. App: linked actions in Dutch.

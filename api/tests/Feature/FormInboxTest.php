@@ -267,3 +267,22 @@ it('approving a chat_handoff marks the handoff submission of that conversation a
 
     expect($handoff->fresh()->status)->toBe($expected)->and($other->fresh()->status)->toBe('new');
 })->with([['new', 'answered'], ['in_progress', 'answered'], ['closed', 'closed'], ['spam', 'spam']]);
+
+it('filters on all open items with status=open', function () {
+    $this->actingAs(\App\Models\User::factory()->create(['role' => 'viewer']), 'sanctum');
+    foreach (['new', 'in_progress', 'answered', 'closed', 'spam'] as $status) {
+        \App\Models\ContactSubmission::create(['name' => "N {$status}", 'email' => "{$status}@example.test", 'message' => 'm', 'consent_at' => now(), 'status' => $status]);
+    }
+
+    $statuses = collect($this->getJson('/api/forms?status=open')->assertOk()->json('data'))->pluck('status')->sort()->values()->all();
+
+    expect($statuses)->toBe(['in_progress', 'new']);
+});
+
+it('allows only one handoff submission per conversation in the database', function () {
+    $conversation = \App\Models\Conversation::create(['session_id' => 'session-unique-handoff-1']);
+    $row = ['name' => 'A', 'email' => 'a@example.test', 'message' => 'm', 'consent_at' => now(), 'form' => 'handoff', 'conversation_id' => $conversation->id];
+    \App\Models\ContactSubmission::create($row);
+
+    expect(fn () => \App\Models\ContactSubmission::create($row))->toThrow(\Illuminate\Database\UniqueConstraintViolationException::class);
+});

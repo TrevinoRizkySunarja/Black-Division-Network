@@ -87,11 +87,7 @@ class HubStats
 
     private function daily(Carbon $startOfToday, Carbon $since): array
     {
-        $days = [];
-        for ($i = self::DAYS - 1; $i >= 0; $i--) {
-            $date = $startOfToday->copy()->subDays($i)->toDateString();
-            $days[$date] = ['date' => $date, 'chats' => 0, 'answered' => 0, 'handed_off' => 0, 'contact_forms' => 0];
-        }
+        $days = DayBuckets::emptyDays($startOfToday->copy()->subDays(self::DAYS - 1), self::DAYS, ['chats', 'answered', 'handed_off', 'contact_forms']);
 
         $series = [
             'chats' => Conversation::query(),
@@ -100,20 +96,8 @@ class HubStats
             'handed_off' => AgentEvent::where('type', 'chat.handed_off'),
         ];
 
-        // Count per UTC hour in SQL, then map hours to Amsterdam days (its offset is a whole hour).
         foreach ($series as $field => $query) {
-            $hour = $this->utcHour('created_at');
-            $rows = $query->where('created_at', '>=', $since)
-                ->selectRaw("{$hour} as hour, count(*) as total")
-                ->groupByRaw($hour)
-                ->toBase()->get();
-
-            foreach ($rows as $row) {
-                $date = Carbon::parse($row->hour.':00:00', 'UTC')->setTimezone($this->tz)->toDateString();
-                if (isset($days[$date])) {
-                    $days[$date][$field] += (int) $row->total;
-                }
-            }
+            DayBuckets::fill($days, $query, $field, $this->tz, $since);
         }
 
         return array_values($days);
@@ -162,13 +146,6 @@ class HubStats
         $text = preg_replace('/[^\s@]+@[^\s@]+\.[^\s@]+/u', '[e-mail]', $text);
 
         return preg_replace('/\+?\d[\d\s\-()]{7,}\d/u', '[telefoon]', $text);
-    }
-
-    private function utcHour(string $column): string
-    {
-        return DB::getDriverName() === 'sqlite'
-            ? "strftime('%Y-%m-%d %H', {$column})"
-            : "DATE_FORMAT({$column}, '%Y-%m-%d %H')";
     }
 
     private function secondsBetween(string $from, string $to): string

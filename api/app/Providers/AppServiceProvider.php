@@ -27,9 +27,10 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('chat', fn (Request $request) => Limit::perMinute(20)->by($request->ip()));
         RateLimiter::for('contact', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
+        RateLimiter::for('exports', fn (Request $request) => Limit::perMinute(10)->by((string) $request->user()?->id ?: $request->ip()));
 
         // Role-based access control (OWASP A01): one Gate per ability, see User::ABILITIES.
-        foreach (['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users'] as $ability) {
+        foreach (['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data'] as $ability) {
             Gate::define($ability, fn (User $user) => in_array($ability, $user->abilities(), true));
         }
     }

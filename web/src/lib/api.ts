@@ -66,6 +66,38 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
   return data as T
 }
 
+/** Parse the filename from a Content-Disposition header; falls back to `fallback` when absent or unsafe. */
+export function filenameFromDisposition(header: string | null, fallback: string): string {
+  if (!header) return fallback
+  const star = header.match(/filename\*\s*=\s*UTF-8''([^;]+)/i)
+  const plain = header.match(/filename\s*=\s*"?([^";]+)"?/i)
+  let name = fallback
+  try {
+    name = star ? decodeURIComponent(star[1].trim()) : plain ? plain[1].trim() : fallback
+  } catch {
+    name = fallback
+  }
+  name = name.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').trim()
+  return name || fallback
+}
+
+/** GET a binary file (e.g. an export) with the session cookie; errors become ApiError like apiFetch. */
+export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+  const response = await fetch(`${base}${path}`, { method: 'GET', credentials: isCrossOrigin() ? 'omit' : 'include' })
+  if (!response.ok) {
+    const text = await response.text().catch(() => '')
+    let data = null
+    try {
+      data = text ? JSON.parse(text) : null
+    } catch {
+      data = null
+    }
+    throw new ApiError(response.status, data)
+  }
+  const blob = await response.blob()
+  return { blob, filename: filenameFromDisposition(response.headers.get('Content-Disposition'), 'export.xlsx') }
+}
+
 export function fieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError) || error.status !== 422) return {}
   return Object.fromEntries(Object.entries(error.body.errors ?? {}).map(([k, v]) => [k, v[0]]))

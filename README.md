@@ -126,6 +126,8 @@ app only hide what a role cannot use.
 
 All tests run offline. No test calls the Claude API or sends mail. CI runs all four suites plus
 `composer audit`, `npm audit` and `pip-audit` on every push.
+The release process (OTAP stages, smoke test, acceptance and production checklists) is in
+[docs/otap.md](docs/otap.md).
 
 ## Safety rules built in
 

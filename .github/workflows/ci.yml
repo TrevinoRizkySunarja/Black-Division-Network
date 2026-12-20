@@ -60,3 +60,66 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx jest --ci
       - run: npm audit --audit-level=high
+
+  smoke:
+    name: Smoke (API + agents, end to end)
+    needs: [api, agents]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: '8.4', coverage: none }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+
+      - name: Install API
+        working-directory: api
+        run: |
+          composer install --no-interaction --prefer-dist --no-progress
+          cp .env.example .env
+
+      - name: Configure secrets and database
+        working-directory: api
+        run: |
+          WIDGET_KEY=$(openssl rand -hex 20)
+          SERVICE_TOKEN=$(openssl rand -hex 20)
+          echo "::add-mask::$WIDGET_KEY"
+          echo "::add-mask::$SERVICE_TOKEN"
+          sed -i "s|^APP_ENV=.*|APP_ENV=local|" .env
+          sed -i "s|^BD_WIDGET_KEY=.*|BD_WIDGET_KEY=$WIDGET_KEY|" .env
+          sed -i "s|^BD_SERVICE_TOKEN=.*|BD_SERVICE_TOKEN=$SERVICE_TOKEN|" .env
+          printf 'LARAVEL_URL=http://127.0.0.1:8001\nSERVICE_TOKEN=%s\nLLM_PROVIDER=fake\n' "$SERVICE_TOKEN" > ../agents/.env
+          echo "BD_WIDGET_KEY=$WIDGET_KEY" >> "$GITHUB_ENV"
+          echo "SERVICE_TOKEN=$SERVICE_TOKEN" >> "$GITHUB_ENV"
+          touch database/database.sqlite
+          php artisan key:generate
+          php artisan migrate --seed --force
+
+      - name: Install agents
+        run: pip install -e agents
+
+      - name: Start API (8000), callback API (8001) and agents (8100)
+        run: |
+          (cd api && nohup php artisan serve --port=8000 > ../laravel-8000.log 2>&1 &)
+          (cd api && nohup php artisan serve --port=8001 > ../laravel-8001.log 2>&1 &)
+          LARAVEL_URL=http://127.0.0.1:8001 LLM_PROVIDER=fake \
+            nohup uvicorn blackdivision.app:create_app --factory --port 8100 --app-dir agents/src > agents.log 2>&1 &
+          for i in $(seq 1 40); do
+            if curl -fs http://127.0.0.1:8000/up >/dev/null \
+              && curl -fs http://127.0.0.1:8001/up >/dev/null \
+              && curl -fs http://127.0.0.1:8100/health >/dev/null; then
+              echo "All services are up"; exit 0
+            fi
+            sleep 2
+          done
+          echo "Services did not start in time"; exit 1
+
+      - name: Smoke test
+        run: python scripts/smoke.py
+
+      - name: Show logs on failure
+        if: failure()
+        run: |
+          echo "--- Laravel log (tail) ---"; tail -n 80 api/storage/logs/laravel.log || true
+          echo "--- API 8000 ---"; tail -n 30 laravel-8000.log || true
+          echo "--- agents ---"; tail -n 30 agents.log || true

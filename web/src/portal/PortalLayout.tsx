@@ -16,7 +16,11 @@ const links = [
 
 export function PortalLayout() {
   const { user, logout, can } = useAuth()
-  const visible = can('manage-users') ? [...links, ['/portal/team', 'Team'] as const] : links
+  const visible = [
+    ...links,
+    ...(can('export-data') ? [['/portal/exports', 'Exporteren'] as const] : []),
+    ...(can('manage-users') ? [['/portal/team', 'Team'] as const] : []),
+  ]
   return (
     <div className="bd-night min-h-screen text-text md:grid md:grid-cols-[220px_1fr]">
       <aside className="border-b border-line bg-panel p-4 md:min-h-screen md:border-r md:border-b-0">

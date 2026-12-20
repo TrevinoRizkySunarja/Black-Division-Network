@@ -115,3 +115,9 @@ it('approval endpoints require auth', function () {
 
     $this->withHeaders(['Authorization' => ''])->postJson("/api/actions/{$action->id}/approve")->assertUnauthorized();
 });
+
+it('does not report a double approval as an error', function () {
+    $handler = app(\Illuminate\Contracts\Debug\ExceptionHandler::class);
+
+    expect($handler->shouldReport(new \App\Services\Approvals\ActionNotPending))->toBeFalse();
+});

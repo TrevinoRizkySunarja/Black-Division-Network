@@ -1,6 +1,6 @@
 import { vi } from 'vitest'
 
-export type Route = { method?: string; path: string | RegExp; status?: number; body?: unknown; once?: boolean }
+export type Route = { method?: string; path: string | RegExp; status?: number; body?: unknown; once?: boolean; blob?: Blob; headers?: Record<string, string> }
 
 /** Minimal fetch mock: first matching route wins; records every call. */
 export function mockFetch(routes: Route[]) {
@@ -15,9 +15,10 @@ export function mockFetch(routes: Route[]) {
     const route = routes[index]
     if (route?.once) routes.splice(index, 1)
     if (!route) return new Response(JSON.stringify({ message: 'not mocked' }), { status: 404 })
+    if (route.blob) return new Response(route.blob, { status: route.status ?? 200, headers: route.headers })
     return new Response(route.status === 204 ? null : JSON.stringify(route.body ?? {}), {
       status: route.status ?? 200,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...route.headers },
     })
   })
   vi.stubGlobal('fetch', fn)

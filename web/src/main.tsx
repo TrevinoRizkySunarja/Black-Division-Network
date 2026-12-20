@@ -5,6 +5,7 @@ import { HomePage } from './site/HomePage'
 import { ActivityPage } from './portal/ActivityPage'
 import { AuthProvider, RequireAuth } from './portal/auth'
 import { ConversationDetailPage, ConversationsPage } from './portal/ConversationsPage'
+import { HubPage } from './portal/HubPage'
 import { InboxPage } from './portal/InboxPage'
 import { KnowledgePage } from './portal/KnowledgePage'
 import { LoginPage } from './portal/LoginPage'
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path="login" element={<LoginPage />} />
                 <Route element={<RequireAuth><PortalLayout /></RequireAuth>}>
                   <Route index element={<InboxPage />} />
+                  <Route path="hub" element={<HubPage />} />
                   <Route path="conversations" element={<ConversationsPage />} />
                   <Route path="conversations/:id" element={<ConversationDetailPage />} />
                   <Route path="submissions" element={<SubmissionsPage />} />

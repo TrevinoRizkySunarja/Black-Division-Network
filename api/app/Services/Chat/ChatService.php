@@ -3,6 +3,7 @@
 namespace App\Services\Chat;
 
 use App\Models\Action;
+use App\Models\AgentEvent;
 use App\Models\Conversation;
 use App\Services\Agents\AgentClient;
 use App\Services\Agents\AgentUnavailable;
@@ -38,6 +39,7 @@ class ChatService
 
         if ($result->decision === 'answer') {
             $conversation->messages()->create(['role' => 'bot', 'text' => $result->reply]);
+            AgentEvent::record('api', 'chat.answered', 'Chat answered by the bot', ['conversation_id' => $conversation->id]);
 
             return $this->respond($conversation, 'answered', $result->reply);
         }
@@ -58,6 +60,7 @@ class ChatService
             'reason' => $reason,
             'payload' => ['conversation_id' => $conversation->id, 'question' => $question, 'suggested_reply' => $suggested],
         ]);
+        AgentEvent::record('api', 'chat.handed_off', 'Chat handed off to a person', ['conversation_id' => $conversation->id]);
 
         return $this->respond($conversation, 'handoff', $reply);
     }

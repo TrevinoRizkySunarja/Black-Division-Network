@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Action;
+use App\Models\AgentEvent;
 use App\Models\ChatMessage;
 use App\Models\Conversation;
 use Illuminate\Http\Client\ConnectionException;
@@ -167,4 +168,42 @@ test('test_chat_is_throttled_after_20_messages_per_minute', function () {
     }
 
     chat('vraag 21')->assertTooManyRequests();
+});
+
+test('test_chat_records_answered_event', function () {
+    agentsAnswer();
+
+    chat('Wanneer zijn jullie open?')->assertOk();
+
+    $event = AgentEvent::where('type', 'chat.answered')->sole();
+    expect($event->agent)->toBe('api')
+        ->and($event->payload)->toBe(['conversation_id' => Conversation::sole()->id])
+        ->and($event->summary)->not->toContain('open')
+        ->and(AgentEvent::where('type', 'chat.handed_off')->count())->toBe(0);
+});
+
+test('test_chat_records_handed_off_event_for_handoff_unavailable_and_limit', function () {
+    agentsHandoff();
+    chat('Ik wil mijn geld terug', 'session-handoff-000001')->assertOk();
+
+    Http::fake(['agents.test/v1/chat' => Http::response('boom', 500)]);
+    chat('Hallo', 'session-unavail-000001')->assertOk();
+
+    config(['blackdivision.max_messages_per_session' => 0]);
+    chat('Hallo', 'session-limit-0000001')->assertOk();
+
+    expect(AgentEvent::where('type', 'chat.handed_off')->count())->toBe(3)
+        ->and(AgentEvent::where('type', 'chat.answered')->count())->toBe(0)
+        ->and(AgentEvent::where('type', 'chat.handed_off')->pluck('payload')->pluck('conversation_id')->sort()->values()->all())
+        ->toBe(Conversation::orderBy('id')->pluck('id')->all());
+});
+
+test('test_chat_records_nothing_for_already_handed_off_conversation', function () {
+    agentsHandoff();
+    chat('Ik wil mijn geld terug')->assertOk();
+    expect(AgentEvent::count())->toBe(1);
+
+    chat('Hallo?')->assertOk()->assertJson(['status' => 'handoff']);
+
+    expect(AgentEvent::count())->toBe(1);
 });

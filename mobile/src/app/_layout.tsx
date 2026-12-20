@@ -45,6 +45,7 @@ function Shell() {
         <Stack.Screen name="index" options={{ title: 'Inbox' }} />
         <Stack.Screen name="report" options={{ title: 'Rapport' }} />
         <Stack.Screen name="activity" options={{ title: 'Activiteit' }} />
+        <Stack.Screen name="hub" options={{ title: 'Hub' }} />
       </Stack>
       <ThemeSwitch />
     </View>

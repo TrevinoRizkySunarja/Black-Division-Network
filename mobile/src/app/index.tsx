@@ -9,6 +9,7 @@ export default function Inbox() {
     <View style={{ flex: 1 }}>
       <View style={{ flexDirection: 'row', gap: 16, paddingHorizontal: 16, paddingTop: 12, backgroundColor: c.ink }}>
         <Link href="/report" style={{ color: c.signal, fontWeight: '600' }}>Rapport</Link>
+        <Link href="/hub" style={{ color: c.signal, fontWeight: '600' }}>Hub</Link>
         <Link href="/activity" style={{ color: c.signal, fontWeight: '600' }}>Activiteit</Link>
       </View>
       <InboxScreen />

@@ -40,6 +40,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('contact-submissions', [Owner\ContactSubmissionController::class, 'index']);
     Route::get('events', [Owner\EventController::class, 'index']);
     Route::get('actions', [Owner\ActionController::class, 'index']);
+    Route::get('stats', Owner\StatsController::class);
     Route::get('reports', [Owner\ReportController::class, 'index']);
     Route::get('reports/{date}', [Owner\ReportController::class, 'show']);
 

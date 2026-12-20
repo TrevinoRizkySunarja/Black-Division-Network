@@ -1,3 +1,4 @@
+import { reasonLabel } from './reasons'
 import { useRef, useState } from 'react'
 import { Text, TextInput, View } from 'react-native'
 import { ApiError, api } from '../lib/api'
@@ -39,7 +40,7 @@ export function ActionItem({ action, onDone, canApprove }: { action: Action; onD
       <Label>{`${typeLabel[action.type]} · #${action.id}`}</Label>
       <Text style={{ color: c.text, fontSize: 17, fontWeight: '600' }}>{action.payload.question ?? action.payload.title ?? action.payload.subject}</Text>
       {action.payload.to && <Text style={{ color: c.muted }}>Aan: {action.payload.to}</Text>}
-      {action.reason && <Text style={[{ color: c.warn, fontSize: 12 }, mono]}>{action.reason}</Text>}
+      {action.reason && <Text style={[{ color: c.warn, fontSize: 12 }, mono]}>{reasonLabel(action.reason)}</Text>}
       <TextInput accessibilityLabel="Antwoord" editable={canApprove} placeholder={action.type === 'kb_suggestion' ? action.payload.hint : undefined} placeholderTextColor={c.muted} multiline style={[input, { minHeight: 90, textAlignVertical: 'top' }]} value={text} onChangeText={setText} />
       {error && <Text style={{ color: c.danger }}>{error}</Text>}
       {!canApprove ? (

@@ -1,3 +1,4 @@
+import { reasonLabel } from './reasons'
 import { useState } from 'react'
 import { ApiError, apiFetch } from '../lib/api'
 import { formatTime, type Action } from './types'
@@ -52,7 +53,7 @@ export function ActionCard({ action, onDone, canApprove }: Props) {
           <p className="mt-1 font-mono text-xs text-muted">{formatTime(action.created_at)}</p>
         </div>
       </header>
-      {action.reason && <p className="text-sm text-muted">Waarom: <span className="text-text">{action.reason}</span> · voorgesteld door {action.proposed_by}</p>}
+      {action.reason && <p className="text-sm text-muted">Waarom: <span className="text-text">{reasonLabel(action.reason)}</span> · voorgesteld door {action.proposed_by}</p>}
       {isFaq && (
         <label className="block space-y-1">
           <span className="p-label">Titel</span>

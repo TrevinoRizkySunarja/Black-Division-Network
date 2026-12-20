@@ -7,7 +7,8 @@ export const me = (role: string, abilities: string[]): Route => ({
   path: '/api/me',
   body: { id: 1, name: 'Demo', email: 'owner@example.test', role, abilities },
 })
-export const OWNER = me('owner', ['approve-actions', 'manage-knowledge', 'generate-reports', 'manage-users'])
+export const OWNER = me('owner', ['approve-actions', 'manage-knowledge', 'generate-reports', 'manage-users', 'manage-forms'])
+export const MANAGER = me('manager', ['approve-actions', 'manage-forms'])
 export const VIEWER = me('viewer', [])
 
 export const renderWithAuth = (ui: ReactElement) => render(<AuthProvider>{ui}</AuthProvider>)

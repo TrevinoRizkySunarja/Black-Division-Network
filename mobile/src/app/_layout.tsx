@@ -46,6 +46,8 @@ function Shell() {
         <Stack.Screen name="report" options={{ title: 'Rapport' }} />
         <Stack.Screen name="activity" options={{ title: 'Activiteit' }} />
         <Stack.Screen name="hub" options={{ title: 'Hub' }} />
+        <Stack.Screen name="forms" options={{ title: 'Formulieren' }} />
+        <Stack.Screen name="forms/[id]" options={{ title: 'Formulier' }} />
       </Stack>
       <ThemeSwitch />
     </View>

@@ -8,7 +8,7 @@ const links = [
   ['/portal/hub', 'Hub'],
   ['/portal', 'Inbox'],
   ['/portal/conversations', 'Gesprekken'],
-  ['/portal/submissions', 'Formulieren'],
+  ['/portal/forms', 'Formulieren'],
   ['/portal/knowledge', 'Kennisbank'],
   ['/portal/reports', 'Rapporten'],
   ['/portal/activity', 'Activiteit'],

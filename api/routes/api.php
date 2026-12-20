@@ -38,6 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('conversations', [Owner\ConversationController::class, 'index']);
     Route::get('conversations/{conversation}', [Owner\ConversationController::class, 'show']);
     Route::get('contact-submissions', [Owner\ContactSubmissionController::class, 'index']);
+    Route::get('forms', [Owner\FormController::class, 'index']);
+    Route::get('forms/{id}', [Owner\FormController::class, 'show'])->whereNumber('id');
     Route::get('events', [Owner\EventController::class, 'index']);
     Route::get('actions', [Owner\ActionController::class, 'index']);
     Route::get('stats', Owner\StatsController::class);
@@ -49,6 +51,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('knowledge', [Owner\KnowledgeController::class, 'store']);
         Route::put('knowledge/{knowledge}', [Owner\KnowledgeController::class, 'update']);
         Route::delete('knowledge/{knowledge}', [Owner\KnowledgeController::class, 'destroy']);
+    });
+    Route::middleware('can:manage-forms')->group(function () {
+        Route::get('forms/assignees', [Owner\FormController::class, 'assignees']);
+        Route::patch('forms/{id}', [Owner\FormController::class, 'update'])->whereNumber('id');
     });
     Route::middleware('can:approve-actions')->group(function () {
         Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);

@@ -92,11 +92,14 @@ class ActionExecutor
         if ($conversation->visitor_email) {
             Mail::to($conversation->visitor_email)->send(new ReplyMail($text, 'Antwoord van '.config('blackdivision.business_name')));
         }
+
+        ContactSubmission::where('form', 'handoff')->where('conversation_id', $conversation->id)
+            ->whereNotIn('status', ['closed', 'spam'])->update(['status' => 'answered']);
     }
 
     private function replyByEmail(array $payload, string $text): void
     {
         Mail::to($payload['to'])->send(new ReplyMail($text, (string) ($payload['subject'] ?? 'Antwoord van '.config('blackdivision.business_name'))));
-        ContactSubmission::whereKey($payload['contact_submission_id'] ?? 0)->update(['status' => 'answered']);
+        ContactSubmission::whereKey($payload['contact_submission_id'] ?? 0)->whereNotIn('status', ['closed', 'spam'])->update(['status' => 'answered']);
     }
 }

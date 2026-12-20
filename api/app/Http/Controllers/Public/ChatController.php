@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Public;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ChatMessageRequest;
 use App\Http\Requests\HandoffContactRequest;
+use App\Models\ContactSubmission;
 use App\Models\Conversation;
 use App\Services\Chat\ChatService;
 use Illuminate\Http\JsonResponse;
@@ -21,11 +22,20 @@ class ChatController extends Controller
     {
         $conversation = $this->ownedConversation($conversation, (string) $request->input('session_id'));
 
-        $conversation->update([
-            'visitor_name' => trim($request->string('name')),
-            'visitor_email' => trim($request->string('email')),
-            'consent_at' => now(),
-        ]);
+        $name = trim($request->string('name'));
+        $email = trim($request->string('email'));
+
+        $conversation->update(['visitor_name' => $name, 'visitor_email' => $email, 'consent_at' => now()]);
+
+        // The form inbox: one handoff submission per conversation (a second submit updates it).
+        $lastQuestion = $conversation->messages()->where('role', 'visitor')->reorder('id', 'desc')->value('text');
+        $existing = ContactSubmission::where('form', 'handoff')->where('conversation_id', $conversation->id)->first();
+        $fields = ['name' => $name, 'email' => $email, 'consent_at' => now(), 'message' => mb_substr((string) $lastQuestion, 0, 5000)];
+        if ($existing) {
+            $existing->update($fields);
+        } else {
+            ContactSubmission::create($fields + ['form' => 'handoff', 'conversation_id' => $conversation->id]);
+        }
 
         return response()->json(['ok' => true]);
     }

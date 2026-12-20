@@ -33,7 +33,7 @@ it('me returns the role and the abilities', function () {
         ->getJson('/api/me')
         ->assertOk()
         ->assertJsonPath('role', 'manager')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms']);
 });
 
 it('viewer can read but not act', function () {

@@ -11,6 +11,7 @@ export default function Inbox() {
         <Link href="/report" style={{ color: c.signal, fontWeight: '600' }}>Rapport</Link>
         <Link href="/hub" style={{ color: c.signal, fontWeight: '600' }}>Hub</Link>
         <Link href="/activity" style={{ color: c.signal, fontWeight: '600' }}>Activiteit</Link>
+        <Link href="/forms" style={{ color: c.signal, fontWeight: '600' }}>Formulieren</Link>
       </View>
       <InboxScreen />
     </View>

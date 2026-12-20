@@ -13,5 +13,7 @@ describe('reasonLabel', () => {
   it('keeps unknown text and empty values', () => {
     expect(reasonLabel('iets anders')).toBe('iets anders')
     expect(reasonLabel(null)).toBeNull()
+    expect(reasonLabel('constructor')).toBe('constructor')
+    expect(reasonLabel('toString, refund')).toBe('toString, terugbetaling')
   })
 })

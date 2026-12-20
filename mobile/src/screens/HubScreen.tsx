@@ -34,13 +34,13 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 function Ring({ label, rate }: { label: string; rate: Rate }) {
   const { c } = useTheme()
-  const pct = rate === null ? null : Math.round(rate * 100)
+  const pct = rate === null ? null : Math.round(Math.min(1, Math.max(0, rate)) * 100)
   return (
     <View accessible accessibilityLabel={`${label}: ${pct === null ? 'geen gegevens' : `${pct}%`}`} style={{ alignItems: 'center', flex: 1, gap: 6 }}>
       <View style={{ width: SIZE, height: SIZE, alignItems: 'center', justifyContent: 'center' }}>
         <Svg width={SIZE} height={SIZE} style={{ position: 'absolute' }}>
           <Circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} stroke={c.line} strokeWidth={STROKE} fill="none" />
-          {pct !== null && (
+          {pct !== null && pct > 0 && (
             <Circle
               cx={SIZE / 2}
               cy={SIZE / 2}

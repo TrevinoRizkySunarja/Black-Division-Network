@@ -9,7 +9,7 @@ class Action extends Model
 {
     public const TYPES = ['chat_handoff', 'email_reply', 'kb_suggestion'];
 
-    protected $fillable = ['type', 'payload', 'proposed_by', 'reason', 'status', 'decided_by', 'decided_at'];
+    protected $fillable = ['type', 'payload', 'proposed_by', 'reason', 'decision_note', 'status', 'decided_by', 'decided_at'];
 
     protected function casts(): array
     {

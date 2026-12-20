@@ -203,3 +203,36 @@ it('contains no personal data', function () {
         ->and($body)->not->toContain('Pieter')
         ->and($body)->not->toContain('secret visitor text');
 });
+
+it('never shows the owner\'s rejection note on the board', function () {
+    $owner = User::factory()->create(['role' => 'owner']);
+    $action = mkAction('2026-12-19 10:00:00');
+    $action->update(['reason' => 'refund']);
+    app(\App\Services\Approvals\ActionExecutor::class)->reject($action, $owner, 'Jan de Vries al gebeld op 0612345678');
+
+    $json = $this->getJson('/api/stats')->assertOk();
+
+    expect($json->json('actions.rejected.0.reason'))->toBe('refund')
+        ->and($json->getContent())->not->toContain('Jan de Vries')->not->toContain('0612345678')
+        ->and($action->fresh()->decision_note)->toBe('Jan de Vries al gebeld op 0612345678');
+});
+
+it('masks email addresses and phone numbers in top questions', function () {
+    $prefix = 'Not answered automatically: ';
+    mkEvent('2026-12-19 10:00:00', 'chat.unanswered', $prefix.'Mail me op jan@example.test of bel 06-12345678', ['question_key' => 'mail']);
+
+    $question = $this->getJson('/api/stats')->json('top_unanswered.0.question');
+
+    expect($question)->not->toContain('jan@example.test')->not->toContain('12345678')->toContain('[e-mail]')->toContain('[telefoon]');
+});
+
+it('keeps 14 distinct days across the spring DST change', function () {
+    Carbon::setTestNow(Carbon::parse('2027-04-02 09:00:00', 'UTC'));
+    mkConversation('2027-03-28 00:30:00'); // 01:30 CET, the night of the change
+
+    $daily = collect($this->getJson('/api/stats')->json('daily'));
+
+    expect($daily)->toHaveCount(14)
+        ->and($daily->pluck('date')->unique())->toHaveCount(14)
+        ->and($daily->firstWhere('date', '2027-03-28')['chats'])->toBe(1);
+});

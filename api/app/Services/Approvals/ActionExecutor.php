@@ -49,6 +49,7 @@ class ActionExecutor
     public function reject(Action $action, User $by, string $reason): Action
     {
         return DB::transaction(function () use ($action, $by, $reason) {
+            // The owner's note goes to decision_note: the agent's reason stays as it was.
             $action = $this->claim($action, $by, 'rejected', mb_substr($reason, 0, 255));
             AgentEvent::record('owner', 'action.rejected', "{$action->type} #{$action->id} rejected", ['action_id' => $action->id]);
 
@@ -56,11 +57,11 @@ class ActionExecutor
         });
     }
 
-    private function claim(Action $action, User $by, string $status, ?string $reason = null): Action
+    private function claim(Action $action, User $by, string $status, ?string $note = null): Action
     {
         $changes = ['status' => $status, 'decided_by' => $by->id, 'decided_at' => now(), 'updated_at' => now()];
-        if ($reason !== null) {
-            $changes['reason'] = $reason;
+        if ($note !== null) {
+            $changes['decision_note'] = $note;
         }
 
         $claimed = Action::whereKey($action->id)->where('status', 'pending')->update($changes);

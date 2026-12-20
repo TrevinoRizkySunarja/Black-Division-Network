@@ -64,3 +64,12 @@ Rules:
 3. **mobile/**: `src/screens/HubScreen.tsx` with tiles and rings (react-native-svg), pull-to-refresh, route
    `/hub` linked from the inbox header; Jest tests.
 4. Integration (lead): all suites, browser check, review, commit, push.
+
+## After review (2026-12-20)
+- All figures are computed in the database with bounded results (hourly buckets mapped to Amsterdam days,
+  grouped top questions, SQL duration check); indexes on `actions(status, created_at)` and
+  `agent_events(type, created_at)`.
+- The owner's rejection note is stored in `actions.decision_note`; `reason` keeps the agent's reason, so the
+  board never shows free text the owner typed.
+- Email addresses and phone numbers in top questions are masked.
+- The web board refreshes when the tab becomes visible again and never runs two polls at once.

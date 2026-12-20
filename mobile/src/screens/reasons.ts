@@ -17,9 +17,10 @@ const LABELS: Record<string, string> = {
 
 export function reasonLabel(reason: string | null): string | null {
   if (reason === null) return null
-  if (LABELS[reason]) return LABELS[reason]
+  const label = (key: string) => (Object.hasOwn(LABELS, key) ? LABELS[key] : undefined)
+  if (label(reason)) return label(reason)!
   const asked = reason.match(/^asked (\d+) times without an answer$/)
   if (asked) return `${asked[1]} keer gevraagd zonder antwoord`
-  if (reason.includes(',')) return reason.split(',').map((part) => LABELS[part.trim()] ?? part.trim()).join(', ')
+  if (reason.includes(',')) return reason.split(',').map((part) => label(part.trim()) ?? part.trim()).join(', ')
   return reason
 }

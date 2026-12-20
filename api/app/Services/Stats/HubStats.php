@@ -6,15 +6,23 @@ use App\Models\Action;
 use App\Models\AgentEvent;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
-/** Numbers for the hub board (GET /api/stats). Aggregates only: no personal data. */
+/**
+ * Numbers for the hub board (GET /api/stats). Aggregates only, no personal data.
+ *
+ * Polled every 30 s per open portal tab, so every figure is computed in the database with a bounded
+ * result: counts, at most 14 x 24 hourly buckets per series, at most 5 grouped questions.
+ */
 class HubStats
 {
     private const DAYS = 14;
 
     private const ACTION_FIELDS = ['id', 'type', 'reason', 'created_at', 'decided_at'];
+
+    private const PREFIX = 'Not answered automatically: ';
 
     private string $tz;
 
@@ -42,12 +50,10 @@ class HubStats
 
     private function today(Carbon $since, Carbon $now): array
     {
-        $events = fn (string $type) => AgentEvent::where('type', $type)->where('created_at', '>=', $since)->count();
-
         return [
             'chats' => Conversation::where('created_at', '>=', $since)->count(),
-            'answered' => $events('chat.answered'),
-            'handed_off' => $events('chat.handed_off'),
+            'answered' => $this->events('chat.answered', $since)->count(),
+            'handed_off' => $this->events('chat.handed_off', $since)->count(),
             'contact_forms' => ContactSubmission::where('created_at', '>=', $since)->count(),
             'pending_actions' => Action::where('status', 'pending')->count(),
             'pending_older_than_24h' => Action::where('status', 'pending')->where('created_at', '<', $now->copy()->subDay())->count(),
@@ -56,12 +62,12 @@ class HubStats
 
     private function rates(Carbon $since): array
     {
-        $count = fn (string $type) => AgentEvent::where('type', $type)->where('created_at', '>=', $since)->count();
-        $answered = $count('chat.answered');
-        $handedOff = $count('chat.handed_off');
+        $answered = $this->events('chat.answered', $since)->count();
+        $handedOff = $this->events('chat.handed_off', $since)->count();
 
-        $done = Action::where('status', 'done')->where('created_at', '>=', $since)->get(['created_at', 'decided_at']);
-        $quick = $done->filter(fn (Action $a) => $a->decided_at !== null && $a->created_at->diffInSeconds($a->decided_at, false) <= 3600)->count();
+        $done = Action::where('status', 'done')->where('created_at', '>=', $since);
+        $doneTotal = (clone $done)->count();
+        $quick = (clone $done)->whereNotNull('decided_at')->whereRaw($this->secondsBetween('created_at', 'decided_at').' <= 3600')->count();
 
         $handoffs = Action::where('type', 'chat_handoff')->where('created_at', '>=', $since);
         $handoffTotal = (clone $handoffs)->count();
@@ -69,7 +75,7 @@ class HubStats
 
         return [
             'auto_answer' => $this->ratio($answered, $answered + $handedOff),
-            'approved_within_1h' => $this->ratio($quick, $done->count()),
+            'approved_within_1h' => $this->ratio($quick, $doneTotal),
             'handoffs_resolved' => $this->ratio($handoffResolved, $handoffTotal),
         ];
     }
@@ -87,19 +93,28 @@ class HubStats
             $days[$date] = ['date' => $date, 'chats' => 0, 'answered' => 0, 'handed_off' => 0, 'contact_forms' => 0];
         }
 
-        $bump = function (Collection $rows, string $field) use (&$days) {
-            foreach ($rows as $createdAt) {
-                $date = Carbon::parse($createdAt, 'UTC')->setTimezone($this->tz)->toDateString();
+        $series = [
+            'chats' => Conversation::query(),
+            'contact_forms' => ContactSubmission::query(),
+            'answered' => AgentEvent::where('type', 'chat.answered'),
+            'handed_off' => AgentEvent::where('type', 'chat.handed_off'),
+        ];
+
+        // Count per UTC hour in SQL, then map hours to Amsterdam days (its offset is a whole hour).
+        foreach ($series as $field => $query) {
+            $hour = $this->utcHour('created_at');
+            $rows = $query->where('created_at', '>=', $since)
+                ->selectRaw("{$hour} as hour, count(*) as total")
+                ->groupByRaw($hour)
+                ->toBase()->get();
+
+            foreach ($rows as $row) {
+                $date = Carbon::parse($row->hour.':00:00', 'UTC')->setTimezone($this->tz)->toDateString();
                 if (isset($days[$date])) {
-                    $days[$date][$field]++;
+                    $days[$date][$field] += (int) $row->total;
                 }
             }
-        };
-
-        $bump(Conversation::where('created_at', '>=', $since)->pluck('created_at'), 'chats');
-        $bump(ContactSubmission::where('created_at', '>=', $since)->pluck('created_at'), 'contact_forms');
-        $bump(AgentEvent::where('type', 'chat.answered')->where('created_at', '>=', $since)->pluck('created_at'), 'answered');
-        $bump(AgentEvent::where('type', 'chat.handed_off')->where('created_at', '>=', $since)->pluck('created_at'), 'handed_off');
+        }
 
         return array_values($days);
     }
@@ -107,7 +122,7 @@ class HubStats
     private function actions(Carbon $since): array
     {
         $column = fn (string $status) => Action::where('status', $status)->where('created_at', '>=', $since)
-            ->orderByDesc('created_at')->orderByDesc('id')->limit(20)->get()
+            ->orderByDesc('created_at')->orderByDesc('id')->limit(20)->get(self::ACTION_FIELDS)
             ->map(fn (Action $a) => $a->only(self::ACTION_FIELDS))->all();
 
         return ['pending' => $column('pending'), 'done' => $column('done'), 'rejected' => $column('rejected')];
@@ -115,15 +130,58 @@ class HubStats
 
     private function topUnanswered(Carbon $since): array
     {
-        $prefix = 'Not answered automatically: ';
+        $key = $this->jsonField('payload', 'question_key');
+        $groups = $this->events('chat.unanswered', $since)
+            ->whereRaw("{$key} is not null")
+            ->selectRaw("{$key} as question_key, count(*) as total, max(id) as last_id")
+            ->groupByRaw($key)
+            ->orderByDesc('total')->orderByDesc('last_id')
+            ->limit(5)->toBase()->get();
 
-        return AgentEvent::where('type', 'chat.unanswered')->where('created_at', '>=', $since)
-            ->orderByDesc('created_at')->orderByDesc('id')->get(['summary', 'payload'])
-            ->groupBy(fn (AgentEvent $e) => $e->payload['question_key'] ?? $e->summary)
-            ->map(fn (Collection $group) => [
-                'question' => str_starts_with($group[0]->summary, $prefix) ? substr($group[0]->summary, strlen($prefix)) : $group[0]->summary,
-                'count' => $group->count(),
-            ])
-            ->sortByDesc('count')->take(5)->values()->all();
+        $summaries = AgentEvent::whereIn('id', $groups->pluck('last_id'))->pluck('summary', 'id');
+
+        return $groups->map(fn ($g) => [
+            'question' => $this->mask($this->stripPrefix((string) $summaries[$g->last_id])),
+            'count' => (int) $g->total,
+        ])->values()->all();
+    }
+
+    private function events(string $type, Carbon $since): Builder
+    {
+        return AgentEvent::where('type', $type)->where('created_at', '>=', $since);
+    }
+
+    private function stripPrefix(string $summary): string
+    {
+        return str_starts_with($summary, self::PREFIX) ? substr($summary, strlen(self::PREFIX)) : $summary;
+    }
+
+    /** Visitors sometimes type their email or phone into a question: never show those on the board. */
+    private function mask(string $text): string
+    {
+        $text = preg_replace('/[^\s@]+@[^\s@]+\.[^\s@]+/u', '[e-mail]', $text);
+
+        return preg_replace('/\+?\d[\d\s\-()]{7,}\d/u', '[telefoon]', $text);
+    }
+
+    private function utcHour(string $column): string
+    {
+        return DB::getDriverName() === 'sqlite'
+            ? "strftime('%Y-%m-%d %H', {$column})"
+            : "DATE_FORMAT({$column}, '%Y-%m-%d %H')";
+    }
+
+    private function secondsBetween(string $from, string $to): string
+    {
+        return DB::getDriverName() === 'sqlite'
+            ? "round((julianday({$to}) - julianday({$from})) * 86400)"
+            : "TIMESTAMPDIFF(SECOND, {$from}, {$to})";
+    }
+
+    private function jsonField(string $column, string $field): string
+    {
+        return DB::getDriverName() === 'sqlite'
+            ? "json_extract({$column}, '$.{$field}')"
+            : "JSON_UNQUOTE(JSON_EXTRACT({$column}, '$.{$field}'))";
     }
 }

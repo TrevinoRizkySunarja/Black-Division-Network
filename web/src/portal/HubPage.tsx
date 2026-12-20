@@ -45,11 +45,24 @@ export function HubPage() {
   }, [])
 
   useEffect(() => {
-    void load()
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void load()
-    }, POLL_MS)
-    return () => clearInterval(timer)
+    let inFlight = false
+    const refresh = async () => {
+      if (inFlight || document.visibilityState !== 'visible') return
+      inFlight = true
+      try {
+        await load()
+      } finally {
+        inFlight = false
+      }
+    }
+    void refresh()
+    const timer = setInterval(() => void refresh(), POLL_MS)
+    // Coming back to the tab shows fresh numbers right away instead of up to 30 s old ones.
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', refresh)
+    }
   }, [load])
 
   return (
@@ -118,8 +131,8 @@ function Board({ stats }: { stats: Stats }) {
           <p className="text-sm text-muted">Geen onbeantwoorde vragen. Mooi.</p>
         ) : (
           <ol className="space-y-2">
-            {stats.top_unanswered.map((q) => (
-              <li key={q.question} className="flex items-baseline justify-between gap-4 text-sm">
+            {stats.top_unanswered.map((q, i) => (
+              <li key={`${q.question}-${q.count}-${i}`} className="flex items-baseline justify-between gap-4 text-sm">
                 <span>{q.question}</span>
                 <span className="font-mono text-muted">{q.count}×</span>
               </li>
@@ -135,7 +148,7 @@ function RingTile({ label, value }: { label: string; value: number | null }) {
   return (
     <div className="text-center">
       <Ring label={label} value={value} />
-      <p className="mt-2 text-xs text-muted">{label}</p>
+      <p aria-hidden="true" className="mt-2 text-xs text-muted">{label}</p>
     </div>
   )
 }

@@ -19,8 +19,10 @@ class ConversationsExport implements Exporter
 
         $query = Conversation::query()
             ->where('created_at', '>=', $range->since())->where('created_at', '<', $range->until())
-            ->select('conversations.*')->selectSub($lastQuestion, 'last_question')
-            ->orderBy('created_at')->orderBy('id');
+            ->select('conversations.*')->selectSub($lastQuestion, 'last_question');
+
+        // lazyById pages by id and orders by id itself. An extra orderBy('created_at') would make it skip rows
+        // whenever created_at and id disagree, so the order is left to lazyById alone.
 
         foreach ($query->lazyById(500) as $c) {
             yield [

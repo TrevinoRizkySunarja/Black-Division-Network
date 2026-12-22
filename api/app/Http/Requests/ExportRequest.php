@@ -17,7 +17,8 @@ class ExportRequest extends FormRequest
 
     public function validationData(): array
     {
-        return $this->query() + ['type' => $this->route('type')];
+        // The route's {type} wins: a ?type= query parameter must never validate a different type than the one exported.
+        return ['type' => $this->route('type')] + $this->query();
     }
 
     public function rules(): array

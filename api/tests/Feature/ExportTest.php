@@ -89,6 +89,8 @@ it('rejects a bad type, bad dates, from after to and ranges over 366 days with 4
     'bad to' => '/api/exports/forms?from=2026-12-01&to=morgen',
     'from after to' => '/api/exports/forms?from=2026-12-10&to=2026-12-01',
     'over 366 days' => '/api/exports/forms?from=2025-12-01&to=2026-12-20',
+    'exactly 367 days' => '/api/exports/forms?from=2025-12-19&to=2026-12-20',
+    'type in the query cannot override the route' => '/api/exports/nope?type=kpis',
 ]);
 
 it('accepts exactly 366 days', function () {
@@ -229,8 +231,61 @@ it('rate limits to 10 exports per minute per user', function () {
 });
 
 it('writes its temporary files inside storage, not the system temp folder', function () {
-    $writer = \App\Services\Exports\XlsxWriterFactory::make();
+    $tmp = \App\Services\Exports\XlsxWriterFactory::tempFolder();
+    $other = \App\Services\Exports\XlsxWriterFactory::tempFolder();
+    $writer = \App\Services\Exports\XlsxWriterFactory::make($tmp);
     $folder = (new ReflectionProperty($writer, 'options'))->getValue($writer)->tempFolder;
+    \Illuminate\Support\Facades\File::deleteDirectory($tmp);
+    \Illuminate\Support\Facades\File::deleteDirectory($other);
 
-    expect($folder)->toBe(storage_path('app/export-tmp'))->and(is_dir($folder))->toBeTrue();
+    expect($folder)->toBe($tmp)->toStartWith(storage_path('app/export-tmp/'))
+        ->and($other)->not->toBe($tmp);
+});
+
+it('removes its temporary files when an export fails halfway', function () {
+    $tmp = storage_path('app/export-tmp');
+    \Illuminate\Support\Facades\File::ensureDirectoryExists($tmp);
+    $before = glob($tmp.'/*');
+    app()->bind(\App\Services\Exports\ConversationsExport::class, fn () => new class implements \App\Services\Exports\Exporter
+    {
+        public function headers(): array
+        {
+            return ['Nr'];
+        }
+
+        public function rows(\App\Services\Exports\ExportRange $range): iterable
+        {
+            yield [1];
+            throw new RuntimeException('database went away');
+        }
+    });
+
+    $response = $this->actingAs($this->director, 'sanctum')->get('/api/exports/conversations');
+
+    expect(fn () => $response->streamedContent())->toThrow(RuntimeException::class, 'database went away');
+    expect(glob($tmp.'/*'))->toBe($before);
+});
+
+it('leaves no temporary files after a successful export', function () {
+    $tmp = storage_path('app/export-tmp');
+    \Illuminate\Support\Facades\File::ensureDirectoryExists($tmp);
+    $before = glob($tmp.'/*');
+
+    $this->actingAs($this->director, 'sanctum')->get('/api/exports/forms')->streamedContent();
+
+    expect(glob($tmp.'/*'))->toBe($before);
+});
+
+it('exports every conversation even when created_at is out of id order', function () {
+    // 501 rows > one lazyById chunk of 500; the oldest id has the newest timestamp.
+    $rows = [];
+    for ($i = 0; $i < 501; $i++) {
+        $at = Carbon::parse('2026-12-19 08:00:00', 'UTC')->addSeconds($i === 0 ? 3600 : $i);
+        $rows[] = ['session_id' => 'session-order-'.$i.'-'.Str::random(8), 'created_at' => $at, 'updated_at' => $at];
+    }
+    Conversation::insert($rows);
+
+    $sheet = xlsxRows($this->actingAs($this->director, 'sanctum')->get('/api/exports/conversations?from=2026-12-19&to=2026-12-19'));
+
+    expect($sheet)->toHaveCount(1 + 501);
 });

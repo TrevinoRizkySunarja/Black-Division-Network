@@ -21,11 +21,11 @@ class ActionsExport implements Exporter
         foreach ($query->lazyById(500) as $a) {
             yield [
                 $a->id,
-                $range->format($a->created_at),
+                $range->dateTimeCell($a->created_at),
                 CellSanitizer::text($a->type),
                 CellSanitizer::text($a->status),
                 CellSanitizer::text($a->reason),
-                $range->format($a->decided_at),
+                $range->dateTimeCell($a->decided_at),
                 CellSanitizer::text($a->decider?->name),
             ];
         }

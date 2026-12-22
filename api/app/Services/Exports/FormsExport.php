@@ -19,7 +19,7 @@ class FormsExport implements Exporter
         foreach ($query->lazyById(500) as $s) {
             yield [
                 $s->id,
-                $range->format($s->created_at),
+                $range->dateTimeCell($s->created_at),
                 $s->form === 'handoff' ? 'Chat' : 'Contact',
                 CellSanitizer::text($s->status),
                 CellSanitizer::text($s->name),

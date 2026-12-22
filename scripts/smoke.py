@@ -254,6 +254,12 @@ def run(args):
                 c.request("DELETE", f"/api/users/{state['viewer_id']}", token=state["token"])
             except SmokeFailure:
                 pass
+        # Log the owner out again, so every run does not leave a 30-day owner token behind.
+        if state.get("token"):
+            try:
+                c.request("DELETE", "/api/auth/token", token=state["token"])
+            except SmokeFailure:
+                pass
 
     if failed:
         print(f"\nSMOKE FAILED at: {failed}")

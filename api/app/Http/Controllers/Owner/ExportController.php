@@ -13,6 +13,7 @@ use App\Services\Exports\FormsExport;
 use App\Services\Exports\KpisExport;
 use App\Services\Exports\XlsxWriterFactory;
 use Illuminate\Support\Facades\File;
+use OpenSpout\Common\Entity\Cell;
 use OpenSpout\Common\Entity\Row;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -53,10 +54,10 @@ class ExportController extends Controller
         $writer = XlsxWriterFactory::make($tmp);
         $writer->openToFile('php://output');
         try {
-            $writer->addRow(Row::fromValues($exporter->headers()));
+            $writer->addRow($this->row($exporter->headers()));
             $rows = 0;
             foreach ($exporter->rows($range) as $values) {
-                $writer->addRow(Row::fromValues($values));
+                $writer->addRow($this->row($values));
                 $rows++;
             }
             $writer->close();
@@ -68,6 +69,17 @@ class ExportController extends Controller
             gc_collect_cycles();
             throw $e;
         }
+    }
+
+    /**
+     * Text never becomes a formula, not even a value that somehow skipped CellSanitizer
+     * (second line of defence against formula injection).
+     *
+     * @param  list<int|string|Cell|null>  $values
+     */
+    private function row(array $values): Row
+    {
+        return new Row(array_map(fn ($value) => $value instanceof Cell ? $value : Cell::fromValue($value, detectFormulas: false), $values));
     }
 
     private function exporter(string $type): Exporter

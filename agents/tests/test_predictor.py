@@ -32,3 +32,8 @@ async def test_score_for_known_question(team):
     assert score["confidence"] >= 0.7
     assert score["intent"] == "pricing"
     assert score["sources"][0]["id"] == 2
+
+
+def test_returning_a_product_is_its_own_flag_not_a_refund():
+    assert detect_flags("Hoe kan ik mijn bestelling retourneren?") == ["returns"]
+    assert "refund" in detect_flags("Ik wil retourneren en mijn geld terug")

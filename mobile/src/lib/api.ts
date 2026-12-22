@@ -39,6 +39,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? REQUEST_TIMEOUT_MS)
   let response: Response
+  let text: string
   try {
     response = await fetch(`${API_URL}${path}`, {
       method: options.method ?? 'GET',
@@ -46,10 +47,11 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
       body: options.json !== undefined ? JSON.stringify(options.json) : undefined,
       signal: controller.signal,
     })
+    // The time-out also covers reading the body: a server can send its headers and then stall.
+    text = await response.text()
   } finally {
     clearTimeout(timer)
   }
-  const text = await response.text()
   const data = text ? JSON.parse(text) : null
 
   if (response.status === 401) {

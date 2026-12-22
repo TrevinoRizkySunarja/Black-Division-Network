@@ -27,7 +27,7 @@ class ConversationsExport implements Exporter
         foreach ($query->lazyById(500) as $c) {
             yield [
                 $c->id,
-                $range->format($c->created_at),
+                $range->dateTimeCell($c->created_at),
                 CellSanitizer::text($c->status),
                 (int) $c->message_count,
                 CellSanitizer::text($c->visitor_name),

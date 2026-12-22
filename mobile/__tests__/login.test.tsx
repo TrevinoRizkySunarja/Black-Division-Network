@@ -34,22 +34,42 @@ describe('LoginScreen', () => {
   })
 })
 
+const abortError = () => Object.assign(new Error('aborted'), { name: 'AbortError' })
+
+async function logIn() {
+  await renderApp(<LoginScreen />)
+  await fireEvent.changeText(screen.getByLabelText('E-mail'), 'owner@example.test')
+  await fireEvent.changeText(screen.getByLabelText('Wachtwoord'), 'password')
+  await fireEvent.press(screen.getByRole('button', { name: /inloggen/i }))
+}
+
 describe('network time-out', () => {
-  it('stops waiting after 15 s and says the server is unreachable', async () => {
-    setRequestTimeout(50)
+  // The app waits 15 s; the tests shorten that to 50 ms and always put it back, also when a test fails.
+  beforeEach(() => setRequestTimeout(50))
+  afterEach(() => setRequestTimeout(15_000))
+
+  it('stops waiting when the server does not answer and says it is unreachable', async () => {
     global.fetch = jest.fn(
       (_url: string, init: RequestInit = {}) =>
         new Promise((_resolve, reject) => {
-          init.signal?.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' })))
+          init.signal?.addEventListener('abort', () => reject(abortError()))
         }),
     ) as unknown as typeof fetch
-    await renderApp(<LoginScreen />)
 
-    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'owner@example.test')
-    await fireEvent.changeText(screen.getByLabelText('Wachtwoord'), 'password')
-    await fireEvent.press(screen.getByRole('button', { name: /inloggen/i }))
+    await logIn()
 
     expect(await screen.findByText('Server niet bereikbaar.')).toBeTruthy()
-    setRequestTimeout(15_000)
+  })
+
+  it('also stops waiting when the server sends headers and then stalls', async () => {
+    global.fetch = jest.fn(async (_url: string, init: RequestInit = {}) => ({
+      status: 200,
+      ok: true,
+      text: () => new Promise((_resolve, reject) => init.signal?.addEventListener('abort', () => reject(abortError()))),
+    })) as unknown as typeof fetch
+
+    await logIn()
+
+    expect(await screen.findByText('Server niet bereikbaar.')).toBeTruthy()
   })
 })

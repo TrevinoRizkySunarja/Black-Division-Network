@@ -12,7 +12,9 @@ from .texts import CHECK_SYSTEM
 NAME = "predictor"
 
 FLAG_WORDS: dict[str, list[str]] = {
-    "refund": ["geld terug", "terugbetal", "terugstort", "restitutie", "refund", "money back", "retourneren"],
+    "refund": ["geld terug", "terugbetal", "terugstort", "restitutie", "refund", "money back"],
+    # Sending something back still goes to a person, but unlike money it has one answer for everyone (FAQ-able).
+    "returns": ["retourneren"],
     "complaint": ["klacht", "ontevreden", "teleurgesteld", "slecht geholpen", "complaint", "disappointed"],
     "personal_data": ["bsn", "burgerservicenummer", "iban", "rekeningnummer", "wachtwoord", "password", "creditcard", "paspoort", "passport"],
     "legal": ["advocaat", "rechtszaak", "juridisch", "aansprakelijk", "rechter", "lawyer", "lawsuit", "legal action", "sue you"],

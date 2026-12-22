@@ -54,13 +54,15 @@ function saveBlob(blob: Blob, filename: string) {
   document.body.appendChild(a)
   a.click()
   a.remove()
-  URL.revokeObjectURL(url)
+  // Not in the same tick as the click: some browsers cancel a download whose link is already revoked.
+  setTimeout(() => URL.revokeObjectURL(url), 1_000)
 }
 
 export function ExportsPage() {
   const { can } = useAuth()
   const [type, setType] = useState<ExportType>('conversations')
-  const [from, setFrom] = useState(() => daysAgo(30))
+  // 30 days with today, the same as the "30 dagen" preset and the API's default.
+  const [from, setFrom] = useState(() => daysAgo(29))
   const [to, setTo] = useState(() => daysAgo(0))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)

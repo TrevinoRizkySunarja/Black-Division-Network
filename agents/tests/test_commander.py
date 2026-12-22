@@ -140,3 +140,30 @@ async def test_system_handoffs_do_not_count_as_unanswered(laravel, settings):
         await team.commander.handle_chat(1, "s", "Wanneer zijn jullie open?")
     assert laravel.of_type("chat.unanswered") == []
     assert laravel.actions == []
+
+
+async def test_return_questions_go_to_a_person_but_can_become_faq_suggestions(team, laravel):
+    for _ in range(4):
+        result = await team.commander.handle_chat(1, "s", "Hoe kan ik mijn bestelling retourneren?")
+        assert result.decision == "handoff" and result.flags == ["returns"]
+    assert [a["type"] for a in laravel.actions] == ["kb_suggestion"]
+
+
+async def test_call_questions_go_to_a_person_but_can_become_faq_suggestions(team, laravel):
+    for _ in range(4):
+        result = await team.commander.handle_chat(1, "s", "Kan ik jullie bellen?")
+        assert result.decision == "handoff" and "asks_for_human" in result.flags
+    assert [a["type"] for a in laravel.actions] == ["kb_suggestion"]
+
+
+async def test_faq_suggestions_never_contain_email_addresses_or_phone_numbers(team, laravel):
+    message = "Kunnen jullie mijn auto wassen? Mail jan.jansen@example.com of bel +31 6 1234 5678"
+    for _ in range(4):
+        await team.commander.handle_chat(1, "s", message)
+    [action] = laravel.actions
+    [event] = laravel.of_type("kb_suggestion.proposed")
+    unanswered = [e["summary"] for e in laravel.of_type("chat.unanswered")]
+    assert len(unanswered) == 4
+    for text in (action["payload"]["title"], event["summary"], *unanswered):
+        assert "jan.jansen@example.com" not in text and "1234 5678" not in text
+        assert "[e-mail]" in text and "[telefoon]" in text

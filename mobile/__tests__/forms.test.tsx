@@ -157,3 +157,14 @@ describe('FormDetailScreen labels', () => {
     expect(await screen.findByText('Chat-overdracht · wacht op goedkeuring')).toBeTruthy()
   })
 })
+
+describe('FormDetailScreen when the form is already mine', () => {
+  it('does not offer "Neem op mij" again', async () => {
+    mockFetch([MANAGER, { path: '/api/forms/12', body: { data: { ...form, assigned_to: { id: 3, name: 'Mila' }, actions: [] } } }])
+    await renderApp(<FormDetailScreen id="12" />)
+
+    expect(await screen.findByText(/Toegewezen aan: Mila/)).toBeTruthy()
+    await waitFor(() => expect(screen.getByRole('button', { name: /bezig/i })).toBeTruthy())
+    expect(screen.queryByRole('button', { name: /neem op mij/i })).toBeNull()
+  })
+})

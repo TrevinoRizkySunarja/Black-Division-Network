@@ -73,7 +73,10 @@ export function FormDetailScreen({ id }: { id: string }) {
             )}
             {manage ? (
               <View style={{ gap: 8 }}>
-                <Button title="Neem op mij" disabled={busy || !me} onPress={() => me && patch({ assigned_to: me.id })} />
+                {/* Already yours: nothing to take over. */}
+                {(!me || form.assigned_to?.id !== me.id) && (
+                  <Button title="Neem op mij" disabled={busy || !me} onPress={() => me && patch({ assigned_to: me.id })} />
+                )}
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
                   {statuses.map((s) => (
                     <Button key={s} title={statusLabel[s]} variant="ghost" disabled={busy} onPress={() => patch({ status: s })} />

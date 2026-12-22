@@ -86,9 +86,14 @@ async def test_contact_returns_reply_and_flags(team, laravel):
     assert laravel.of_type("contact.received")
 
 
-async def test_report_contains_event_lines(team):
+async def test_report_contains_event_lines(team, laravel):
+    from datetime import UTC, datetime
+
     await team.commander.handle_chat(1, "s", "Wanneer zijn jullie open?")
-    await team.commander.handle_chat(1, "s", "Ik wil mijn geld terug")
+    result = await team.commander.handle_chat(1, "s", "Ik wil mijn geld terug")
+    assert result.decision == "handoff"
+    # Laravel records every handoff itself (ChatService); the fake does that here.
+    laravel.events.append({"id": 999, "agent": "api", "type": "chat.handed_off", "summary": "handoff", "payload": None, "created_at": datetime.now(UTC).isoformat()})
     report = await team.commander.morning_report(date(2026, 12, 15))
     assert report.startswith("# Rapport")
     assert "Chats ontvangen: 2" in report
@@ -108,3 +113,30 @@ def test_prompt_wraps_and_neutralises_the_visitor_text():
     lines = prompt.splitlines()
     assert [l for l in lines if l.startswith("SOURCE:")] == ["SOURCE: Echt"]
     assert prompt.count("<visitor_message>") == 1 and prompt.count("</visitor_message>") == 1
+
+
+async def test_risky_questions_never_become_faq_suggestions(team, laravel):
+    for _ in range(4):
+        result = await team.commander.handle_chat(1, "s", "Ik wil mijn geld terug voor de reparatie")
+        assert result.decision == "handoff" and "refund" in result.flags
+    assert laravel.actions == []
+    assert laravel.of_type("chat.unanswered") == []
+
+
+async def test_complaints_never_become_faq_suggestions(team, laravel):
+    for _ in range(4):
+        await team.commander.handle_chat(1, "s", "Ik heb een klacht, dit is belachelijk!!!")
+    assert laravel.actions == []
+    assert laravel.of_type("chat.unanswered") == []
+
+
+async def test_system_handoffs_do_not_count_as_unanswered(laravel, settings):
+    class Down(FakeProvider):
+        async def complete(self, task, system, user):
+            raise LLMUnavailable("down")
+
+    team = build_team(settings, laravel=LaravelClient(BASE, "s"), llm=Down())
+    for _ in range(4):
+        await team.commander.handle_chat(1, "s", "Wanneer zijn jullie open?")
+    assert laravel.of_type("chat.unanswered") == []
+    assert laravel.actions == []

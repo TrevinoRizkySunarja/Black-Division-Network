@@ -76,7 +76,9 @@ class Commander:
                 suggested = await self.llm.complete("reply", REPLY_SYSTEM[self.lang], _sources_prompt(message, sources))
             except MODEL_ERRORS:
                 suggested = ""
-        if key:
+        # Only "the knowledge base had no good answer" may grow into an FAQ entry. Risk-flagged questions
+        # (refund, complaint, legal, ...) and system failures always need a person, never an FAQ.
+        if key and set(flags) <= {"ungrounded"}:
             await self._maybe_propose_faq(message, key)
         return ChatResult("handoff", HANDOFF_TEXT[self.lang], confidence, flags, suggested)
 
@@ -117,7 +119,7 @@ class Commander:
         counts = Counter(e["type"] for e in events)
         facts = [
             f"Chats ontvangen: {counts['chat.received']}",
-            f"Overgedragen aan een medewerker: {counts['chat.unanswered']}",
+            f"Overgedragen aan een medewerker: {counts['chat.handed_off']}",  # logged by Laravel for every handoff
             f"Contactformulieren: {counts['contact.received']}",
             f"Goedgekeurd door de eigenaar: {counts['action.approved']}",
             f"Afgewezen door de eigenaar: {counts['action.rejected']}",

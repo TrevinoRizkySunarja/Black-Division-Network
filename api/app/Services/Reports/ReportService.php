@@ -8,12 +8,30 @@ use App\Models\Conversation;
 use App\Models\Report;
 use App\Services\Agents\AgentClient;
 use App\Services\Agents\AgentUnavailable;
+use App\Services\Reports\Sections\ArchiveSection;
+use App\Services\Reports\Sections\CompanySection;
+use App\Services\Reports\Sections\ReportSection;
+use App\Services\Reports\Sections\TradingSection;
 use Carbon\CarbonImmutable;
 
-/** The 07:00 one-page report: written by the Commander agent, with a plain fallback. */
+/**
+ * The 07:00 one-page report: written by the Commander agent, with a plain fallback. Laravel then appends
+ * fixed sections it builds itself (Trading (papier), Bedrijf, Archief), so the paper-trading disclaimer is
+ * always there. A section with nothing to report is left out.
+ */
 class ReportService
 {
-    public function __construct(private readonly AgentClient $agents) {}
+    /** @var list<ReportSection> */
+    private array $sections;
+
+    public function __construct(
+        private readonly AgentClient $agents,
+        TradingSection $trading,
+        CompanySection $company,
+        ArchiveSection $archive,
+    ) {
+        $this->sections = [$trading, $company, $archive];
+    }
 
     public function generate(CarbonImmutable $date): Report
     {
@@ -23,7 +41,27 @@ class ReportService
             $body = $this->fallback($date);
         }
 
+        $to = CarbonImmutable::now();
+        $sections = $this->sections($to->subDay(), $to);
+        if ($sections !== '') {
+            $body = rtrim($body)."\n\n".$sections;
+        }
+
         return Report::updateOrCreate(['date' => $date->toDateString()], ['body' => $body]);
+    }
+
+    /** The fixed sections over the same 24 hours as the fallback. */
+    private function sections(CarbonImmutable $from, CarbonImmutable $to): string
+    {
+        $parts = [];
+        foreach ($this->sections as $section) {
+            $lines = $section->lines($from, $to);
+            if ($lines !== []) {
+                $parts[] = "## {$section->title()}\n\n".implode("\n", $lines);
+            }
+        }
+
+        return implode("\n\n", $parts);
     }
 
     public function today(): CarbonImmutable

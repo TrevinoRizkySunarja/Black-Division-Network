@@ -3,14 +3,18 @@
 namespace App\Console\Commands;
 
 use App\Models\Action;
+use App\Models\Agent;
 use App\Models\AgentEvent;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
+use App\Models\PaperEquityPoint;
 use Illuminate\Console\Command;
 
 /** AVG retention: delete personal data older than the retention period, except what an open action still needs. */
 class Prune extends Command
 {
+    private const EQUITY_DAYS = 90;
+
     protected $signature = 'blackdivision:prune';
 
     protected $description = 'Delete chats, contact submissions and events older than the retention period';
@@ -27,8 +31,17 @@ class Prune extends Command
         $events = AgentEvent::where('created_at', '<', $cutoff)->delete();
         // Decided actions hold emails, questions and replies too; open ones stay until decided.
         $actions = Action::where('status', '!=', 'pending')->where('created_at', '<', $cutoff)->delete();
+        // The paper equity curve keeps 90 days (not personal data, so not tied to the retention setting).
+        $equityPoints = PaperEquityPoint::where('at', '<', now()->subDays(self::EQUITY_DAYS))->delete();
 
-        $this->info("Pruned {$conversations} conversations, {$submissions} contact submissions, {$events} events, {$actions} actions.");
+        // The morning report's Archief section reads these counts.
+        AgentEvent::record('archivist', 'archive.pruned',
+            "Bewaartermijn: {$conversations} gesprekken, {$submissions} formulieren, {$events} events, {$actions} acties en {$equityPoints} equity-punten verwijderd.",
+            ['conversations' => $conversations, 'contact_submissions' => $submissions, 'events' => $events, 'actions' => $actions,
+                'equity_points' => $equityPoints, 'retention_days' => (int) config('blackdivision.retention_days')]);
+        Agent::where('key', 'backoffice.archivist')->update(['last_run_at' => now()]);
+
+        $this->info("Pruned {$conversations} conversations, {$submissions} contact submissions, {$events} events, {$actions} actions, {$equityPoints} equity points.");
 
         return self::SUCCESS;
     }

@@ -36,9 +36,9 @@ it('me returns the role and the abilities', function () {
         ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms']);
 
     $this->actingAs(userWithRole('director'), 'sanctum')->getJson('/api/me')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents']);
     $this->actingAs(userWithRole('owner'), 'sanctum')->getJson('/api/me')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents']);
 });
 
 it('viewer can read but not act', function () {
@@ -96,6 +96,12 @@ it('the last owner cannot be demoted', function () {
 
     $this->patchJson("/api/users/{$owner->id}", ['role' => 'viewer'])->assertUnprocessable()->assertJsonValidationErrors('role');
     expect($owner->fresh()->role)->toBe('owner');
+});
+
+it('manage-agents is granted to director and owner only', function () {
+    foreach (['viewer' => false, 'manager' => false, 'director' => true, 'owner' => true] as $role => $allowed) {
+        expect(\Illuminate\Support\Facades\Gate::forUser(userWithRole($role))->allows('manage-agents'))->toBe($allowed, $role);
+    }
 });
 
 it('the demo seed owner has the owner role', function () {

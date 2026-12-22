@@ -24,6 +24,15 @@ Route::prefix('service')->middleware(ServiceToken::class)->group(function () {
     Route::post('events', [Service\EventController::class, 'store']);
     Route::get('conversations/{conversation}', [Service\ConversationController::class, 'show']);
     Route::post('actions', [Service\ActionController::class, 'store']);
+
+    // Paper trading ledger (fake money only).
+    Route::get('trading/state', [Service\TradingController::class, 'state']);
+    Route::post('trading/positions', [Service\TradingController::class, 'open']);
+    Route::patch('trading/positions/{id}', [Service\TradingController::class, 'update'])->whereNumber('id');
+    Route::post('trading/equity', [Service\TradingController::class, 'equity']);
+    Route::post('trading/halt', [Service\TradingController::class, 'halt']);
+    Route::post('trading/snapshot', [Service\TradingController::class, 'snapshot']);
+    Route::get('agents', Service\AgentRegistryController::class);
 });
 
 // Owner: portal (cookie session) and mobile app (bearer token).
@@ -45,6 +54,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('stats', Owner\StatsController::class);
     Route::get('reports', [Owner\ReportController::class, 'index']);
     Route::get('reports/{date}', [Owner\ReportController::class, 'show']);
+    Route::get('company', Owner\CompanyController::class);
+    Route::get('departments/{department:key}', [Owner\DepartmentController::class, 'show']);
+    Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show']);
+    Route::get('trading', [Owner\TradingController::class, 'show']);
 
     // Acting needs a role with the matching ability (User::ABILITIES).
     Route::middleware('can:manage-knowledge')->group(function () {
@@ -62,6 +75,8 @@ Route::middleware('auth:sanctum')->group(function () {
     });
     Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware(['can:generate-reports', 'throttle:6,1']);
     Route::get('exports/{type}', Owner\ExportController::class)->middleware(['can:export-data', 'throttle:exports']);
+    Route::patch('agents/{agent:key}', [Owner\AgentController::class, 'update'])->middleware('can:manage-agents');
+    Route::post('trading/reset', [Owner\TradingController::class, 'reset'])->middleware(['can:manage-agents', 'throttle:3,60']);
     Route::middleware('can:manage-users')->group(function () {
         Route::get('users', [Owner\UserController::class, 'index']);
         Route::post('users', [Owner\UserController::class, 'store']);

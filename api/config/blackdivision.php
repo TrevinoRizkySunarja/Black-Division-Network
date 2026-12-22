@@ -14,4 +14,6 @@ return [
     'retention_days' => (int) env('BD_RETENTION_DAYS', 90),
     'report_time' => env('BD_REPORT_TIME', '07:00'),
     'timezone' => env('BD_TIMEZONE', 'Europe/Amsterdam'),
+    // The company register catalogue (departments, agents, tools) read by blackdivision:sync-company.
+    'company_data' => database_path('seeders/data/company.php'),
 ];

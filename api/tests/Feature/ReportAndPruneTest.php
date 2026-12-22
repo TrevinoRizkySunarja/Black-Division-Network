@@ -67,7 +67,7 @@ it('prune removes only rows older than 90 days', function () {
 
     expect(Conversation::pluck('session_id')->all())->toBe(['session-new-0000001'])
         ->and(ContactSubmission::pluck('name')->all())->toBe(['B'])
-        ->and(AgentEvent::pluck('summary')->all())->toBe(['new'])
+        ->and(AgentEvent::where('type', '!=', 'archive.pruned')->pluck('summary')->all())->toBe(['new'])
         ->and(\App\Models\ChatMessage::count())->toBe(0);
 });
 

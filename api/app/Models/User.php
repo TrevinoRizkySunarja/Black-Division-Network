@@ -22,8 +22,8 @@ class User extends Authenticatable
     public const ABILITIES = [
         'viewer' => [],
         'manager' => ['approve-actions', 'manage-knowledge', 'manage-forms'],
-        'director' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data'],
-        'owner' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data'],
+        'director' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents'],
+        'owner' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents'],
     ];
 
     /** @use HasFactory<UserFactory> */

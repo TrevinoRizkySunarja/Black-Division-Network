@@ -68,20 +68,30 @@ Use a production-like local setup: fresh database, `php artisan migrate:fresh --
 
 **Android app (emulator, Expo Go)**
 
-Start the API on `0.0.0.0:8000`, then:
+Start the emulator and the API on port 8000. Forward the Metro and API ports to the emulator, so the app reaches both on `localhost`:
+
+```
+adb reverse tcp:8081 tcp:8081
+adb reverse tcp:8000 tcp:8000
+```
+
+Put `EXPO_PUBLIC_API_URL=http://localhost:8000` in `mobile/.env`, then:
 
 ```
 cd mobile
-set EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
-npx expo start
+npx expo start --android
 ```
+
+Expo Go must match the project's SDK (58). If the emulator has an older Expo Go, `npx expo start --android` offers to install the right version; say yes. An older Expo Go shows "Project is incompatible with this version of Expo Go" or "Failed to download remote update". The grey gear button Expo Go draws over the app is its own developer menu, not part of the app; drag it aside if it covers a button.
 
 - [ ] Login.
 - [ ] Hub shows the numbers.
 - [ ] Inbox: approve an action.
 - [ ] Forms: assign an item.
-- [ ] Report opens.
-- [ ] Logout.
+- [ ] Report opens, and "Nu genereren" adds today's report.
+- [ ] Activity shows the latest events.
+- [ ] The sun/moon button switches light and dark mode on every screen.
+- [ ] Logout returns to the login screen.
 
 ## Production release checklist
 

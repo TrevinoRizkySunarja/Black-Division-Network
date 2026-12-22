@@ -10,6 +10,12 @@ export class ApiError extends Error {
   }
 }
 
+let REQUEST_TIMEOUT_MS = 15_000
+/** Tests shorten the time-out; the app keeps 15 s. */
+export function setRequestTimeout(ms: number) {
+  REQUEST_TIMEOUT_MS = ms
+}
+
 let onUnauthorized: () => void = () => undefined
 export function setUnauthorizedHandler(fn: () => void) {
   onUnauthorized = fn
@@ -22,11 +28,20 @@ export async function api<T>(path: string, options: { method?: string; json?: un
   if (token) headers.Authorization = `Bearer ${token}`
   if (options.json !== undefined) headers['Content-Type'] = 'application/json'
 
-  const response = await fetch(`${API_URL}${path}`, {
-    method: options.method ?? 'GET',
-    headers,
-    body: options.json !== undefined ? JSON.stringify(options.json) : undefined,
-  })
+  // Never wait forever on a bad network: abort after REQUEST_TIMEOUT_MS and report it as unreachable.
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method: options.method ?? 'GET',
+      headers,
+      body: options.json !== undefined ? JSON.stringify(options.json) : undefined,
+      signal: controller.signal,
+    })
+  } finally {
+    clearTimeout(timer)
+  }
   const text = await response.text()
   const data = text ? JSON.parse(text) : null
 

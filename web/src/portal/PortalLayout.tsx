@@ -6,6 +6,8 @@ import { ROLE_LABEL } from './UsersPage'
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
 const links = [
   ['/portal/hub', 'Hub'],
+  ['/portal/company', 'Bedrijf'],
+  ['/portal/trading', 'Trading'],
   ['/portal', 'Inbox'],
   ['/portal/conversations', 'Gesprekken'],
   ['/portal/forms', 'Formulieren'],

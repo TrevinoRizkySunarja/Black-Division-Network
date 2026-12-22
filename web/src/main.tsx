@@ -3,6 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { HomePage } from './site/HomePage'
 import { ActivityPage } from './portal/ActivityPage'
+import { AgentPage } from './portal/company/AgentPage'
+import { CompanyPage } from './portal/company/CompanyPage'
+import { DepartmentPage } from './portal/company/DepartmentPage'
+import { TradingPage } from './portal/company/TradingPage'
 import { AuthProvider, RequireAuth } from './portal/auth'
 import { ConversationDetailPage, ConversationsPage } from './portal/ConversationsPage'
 import { ExportsPage } from './portal/ExportsPage'
@@ -34,6 +38,10 @@ createRoot(document.getElementById('root')!).render(
                 <Route element={<RequireAuth><PortalLayout /></RequireAuth>}>
                   <Route index element={<InboxPage />} />
                   <Route path="hub" element={<HubPage />} />
+                  <Route path="company" element={<CompanyPage />} />
+                  <Route path="company/:key" element={<DepartmentPage />} />
+                  <Route path="agents/:key" element={<AgentPage />} />
+                  <Route path="trading" element={<TradingPage />} />
                   <Route path="conversations" element={<ConversationsPage />} />
                   <Route path="conversations/:id" element={<ConversationDetailPage />} />
                   <Route path="forms" element={<FormsPage />} />

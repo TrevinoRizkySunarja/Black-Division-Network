@@ -1,4 +1,4 @@
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { HomePage } from './site/HomePage'
@@ -22,6 +22,11 @@ import { applyStoredTheme } from './theme/ThemeToggle'
 import './index.css'
 
 applyStoredTheme()
+
+// Dev only: the 3D scene with a slider for every state. Left out of production builds.
+const HQLab = import.meta.env.DEV
+  ? lazy(() => import('./three/lab/HQLab').then((m) => ({ default: m.HQLab })))
+  : null
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -56,6 +61,7 @@ createRoot(document.getElementById('root')!).render(
             </AuthProvider>
           }
         />
+        {HQLab && <Route path="/lab/hq" element={<Suspense><HQLab /></Suspense>} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

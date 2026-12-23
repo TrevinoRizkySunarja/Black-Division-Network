@@ -17,6 +17,12 @@ Route::middleware([WidgetKey::class, 'throttle:chat'])->group(function () {
     Route::get('chat/{conversation}/messages', [Public\ChatController::class, 'messages'])->whereNumber('conversation')->withoutMiddleware('throttle:chat')->middleware('throttle:60,1');
 });
 
+// A client's own proposal, behind a secret link (the token is a header, so it never lands in a log).
+Route::middleware('throttle:documents')->prefix('public/document')->group(function () {
+    Route::get('/', [Public\DocumentController::class, 'show']);
+    Route::post('agree', [Public\DocumentController::class, 'agree']);
+});
+
 // Called by the Python agent service (shared secret header X-Service-Token).
 Route::prefix('service')->middleware(ServiceToken::class)->group(function () {
     Route::get('knowledge', [Service\KnowledgeController::class, 'index']);
@@ -58,6 +64,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('departments/{department:key}', [Owner\DepartmentController::class, 'show']);
     Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show']);
     Route::get('trading', [Owner\TradingController::class, 'show']);
+    Route::get('prices', [Owner\PriceItemController::class, 'index']);
+    Route::get('clients', [Owner\ClientController::class, 'index']);
+    Route::get('documents', [Owner\DocumentController::class, 'index']);
+    Route::get('documents/{document}', [Owner\DocumentController::class, 'show']);
 
     // Acting needs a role with the matching ability (User::ABILITIES).
     Route::middleware('can:manage-knowledge')->group(function () {
@@ -77,6 +87,16 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('exports/{type}', Owner\ExportController::class)->middleware(['can:export-data', 'throttle:exports']);
     Route::patch('agents/{agent:key}', [Owner\AgentController::class, 'update'])->middleware('can:manage-agents');
     Route::post('trading/reset', [Owner\TradingController::class, 'reset'])->middleware(['can:manage-agents', 'throttle:3,60,trading-reset']);
+    // Prices, clients and proposals: what a client gets to see is decided by director and owner.
+    Route::middleware('can:send-documents')->group(function () {
+        Route::put('prices/{key}', [Owner\PriceItemController::class, 'upsert']);
+        Route::post('clients', [Owner\ClientController::class, 'store']);
+        Route::put('clients/{client}', [Owner\ClientController::class, 'update']);
+        Route::post('clients/{client}/proposals', [Owner\DocumentController::class, 'store']);
+        Route::post('documents/{document}/versions', [Owner\DocumentController::class, 'revise']);
+        Route::post('documents/{document}/send', [Owner\DocumentController::class, 'send']);
+        Route::post('documents/{document}/withdraw', [Owner\DocumentController::class, 'withdraw']);
+    });
     Route::middleware('can:manage-users')->group(function () {
         Route::get('users', [Owner\UserController::class, 'index']);
         Route::post('users', [Owner\UserController::class, 'store']);

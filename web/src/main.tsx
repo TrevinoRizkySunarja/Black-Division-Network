@@ -1,6 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ProposalPage } from './client/ProposalPage'
+import { DocumentsPage } from './portal/documents/DocumentsPage'
 import { HomePage } from './site/HomePage'
 import { ActivityPage } from './portal/ActivityPage'
 import { AgentPage } from './portal/company/AgentPage'
@@ -28,6 +30,7 @@ createRoot(document.getElementById('root')!).render(
     <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <Routes>
         <Route path="/" element={<HomePage />} />
+        <Route path="/d" element={<ProposalPage />} />
         <Route path="/demo" element={<Navigate to="/" replace />} />
         <Route
           path="/portal/*"
@@ -46,6 +49,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route path="conversations/:id" element={<ConversationDetailPage />} />
                   <Route path="forms" element={<FormsPage />} />
                   <Route path="submissions" element={<Navigate to="/portal/forms" replace />} />
+                  <Route path="documents" element={<DocumentsPage />} />
                   <Route path="knowledge" element={<KnowledgePage />} />
                   <Route path="reports" element={<ReportsPage />} />
                   <Route path="activity" element={<ActivityPage />} />

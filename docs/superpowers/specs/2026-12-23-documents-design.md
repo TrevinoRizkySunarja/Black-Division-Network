@@ -55,10 +55,11 @@ Based on four independent views: legal, product, technical and a sceptic. Storyb
 
 Money is whole cents everywhere. VAT is computed once per rate, rounded half up.
 
-## Found in the existing code while designing (fixed in this module)
+## Found in the existing code while designing
 
-1. Approving an e-mail reply sends the mail inside the database transaction. A failed commit would leave a
-   mail sent and the action still pending, and SQLite stays locked while the mail server answers.
+1. Approving an e-mail reply sends the mail inside the database transaction. For replies that is on purpose: a
+   failed mail puts the action back in the inbox (ApprovalTest). It stays. Documents must not copy it: they
+   commit first and mail after, because a sent document may never roll back.
 2. `blackdivision:prune` deletes decided actions after 90 days. That is right for chat data and wrong for
    documents, so documents keep their own log.
 3. The chat did not say it is AI. That is required since 2 August 2026 (EU AI Act, art. 50). Done.
@@ -75,7 +76,7 @@ Money is whole cents everywhere. VAT is computed once per rate, rounded half up.
 ## Build order
 
 1. Money, price book, clients, documents with freezing and hashing (API). **Started.**
-2. Mail after commit; the `document_send` approval type; the secret link.
+2. Mail after commit; the `document_send` approval type for proposals drafted by the Proposer agent.
 3. The client page and the owner screens (portal, then app).
 4. PDF with dompdf: no remote files, no embedded PHP, fonts from one folder.
 5. Agreement templates with the CONCEPT watermark.

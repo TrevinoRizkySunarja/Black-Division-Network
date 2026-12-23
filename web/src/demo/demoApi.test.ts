@@ -42,8 +42,14 @@ it('filters forms by status, person and text', async () => {
 })
 
 it('never pretends that something was sent or saved', async () => {
-  for (const [path, method] of [['/api/contact', 'POST'], ['/api/chat/1/contact', 'POST'], ['/api/users', 'POST'], ['/api/trading/reset', 'POST'], ['/api/knowledge/1', 'DELETE']] as const)
+  for (const [path, method] of [['/api/contact', 'POST'], ['/api/chat/1/contact', 'POST'], ['/api/users', 'POST'], ['/api/trading/reset', 'POST'], ['/api/knowledge/1', 'DELETE'], ['/api/public/document/agree', 'POST'], ['/api/documents/x/send', 'POST']] as const)
     await expect(demoFetch(path, method, {})).rejects.toThrow(/testversie/i)
+})
+
+it('opens an example proposal for the client page', async () => {
+  const res = (await demoFetch('/api/public/document', 'GET', undefined, NOW)) as { data: { status: string; content: { valid_until: string } } }
+  expect(res.data.status).toBe('sent')
+  expect(Date.parse(res.data.content.valid_until)).toBeGreaterThan(NOW.getTime())
 })
 
 it('answers the chat only from the example knowledge base and hands the rest over', async () => {

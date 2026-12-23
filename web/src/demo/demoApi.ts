@@ -96,6 +96,7 @@ export async function demoFetch(url: string, method: string, body?: unknown, now
 
   if (path === '/login' || path === '/logout') return null
   if (path === '/api/chat') return chat(String(input.message ?? ''))
+  if (path === '/api/public/document/agree') return refuse(503, 'Dit is een testversie met een voorbeeldvoorstel. Je akkoord is niet vastgelegd.')
   const decision = path.match(/^\/api\/actions\/(\d+)\/(approve|reject)$/)
   if (decision) {
     const pending = store['/api/actions?status=pending'] as { data: Row[]; total: number }

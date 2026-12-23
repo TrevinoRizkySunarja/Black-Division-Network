@@ -129,10 +129,24 @@ AgentEvent::record('scalper', 'trading.scalper_blocked', 'Scalper: kosten te hoo
 
 Report::create(['date' => $now->toDateString(), 'body' => "# Ochtendrapport (voorbeeld)\n\n## Klantenservice\n\n- 2 nieuwe gesprekken, waarvan 1 overgedragen aan een medewerker\n- 1 nieuw contactformulier\n- 3 voorstellen wachten op jouw goedkeuring\n\n## Trading (papier)\n\n- Waarde: € 9.944,70 van € 10.000,00\n- 1 open positie, dagverlies ruim onder de grens van 3%\n\nPapier, geen echt geld, geen advies\n"]);
 
+// Two proposals with example amounts: one waiting for the client, one agreed.
+App\Models\PriceItem::create(['key' => 'installatie', 'name' => 'Installatie en kennisbank (voorbeeld)', 'unit' => 'once', 'cents' => 35000, 'vat_bp' => 2100]);
+App\Models\PriceItem::create(['key' => 'abonnement', 'name' => 'Abonnement chat en formulieren (voorbeeld)', 'unit' => 'month', 'cents' => 7900, 'vat_bp' => 2100]);
+$proposals = $app->make(App\Services\Documents\Proposals::class);
+$offer = ['items' => [['key' => 'installatie'], ['key' => 'abonnement']], 'intro' => 'Hoi, zoals besproken: een chat die vanuit je eigen kennisbank antwoordt, en jij keurt alles goed wat naar een klant gaat.', 'valid_days' => 14];
+$garage = App\Models\Client::create(['company' => 'Garage Van Dam (voorbeeld)', 'contact_name' => 'Iris', 'email' => 'vandam@example.test']);
+$shop = App\Models\Client::create(['company' => 'Fietsenzaak De Spaak (voorbeeld)', 'contact_name' => 'Jan', 'email' => 'despaak@example.test']);
+$at(1600, function () use ($proposals, $garage, $offer, $owner) {
+    $version = $proposals->open($proposals->send($proposals->draft($garage, $offer, $owner), $owner));
+    $proposals->agree($version, ['name' => 'Iris van Dam', 'company' => $garage->company, 'sha256' => $version->sha256], null, null);
+});
+$publicToken = $at(90, fn () => $proposals->send($proposals->draft($shop, $offer, $owner), $owner));
+$proposals->draft($shop, ['items' => [['key' => 'abonnement']], 'intro' => null, 'valid_days' => 14], $owner);
+
 $token = $owner->createToken('demo')->plainTextToken;
-$get = function (string $path) use ($kernel, $token, $app) {
+$get = function (string $path) use ($kernel, $token, $app, $publicToken) {
     $app->make('auth')->forgetGuards();
-    $response = $kernel->handle(Request::create($path, 'GET', server: ['HTTP_AUTHORIZATION' => "Bearer $token", 'HTTP_ACCEPT' => 'application/json']));
+    $response = $kernel->handle(Request::create($path, 'GET', server: ['HTTP_AUTHORIZATION' => "Bearer $token", 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_DOCUMENT_TOKEN' => $publicToken]));
     if ($response->getStatusCode() !== 200) {
         exit("$path gave {$response->getStatusCode()}: ".substr($response->getContent(), 0, 300)."\n");
     }
@@ -140,7 +154,7 @@ $get = function (string $path) use ($kernel, $token, $app) {
     return json_decode($response->getContent(), true);
 };
 
-$paths = ['/api/me', '/api/actions?status=pending', '/api/company', '/api/conversations', '/api/events', '/api/forms', '/api/forms/assignees', '/api/knowledge', '/api/reports', '/api/stats', '/api/trading', '/api/users'];
+$paths = ['/api/me', '/api/actions?status=pending', '/api/company', '/api/conversations', '/api/events', '/api/forms', '/api/forms/assignees', '/api/knowledge', '/api/reports', '/api/stats', '/api/trading', '/api/users', '/api/documents', '/api/clients', '/api/prices', '/api/public/document'];
 $data = [];
 foreach ($paths as $path) {
     $data[$path] = $get($path);

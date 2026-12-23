@@ -128,3 +128,19 @@ Every role can read these. A role without the ability gets 403 on the writes.
 - `positions_closed` holds the last 50 and `equity_curve` the last 7 days, both since the last reset.
 - Without a snapshot from the last 10 minutes, `mark_price` is the entry price and `news` and `risk` are `null`.
 - `unrealised_pnl` is before the fee to close.
+
+## Proposals (module 4)
+
+Amounts are whole cents. Reading is open to every role; writing needs `send-documents` (director, owner).
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/prices`, `PUT /api/prices/{key}` | The price book: `{name, unit: once\|month, cents, vat_bp: 0\|900\|2100, is_active?}` |
+| `GET /api/clients`, `POST /api/clients`, `PUT /api/clients/{id}` | `{company, contact_name, email, address?, postcode?, city?, kvk?, notes?}` |
+| `POST /api/clients/{id}/proposals` | Draft: `{items: [{key, quantity?, cents?, reason?}], intro?, valid_days}`. An amount that differs from the price book needs a `reason`. |
+| `GET /api/documents`, `GET /api/documents/{uuid}` | List, and one with content and log |
+| `POST /api/documents/{uuid}/send` | Freezes the content and returns `{data: {token}}` once. Nothing is mailed. The link is `{site}/d#{token}`. 409 when it was already sent. |
+| `POST /api/documents/{uuid}/versions` | A change: a new draft version. 409 after an agreement. |
+| `POST /api/documents/{uuid}/withdraw` | Every link stops working. 409 after an agreement. |
+| `GET /api/public/document` | For the client, token in the `X-Document-Token` header: `{status, content, sha256, agreed}`. Every bad link gives the same 404. |
+| `POST /api/public/document/agree` | `{name, company, sha256, confirm}`. Repeating it returns the first agreement. 409 other content, 410 expired or replaced. |

@@ -12,6 +12,7 @@ const links = [
   ['/portal', 'Inbox'],
   ['/portal/conversations', 'Gesprekken'],
   ['/portal/forms', 'Formulieren'],
+  ['/portal/documents', 'Voorstellen'],
   ['/portal/knowledge', 'Kennisbank'],
   ['/portal/reports', 'Rapporten'],
   ['/portal/activity', 'Activiteit'],

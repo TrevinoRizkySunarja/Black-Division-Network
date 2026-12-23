@@ -26,7 +26,8 @@ class Team:
 
 def build_team(settings: Settings, laravel: LaravelClient | None = None, llm: LLMProvider | None = None) -> Team:
     laravel = laravel or LaravelClient(settings.laravel_url, settings.service_token)
-    kb = KnowledgeBase(laravel.knowledge, ttl=settings.kb_cache_ttl)
+    # The customer team answers strangers: it only ever sees the public entries (no SOPs, no contracts).
+    kb = KnowledgeBase(lambda: laravel.knowledge(audience="public"), ttl=settings.kb_cache_ttl)
     registry = build_registry(laravel, kb)
     llm = llm or make_provider(settings)
     bus = Bus()

@@ -24,15 +24,20 @@ class FakeLaravel:
         self.events: list[dict] = []
         self.actions: list[dict] = []
         self.knowledge = list(KNOWLEDGE)
+        self.knowledge_params: list[dict] = []
 
     def install(self, router: respx.MockRouter) -> None:
-        router.get(f"{BASE}/api/service/knowledge").mock(side_effect=lambda r: httpx.Response(200, json={"data": self.knowledge}))
+        router.get(f"{BASE}/api/service/knowledge").mock(side_effect=self._knowledge)
         router.get(f"{BASE}/api/service/events").mock(side_effect=self._list_events)
         router.post(f"{BASE}/api/service/events").mock(side_effect=self._store_event)
         router.post(f"{BASE}/api/service/actions").mock(side_effect=self._store_action)
         router.get(url__regex=rf"{BASE}/api/service/conversations/\d+").mock(
             return_value=httpx.Response(200, json={"data": {"id": 1, "status": "open", "messages": []}})
         )
+
+    def _knowledge(self, request: httpx.Request) -> httpx.Response:
+        self.knowledge_params.append(dict(request.url.params))
+        return httpx.Response(200, json={"data": self.knowledge})
 
     def _list_events(self, request: httpx.Request) -> httpx.Response:
         wanted = request.url.params.get("type")

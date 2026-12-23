@@ -28,6 +28,14 @@ class Settings(BaseSettings):
     predictor_llm_check: bool = True
     repeat_threshold: int = 3
     repeat_window_days: int = 7
+    # Paper trading desk (departments/trading). Paper only: public market data, no keys, no orders.
+    trading_enabled: bool = False
+    trading_fee_rate: float = 0.0025  # per side, on the notional
+    trading_rss_feeds: list[str] = ["https://www.coindesk.com/arc/outboundfeeds/rss/", "https://cointelegraph.com/rss"]
+    trading_pairs: list[str] = ["BTC/EUR", "ETH/EUR"]
+    trading_correlation: float = 0.8  # ETH counted at this fraction of BTC exposure (fixed, not computed)
+    trading_backtest_spread: float = 0.0005  # backtest fills at close +/- half of this
+    trading_news_interval: int = 300  # seconds between RSS polls
 
     @model_validator(mode="after")
     def _refuse_unsafe_token(self) -> "Settings":

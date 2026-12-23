@@ -1,3 +1,6 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi.testclient import TestClient
 
 from blackdivision.app import create_app
@@ -41,4 +44,55 @@ def test_contact_and_report_endpoints(team):
 def test_health_reports_provider(team):
     r = client(team).get("/health")
     assert r.status_code == 200
-    assert r.json() == {"status": "ok", "provider": "fake"}
+    assert r.json() == {"status": "ok", "provider": "fake", "trading": "off"}
+
+
+# --- the paper trading desk in the lifespan ---------------------------------------------------------
+
+
+class DeskSpy:
+    """A desk whose ticks we can count; stands in for the real one (no network)."""
+
+    def __init__(self, error: Exception | None = None) -> None:
+        self.error = error
+        self.opened = 0
+        self.closed = 0
+
+    @asynccontextmanager
+    async def open(self, settings):
+        self.opened += 1
+        try:
+            if self.error:
+                raise self.error
+            yield self
+        finally:
+            self.closed += 1
+
+    async def tick(self):
+        await asyncio.sleep(0)
+
+
+def test_health_reports_trading_off_by_default(team):
+    spy = DeskSpy()
+    with TestClient(create_app(team, open_desk=spy.open)) as c:
+        assert c.get("/health").json()["trading"] == "off"
+    assert spy.opened == 0  # the default starts nothing
+
+
+def test_trading_desk_runs_during_the_lifespan_and_stops_cleanly(team):
+    team.commander.settings.trading_enabled = True
+    spy = DeskSpy()
+    app = create_app(team, open_desk=spy.open)
+    with TestClient(app) as c:
+        assert c.get("/health").json()["trading"] == "running"
+        assert spy.opened == 1
+    assert spy.closed == 1  # its HTTP clients are closed too
+    assert TestClient(app).get("/health").json()["trading"] == "off"
+
+
+def test_broken_desk_does_not_touch_the_chat(team):
+    team.commander.settings.trading_enabled = True
+    with TestClient(create_app(team, open_desk=DeskSpy(RuntimeError("no desk")).open)) as c:
+        chat = c.post("/v1/chat", json={"conversation_id": 1, "session_id": "s", "message": "Wanneer zijn jullie open?"}, headers=H)
+        assert chat.status_code == 200
+        assert c.get("/health").json() == {"status": "ok", "provider": "fake", "trading": "off"}

@@ -4,13 +4,44 @@ Laravel owns all business data; the agents read history from it and report back 
 """
 
 import logging
-from datetime import datetime
+import math
+import re
+from datetime import datetime, timedelta
+from typing import TYPE_CHECKING
 
 import httpx
 
 from .kb import KnowledgeEntry
 
+if TYPE_CHECKING:
+    from ..departments.trading.desk_state import Proposal
+
 log = logging.getLogger(__name__)
+
+# What Laravel's url:http,https rule accepts for a headline link (plain ASCII, no spaces or brackets).
+_WEB_URL = re.compile(r"https?://[A-Za-z0-9.-]+(:\d+)?(/([A-Za-z0-9\-._~!$&'()*+,;=:@/]|%[0-9A-Fa-f]{2})*)?([?#][A-Za-z0-9\-._~!$&'()*+,;=:@/?#%]*)?")
+
+
+class PositionConflict(Exception):
+    """The paper position is no longer open in Laravel (closed or reset in the meantime): reload the state."""
+
+
+class PositionRejected(Exception):
+    """Laravel's validation refused the write (halted account, stop on the wrong side, ...)."""
+
+
+def _decimal(value: float) -> str:
+    """Prices, sizes and fees travel as plain decimal strings with Laravel's 8 decimals."""
+    return f"{value:.8f}"
+
+
+def _link(url: str | None) -> str | None:
+    return url if url and len(url) <= 500 and _WEB_URL.fullmatch(url) else None
+
+
+def _ratio(value: float) -> float:
+    """Laravel takes 0..100; a wiped-out account has infinite exposure, which JSON cannot carry."""
+    return 100.0 if math.isnan(value) else min(max(value, 0.0), 100.0)
 
 
 class LaravelClient:
@@ -28,8 +59,28 @@ class LaravelClient:
         response = await self._client.post(f"{self._base}{path}", json=body, headers=self._headers)
         response.raise_for_status()
 
-    async def knowledge(self) -> list[KnowledgeEntry]:
-        data = (await self._get("/api/service/knowledge"))["data"]
+    @staticmethod
+    def _position_reply(response: httpx.Response) -> dict:
+        if response.status_code in (404, 409):
+            raise PositionConflict(f"position is not open (HTTP {response.status_code})")
+        if response.status_code == 422:
+            try:
+                message = str(response.json().get("message") or "")
+            except (ValueError, AttributeError):
+                message = ""
+            raise PositionRejected(message or "rejected by the ledger")
+        response.raise_for_status()
+        return response.json()
+
+    async def _post_json(self, path: str, body: dict) -> dict:
+        return self._position_reply(await self._client.post(f"{self._base}{path}", json=body, headers=self._headers))
+
+    async def _patch(self, path: str, body: dict) -> dict:
+        return self._position_reply(await self._client.patch(f"{self._base}{path}", json=body, headers=self._headers))
+
+    async def knowledge(self, audience: str | None = "public") -> list[KnowledgeEntry]:
+        """Only what customers may see, unless an internal agent asks for everything with audience=None."""
+        data = (await self._get("/api/service/knowledge", {"audience": audience} if audience else None))["data"]
         return [KnowledgeEntry(int(e["id"]), str(e["title"]), str(e["body"]), str(e["category"])) for e in data]
 
     async def events(self, since: datetime, type: str | None = None) -> list[dict]:
@@ -50,3 +101,70 @@ class LaravelClient:
 
     async def propose_action(self, type: str, payload: dict, proposed_by: str, reason: str) -> None:
         await self._post("/api/service/actions", {"type": type, "payload": payload, "proposed_by": proposed_by, "reason": reason})
+
+    # --- the register and the paper trading ledger (fake money; Laravel does the arithmetic) ---------
+
+    async def agents_registry(self) -> dict[str, bool]:
+        """Agent slug -> switched on."""
+        data = (await self._get("/api/service/agents"))["data"]
+        return {str(a.get("slug") or a["key"].rsplit(".", 1)[-1]): bool(a["enabled"]) for a in data}
+
+    async def trading_state(self) -> dict:
+        return await self._get("/api/service/trading/state")
+
+    async def open_position(self, proposal: "Proposal", entry_price: float, fee: float) -> int:
+        reply = await self._post_json("/api/service/trading/positions", {
+            "agent": proposal.agent,
+            "pair": proposal.pair,
+            "side": proposal.side,
+            "size": _decimal(proposal.size),
+            "entry_price": _decimal(entry_price),
+            "stop_price": _decimal(proposal.stop),
+            "target_price": None if proposal.target is None else _decimal(proposal.target),
+            "fee": _decimal(fee),
+            "reason": proposal.reason[:500],
+        })
+        return int(reply["id"])
+
+    async def move_stop(self, id: int, stop: float, agent: str = "risk", reason: str | None = None) -> None:
+        body = {"stop_price": _decimal(stop), "agent": agent}
+        if reason:
+            body["reason"] = reason[:500]
+        await self._patch(f"/api/service/trading/positions/{id}", body)
+
+    async def close_position(self, id: int, exit_price: float, fee: float, reason: str, agent: str | None = None) -> None:
+        body = {"exit_price": _decimal(exit_price), "fee": _decimal(fee), "reason": reason[:500]}
+        if agent:
+            body["agent"] = agent
+        await self._patch(f"/api/service/trading/positions/{id}", body)
+
+    async def stop_history(self, since: datetime) -> dict[int, dict]:
+        """Position id -> {initial_stop, moved_at}, from the activity log. The state only has the current stop;
+        after a restart the engine needs the original one (for R) and the time of the move."""
+        since -= timedelta(minutes=1)  # Laravel's timestamps have whole seconds
+        history: dict[int, dict] = {}
+        for event in await self.events(since, "trading.opened"):
+            payload = event.get("payload") or {}
+            if "position_id" in payload and "stop_price" in payload:
+                history[int(payload["position_id"])] = {"initial_stop": float(payload["stop_price"]), "moved_at": None}
+        for event in await self.events(since, "trading.stop_moved"):
+            payload = event.get("payload") or {}
+            if "position_id" in payload:
+                entry = history.setdefault(int(payload["position_id"]), {"initial_stop": None, "moved_at": None})
+                entry["moved_at"] = datetime.fromisoformat(event["created_at"])
+        return history
+
+    async def record_equity(self, equity: float) -> None:
+        await self._post("/api/service/trading/equity", {"equity": f"{equity:.2f}"})
+
+    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
+        await self._post("/api/service/trading/halt", {"until": until.isoformat(), "reason": reason[:500], "agent": agent})
+
+    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None) -> None:
+        if news is not None:
+            news = {**news, "headlines": [{**h, "url": _link(h.get("url"))} for h in news["headlines"]]}
+        if risk is not None:
+            risk = {k: _ratio(v) for k, v in risk.items()}
+        await self._post("/api/service/trading/snapshot", {
+            "marks": {pair: _decimal(price) for pair, price in marks.items()}, "news": news, "risk": risk,
+        })

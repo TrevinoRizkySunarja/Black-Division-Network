@@ -3,15 +3,23 @@
     uvicorn blackdivision.app:create_app --factory --port 8100
 """
 
+import asyncio
+import contextlib
 import hmac
+import logging
+from collections.abc import AsyncIterator
 from dataclasses import asdict
 from datetime import date
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
-from .core.config import get_settings
+from .core.config import Settings, get_settings
+from .departments.trading.loop import desk_loop
+from .departments.trading.loop import open_desk as open_trading_desk
 from .team import Team, build_team
+
+log = logging.getLogger(__name__)
 
 
 class ChatIn(BaseModel):
@@ -31,7 +39,16 @@ class ReportIn(BaseModel):
     date: date
 
 
-def create_app(team: Team | None = None) -> FastAPI:
+async def run_trading_desk(settings: Settings, open_desk) -> None:
+    """The paper desk as a background task. Whatever goes wrong here stays out of the chat endpoints."""
+    try:
+        async with open_desk(settings) as desk:
+            await desk_loop(desk)
+    except Exception:
+        log.exception("the paper trading desk stopped")
+
+
+def create_app(team: Team | None = None, open_desk=open_trading_desk) -> FastAPI:
     settings = get_settings() if team is None else None
     team = team or build_team(settings)  # type: ignore[arg-type]
     token = (settings.service_token if settings else None)
@@ -43,12 +60,29 @@ def create_app(team: Team | None = None) -> FastAPI:
         if not hmac.compare_digest(x_service_token, expected_token()):
             raise HTTPException(status_code=401, detail="invalid service token")
 
-    app = FastAPI(title="Black Division agents", version="0.1.0", docs_url=None, redoc_url=None)
+    desk_settings = settings or team.commander.settings
+    desk_task: asyncio.Task | None = None
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        nonlocal desk_task
+        if desk_settings.trading_enabled:
+            desk_task = asyncio.create_task(run_trading_desk(desk_settings, open_desk), name="trading-desk")
+        try:
+            yield
+        finally:
+            if desk_task is not None:
+                desk_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await desk_task
+
+    app = FastAPI(title="Black Division agents", version="0.1.0", docs_url=None, redoc_url=None, lifespan=lifespan)
     secured = [Depends(require_token)]
 
     @app.get("/health")
     async def health() -> dict:
-        return {"status": "ok", "provider": team.provider_name}
+        trading = "running" if desk_task is not None and not desk_task.done() else "off"
+        return {"status": "ok", "provider": team.provider_name, "trading": trading}
 
     @app.post("/v1/chat", dependencies=secured)
     async def chat(body: ChatIn) -> dict:

@@ -90,12 +90,14 @@ jobs:
           sed -i "s|^APP_ENV=.*|APP_ENV=local|" .env
           sed -i "s|^BD_WIDGET_KEY=.*|BD_WIDGET_KEY=$WIDGET_KEY|" .env
           sed -i "s|^BD_SERVICE_TOKEN=.*|BD_SERVICE_TOKEN=$SERVICE_TOKEN|" .env
-          printf 'LARAVEL_URL=http://127.0.0.1:8001\nSERVICE_TOKEN=%s\nLLM_PROVIDER=fake\n' "$SERVICE_TOKEN" > ../agents/.env
+          # Trading loop off: CI must not depend on live market data.
+          printf 'LARAVEL_URL=http://127.0.0.1:8001\nSERVICE_TOKEN=%s\nLLM_PROVIDER=fake\nTRADING_ENABLED=false\n' "$SERVICE_TOKEN" > ../agents/.env
           echo "BD_WIDGET_KEY=$WIDGET_KEY" >> "$GITHUB_ENV"
           echo "SERVICE_TOKEN=$SERVICE_TOKEN" >> "$GITHUB_ENV"
           touch database/database.sqlite
           php artisan key:generate
           php artisan migrate --seed --force
+          php artisan blackdivision:sync-company
 
       - name: Install agents
         run: pip install -e agents
@@ -104,7 +106,7 @@ jobs:
         run: |
           (cd api && nohup php artisan serve --port=8000 > ../laravel-8000.log 2>&1 &)
           (cd api && nohup php artisan serve --port=8001 > ../laravel-8001.log 2>&1 &)
-          LARAVEL_URL=http://127.0.0.1:8001 LLM_PROVIDER=fake \
+          LARAVEL_URL=http://127.0.0.1:8001 LLM_PROVIDER=fake TRADING_ENABLED=false \
             nohup uvicorn blackdivision.app:create_app --factory --port 8100 --app-dir agents/src > agents.log 2>&1 &
           for i in $(seq 1 40); do
             if curl -fs http://127.0.0.1:8000/up >/dev/null \
@@ -117,6 +119,8 @@ jobs:
           echo "Services did not start in time"; exit 1
 
       - name: Smoke test
+        env:
+          BD_SERVICE_TOKEN: ${{ env.SERVICE_TOKEN }}
         run: python scripts/smoke.py
 
       - name: Show logs on failure

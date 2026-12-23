@@ -76,7 +76,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware(['can:generate-reports', 'throttle:6,1']);
     Route::get('exports/{type}', Owner\ExportController::class)->middleware(['can:export-data', 'throttle:exports']);
     Route::patch('agents/{agent:key}', [Owner\AgentController::class, 'update'])->middleware('can:manage-agents');
-    Route::post('trading/reset', [Owner\TradingController::class, 'reset'])->middleware(['can:manage-agents', 'throttle:3,60']);
+    Route::post('trading/reset', [Owner\TradingController::class, 'reset'])->middleware(['can:manage-agents', 'throttle:3,60,trading-reset']);
     Route::middleware('can:manage-users')->group(function () {
         Route::get('users', [Owner\UserController::class, 'index']);
         Route::post('users', [Owner\UserController::class, 'store']);

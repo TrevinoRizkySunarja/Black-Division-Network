@@ -8,10 +8,16 @@ Settings (flag, then environment variable, then default):
   --widget-key / BD_WIDGET_KEY widget key             (default: change-me-widget-key)
   --email / SMOKE_OWNER_EMAIL  owner email            (default: owner@example.test)
   --password / SMOKE_OWNER_PASSWORD owner password    (default: password)
+  --service-token / BD_SERVICE_TOKEN service token    (default: change-me-service-token)
 
+Prefer the environment variable for the service token: a flag shows up in the process list.
 Secrets and passwords are never printed.
+
+What a run changes: it resets the paper trading account (the API allows 3 resets per hour), and books one
+small paper trade under the agent name "smoke". The agent it switches off is put back as it was.
 """
 import argparse
+import http.client
 import io
 import json
 import os
@@ -32,7 +38,7 @@ class Client:
     def __init__(self, base):
         self.base = base.rstrip("/")
 
-    def request(self, method, path, body=None, token=None, query=None, raw=False):
+    def request(self, method, path, body=None, token=None, query=None, raw=False, service=None):
         url = self.base + path
         if query:
             url += "?" + urllib.parse.urlencode(query)
@@ -43,6 +49,8 @@ class Client:
             headers["Content-Type"] = "application/json"
         if token:
             headers["Authorization"] = "Bearer " + token
+        if service:
+            headers["X-Service-Token"] = service
         req = urllib.request.Request(url, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=60) as res:
@@ -51,6 +59,8 @@ class Client:
             payload, status, hdrs = e.read(), e.code, e.headers
         except urllib.error.URLError as e:
             raise SmokeFailure(f"cannot reach {self.base}: {e.reason}")
+        except (OSError, http.client.HTTPException) as e:  # timeout or a dropped connection
+            raise SmokeFailure(f"no answer from {self.base}: {type(e).__name__}")
         if raw:
             return status, payload, hdrs
         try:
@@ -229,8 +239,93 @@ def run(args):
         s, b, _h = c.request("POST", "/api/auth/token", {
             "email": email, "password": pw, "device_name": "smoke-viewer"})
         expect(s, 200, "viewer login")
-        s, _b, _h = c.request("GET", "/api/exports/forms", token=b["token"])
+        state["viewer_token"] = b["token"]
+        s, _b, _h = c.request("GET", "/api/exports/forms", token=state["viewer_token"])
         expect(s, 403, "viewer export")
+
+    @step("company map has 8 departments")
+    def _():
+        s, b, _h = c.request("GET", "/api/company", token=state["token"])
+        expect(s, 200, "company")
+        for k in ("tools", "claude", "departments", "knowledge"):
+            check(k in b, f"company missing '{k}'")
+        count = len(b["departments"])
+        check(count == 8, f"expected 8 departments, got {count} (run: php artisan blackdivision:sync-company)")
+        total = sum(d["total"] for d in b["departments"])
+        check(total == b["claude"]["agents_total"], "the agents per department do not add up to agents_total")
+        state["departments"] = [d["key"] for d in b["departments"]]
+
+    @step("owner switches an agent off and on, a viewer cannot")
+    def _():
+        # Not locked and not running, so the toggle never touches the live chat or the trading desk.
+        agent = None
+        for key_ in state["departments"]:
+            s, b, _h = c.request("GET", f"/api/departments/{key_}", token=state["token"])
+            expect(s, 200, f"department {key_}")
+            agent = next((a for a in b["agents"] if not a["locked"] and a["status"] == "ready"), None)
+            if agent:
+                break
+        check(agent, "no agent found that is not locked and not running")
+        path, before = f"/api/agents/{agent['key']}", agent["enabled"]
+        s, _b, _h = c.request("PATCH", path, {"enabled": not before}, token=state["viewer_token"])
+        expect(s, 403, "viewer switches an agent")
+
+        state["agent_restore"] = (path, before)  # cleanup puts it back if anything below fails
+        for wanted in (not before, before):
+            s, b, _h = c.request("PATCH", path, {"enabled": wanted}, token=state["token"])
+            expect(s, 200, "switch agent")
+            s, b, _h = c.request("GET", path, token=state["token"])
+            expect(s, 200, "agent detail")
+            check(b["agent"]["enabled"] is wanted, f"{agent['key']} should have enabled={wanted}")
+        del state["agent_restore"]
+
+    @step("paper account is 10,000 euro after a reset")
+    def _():
+        s, _b, _h = c.request("POST", "/api/trading/reset", token=state["token"])
+        check(s != 429, "trading reset: the API allows 3 resets per hour, try again later")
+        expect(s, 200, "trading reset")
+        s, b, _h = c.request("GET", "/api/trading", token=state["token"])
+        expect(s, 200, "trading")
+        account = b["account"]
+        for k, wanted in (("currency", "EUR"), ("cash", "10000.00"), ("equity", "10000.00"), ("pnl_total", "0.00")):
+            check(account[k] == wanted, f"account.{k} should be {wanted} after a reset, is {account[k]!r}")
+        check(b["positions_open"] == [], "there are still open positions after a reset")
+        check(b["disclaimer"] == "Papier, geen echt geld, geen advies", "the paper disclaimer is missing")
+
+    # A made-up trade with round numbers, booked under "smoke" so it stands out in the trade log.
+    trade = {"agent": "smoke", "pair": "BTC/EUR", "side": "long", "size": "0.01", "entry_price": "50000",
+             "stop_price": "49000", "fee": "1.25", "reason": "Smoke test " + run_id}
+
+    @step("paper position without a stop is rejected")
+    def _():
+        s, _b, _h = c.request("POST", "/api/service/trading/positions", trade)
+        expect(s, 401, "open position without a service token")
+        no_stop = {k: v for k, v in trade.items() if k != "stop_price"}
+        s, b, _h = c.request("POST", "/api/service/trading/positions", no_stop, service=args.service_token)
+        check(s != 401, "the service token was refused; set BD_SERVICE_TOKEN to the value in api/.env")
+        expect(s, 422, "open position without a stop")
+        check("stop_price" in b.get("errors", {}), "the 422 does not name stop_price")
+
+    @step("paper position opens and closes, P&L includes both fees")
+    def _():
+        s, b, _h = c.request("POST", "/api/service/trading/positions", trade, service=args.service_token)
+        expect(s, 201, "open position")
+        state["position"] = f"/api/service/trading/positions/{b['id']}"
+        close = {"exit_price": "50500", "fee": "1.2625", "reason": "Smoke test " + run_id}
+        s, b, _h = c.request("PATCH", state["position"], close, service=args.service_token)
+        expect(s, 200, "close position")
+        path = state.pop("position")
+        # gross (50500 - 50000) x 0.01 = 5.00, minus 1.25 to open and 1.2625 to close
+        check(b["data"]["status"] == "closed", "the position is not closed")
+        check(b["data"]["pnl"] == "2.4875", f"P&L should be 2.4875 after both fees, is {b['data']['pnl']!r}")
+        s, _b, _h = c.request("PATCH", path, close, service=args.service_token)
+        expect(s, 409, "closing twice")
+        s, b, _h = c.request("GET", "/api/trading", token=state["token"])
+        expect(s, 200, "trading")
+        # Cash is booked in whole cents, rounded down.
+        check(b["account"]["cash"] == "10002.48", f"cash should be 10002.48, is {b['account']['cash']!r}")
+        check(any(p["open_reason"] == trade["reason"] for p in b["positions_closed"]),
+              "the closed position is not in the trade log")
 
     failed = None
     try:
@@ -248,18 +343,28 @@ def run(args):
                 break
             print(f"PASS  {name} ({time.time() - started:.1f}s)")
     finally:
-        # Clean up the temporary viewer so repeated runs leave the team list alone.
-        if state.get("viewer_id") and state.get("token"):
+        def cleanup(what, ok, *request, **kwargs):
+            """One cleanup call; a failure is reported and never stops the next one."""
             try:
-                c.request("DELETE", f"/api/users/{state['viewer_id']}", token=state["token"])
-            except SmokeFailure:
-                pass
-        # Log the owner out again, so every run does not leave a 30-day owner token behind.
+                status = c.request(*request, **kwargs)[0]
+            except SmokeFailure as e:
+                status = str(e)
+            if status not in ok:
+                print(f"WARN  cleanup: {what} failed ({status})")
+
+        # A position left open by a failed step: close it flat. 409 means it was closed after all.
+        if state.get("position"):
+            cleanup("close the smoke position", (200, 409), "PATCH", state["position"],
+                    {"exit_price": "50000", "fee": "0", "reason": "Smoke test opgeruimd"}, service=args.service_token)
+        if state.get("agent_restore"):
+            path, enabled = state["agent_restore"]
+            cleanup(f"set {path} back to enabled={enabled}", (200,), "PATCH", path, {"enabled": enabled}, token=state["token"])
+        # Remove the temporary viewer so repeated runs leave the team list alone.
+        if state.get("viewer_id"):
+            cleanup("remove the smoke viewer", (200, 204), "DELETE", f"/api/users/{state['viewer_id']}", token=state["token"])
+        # Last: log the owner out, so a run does not leave a 30-day owner token behind.
         if state.get("token"):
-            try:
-                c.request("DELETE", "/api/auth/token", token=state["token"])
-            except SmokeFailure:
-                pass
+            cleanup("log out", (200, 204), "DELETE", "/api/auth/token", token=state["token"])
 
     if failed:
         print(f"\nSMOKE FAILED at: {failed}")
@@ -278,6 +383,8 @@ def main():
                    help="owner email (env SMOKE_OWNER_EMAIL)")
     p.add_argument("--password", default=os.environ.get("SMOKE_OWNER_PASSWORD", "password"),
                    help="owner password (env SMOKE_OWNER_PASSWORD)")
+    p.add_argument("--service-token", default=os.environ.get("BD_SERVICE_TOKEN", "change-me-service-token"),
+                   help="service token (env BD_SERVICE_TOKEN, preferred over the flag)")
     args = p.parse_args()
     try:
         return run(args)

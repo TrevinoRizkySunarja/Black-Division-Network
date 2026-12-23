@@ -220,6 +220,7 @@ it('public knowledge excludes sop and contract', function () {
 
     // A typo must not fall back to the full (internal) base.
     $this->getJson('/api/service/knowledge?audience=publc', companyService())->assertUnprocessable();
+    $this->getJson('/api/service/knowledge?audience=', companyService())->assertUnprocessable();
 });
 
 it('service registry lists every agent with enabled', function () {

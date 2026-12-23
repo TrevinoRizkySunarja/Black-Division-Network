@@ -11,12 +11,12 @@ class KnowledgeController extends Controller
 {
     /**
      * ?audience=public is what the website chatbot reads: faq, pricing and policy only, never internal SOPs,
-     * brand voice or contracts. Without it, internal agents get every active entry. Any other audience value
-     * is rejected, so a typo cannot fall back to the full base.
+     * brand voice or contracts. Without it, internal agents get every active entry. Any other or empty
+     * audience is rejected, so a typo cannot fall back to the full base.
      */
     public function index(Request $request): JsonResponse
     {
-        $request->validate(['audience' => ['nullable', 'in:public']]);
+        $request->validate(['audience' => ['sometimes', 'required', 'in:public']]);
 
         return response()->json([
             'data' => KnowledgeEntry::where('is_active', true)

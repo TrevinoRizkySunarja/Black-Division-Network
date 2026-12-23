@@ -237,15 +237,18 @@ class Ledger
 
     /**
      * Equity at the start of today (Europe/Amsterdam): the first point since midnight, else the last point
-     * before it, else the starting equity. Points before the last reset never count.
+     * before it, else the starting equity. Points before the last reset never count, and on the day of a
+     * reset the day starts at the starting equity: a tick that was running can still post its old equity.
      */
     public function dayStartEquity(PaperAccount $account): string
     {
         $dayStart = CarbonImmutable::now(config('blackdivision.timezone'))->startOfDay()->utc();
         $reset = $account->reset_at;
-        $since = $reset !== null && $reset->greaterThan($dayStart) ? $reset : $dayStart;
+        if ($reset !== null && $reset->greaterThan($dayStart)) {
+            return (string) $account->starting_equity;
+        }
 
-        $first = $account->equityPoints()->where('at', '>=', $since)->orderBy('at')->orderBy('id')->first();
+        $first = $account->equityPoints()->where('at', '>=', $dayStart)->orderBy('at')->orderBy('id')->first();
         $before = $first ?? $account->equityPoints()
             ->where('at', '<', $dayStart)
             ->when($reset, fn ($q) => $q->where('at', '>=', $reset))

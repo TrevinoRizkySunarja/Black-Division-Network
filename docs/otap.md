@@ -30,16 +30,28 @@ Four stages. Every change walks through all of them, in order.
 - Agents: pytest and `pip-audit`.
 - Web: type-check, Vitest, both builds and `npm audit`.
 - Mobile: type-check, Jest and `npm audit`.
-- **Smoke:** boots the API on SQLite and the agents on the fake model, then runs `scripts/smoke.py` over HTTP.
+- **Smoke:** boots the API on SQLite and the agents on the fake model with the trading loop off, writes the
+  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (17 steps).
 
 Run the smoke test yourself against local servers (API on 8000, a second API on 8001, agents on 8100):
 
 ```
-python scripts/smoke.py --api http://127.0.0.1:8000 --widget-key <BD_WIDGET_KEY>
+python scripts/smoke.py --api http://127.0.0.1:8000
 ```
 
+Set `BD_WIDGET_KEY` and `BD_SERVICE_TOKEN` in the shell first, with the values from `api/.env`. There are flags
+too (`--widget-key`, `--service-token`), but a flag shows up in the process list.
+
 It uses the demo owner (`owner@example.test`), which only exists outside production. Set
-`SMOKE_OWNER_EMAIL` and `SMOKE_OWNER_PASSWORD` to use other credentials. Never point it at production.
+`SMOKE_OWNER_EMAIL` and `SMOKE_OWNER_PASSWORD` to use other credentials.
+
+The smoke test changes data, so never point it at production:
+
+- It resets the paper trading account. Open paper positions are closed and the totals start again.
+- It books one made-up paper trade under the agent name `smoke`, which stays in the trade log.
+- It switches one agent off and on again. If a step fails, the cleanup still puts the agent back.
+- The API allows 3 resets per hour and 5 logins per minute (a run needs 1 reset and 2 logins), so a fourth run
+  within the hour fails on the reset step.
 
 ## Acceptance checklist
 
@@ -60,6 +72,26 @@ Use a production-like local setup: fresh database, `php artisan migrate:fresh --
 - [ ] Hub: the numbers match what you just did. Charts and the board render.
 - [ ] Exports: download each type, open it in Excel, check the Dutch headers and dates.
 - [ ] Team and roles: add a user, change a role, remove a user. The last owner cannot be demoted.
+
+**Bedrijf (company map)**
+- [ ] The map shows 8 tools, 8 departments and the knowledge base. The numbers match the department pages.
+- [ ] A department opens its agents, and an agent opens its workflow and recent events.
+- [ ] As director: switch an agent off and on, and edit a workflow. The change shows in the activity feed.
+- [ ] A locked agent (Tracker, Predictor, Commander, Risk, News, Archivist) cannot be switched off.
+- [ ] As viewer and manager: everything is readable, and there are no switches or edit buttons.
+- [ ] Run `php artisan blackdivision:sync-company` again: the edited workflow and the switches stay as they were.
+- [ ] Ask the chatbot about something that is only in an SOP or a contract entry. It must not answer from it.
+
+**Trading (paper only, no real money, not advice)**
+
+Set `TRADING_ENABLED=true` in `agents/.env`, restart the agents service and let it run for 10 minutes.
+- [ ] `/health` on the agents service reports the trading loop as running.
+- [ ] The page and the morning report section show "Papier, geen echt geld, geen advies".
+- [ ] News state, Risk meter and equity points appear. No trades in 10 minutes is normal: most minutes have no signal.
+- [ ] The agents log shows calls to `api.kraken.com/0/public/` and the configured RSS feeds, and to no other market or news host.
+- [ ] Stop the agents service for more than 10 minutes. News and Risk become empty instead of showing old values.
+- [ ] Reset asks for confirmation and brings the account back to 10,000. Only director and owner can do it.
+- [ ] After a closed trade, the P&L is lower than the price move alone: both fees are taken off.
 
 **Look and feel**
 - [ ] Light and dark mode on every page.
@@ -90,6 +122,7 @@ Expo Go must match the project's SDK (58). If the emulator has an older Expo Go,
 - [ ] Forms: assign an item.
 - [ ] Report opens, and "Nu genereren" adds today's report.
 - [ ] Activity shows the latest events.
+- [ ] Bedrijf and Trading open. Switches show only for director and owner.
 - [ ] The sun/moon button switches light and dark mode on every screen.
 - [ ] Logout returns to the login screen.
 
@@ -107,10 +140,13 @@ Environment:
 - [ ] HTTPS is on and HTTP redirects to it.
 - [ ] SMTP is configured (`MAIL_MAILER`, host, credentials, from address). Send a test mail.
 - [ ] `LLM_PROVIDER=anthropic` with a real key, if you want live answers.
+- [ ] The PHP extension `bcmath` is installed (`php -m`). The paper ledger needs it.
+- [ ] `TRADING_ENABLED` in `agents/.env` is a deliberate choice: `true` runs the paper desk, `false` leaves it off. There are no exchange keys to set.
 
 Deploy:
 - [ ] `composer install --no-dev --optimize-autoloader`
 - [ ] `php artisan migrate --force`
+- [ ] `php artisan blackdivision:sync-company` writes the departments, agents, tools and the paper account. Run it on every release. It keeps edited workflows and the on/off switches.
 - [ ] `php artisan blackdivision:owner you@example.com` creates the first owner. The demo seeder is not run in production.
 - [ ] `php artisan config:cache` and `php artisan route:cache`
 - [ ] The scheduler runs (`php artisan schedule:work`, or cron every minute with `schedule:run`).
@@ -119,6 +155,7 @@ Deploy:
 
 After the release:
 - [ ] Log in, open the hub, send a test chat and a test contact form.
+- [ ] Bedrijf shows 8 departments and 41 agents.
 - [ ] Check `storage/logs/laravel.log` for errors.
 - [ ] Take a fresh backup.
 

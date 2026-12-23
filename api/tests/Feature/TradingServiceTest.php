@@ -84,6 +84,21 @@ it('opening rejects size <= 0', function () {
     $this->postJson('/api/service/trading/positions', paperOpen(['reason' => '']), paperToken())->assertJsonValidationErrors('reason');
 });
 
+it('rejects sizes and prices that would round to zero', function () {
+    // The columns keep 8 decimals: 0.000000001 passes "> 0" but would be stored as 0.
+    foreach (['size', 'entry_price', 'stop_price'] as $field) {
+        $this->postJson('/api/service/trading/positions', paperOpen([$field => '0.000000001']), paperToken())->assertJsonValidationErrors($field);
+    }
+    expect(PaperPosition::count())->toBe(0);
+
+    $id = openPaperPosition(['size' => '0.00000001']);
+    $this->patchJson("/api/service/trading/positions/{$id}", ['exit_price' => '0.000000001', 'fee' => '0', 'reason' => 'x'], paperToken())->assertJsonValidationErrors('exit_price');
+    $this->patchJson("/api/service/trading/positions/{$id}", ['stop_price' => '0.000000001'], paperToken())->assertJsonValidationErrors('stop_price');
+    $this->postJson('/api/service/trading/snapshot', ['marks' => ['BTC/EUR' => 0.000000001]], paperToken())->assertJsonValidationErrors('marks.BTC/EUR');
+
+    expect(PaperPosition::findOrFail($id)->status)->toBe('open');
+});
+
 it('opening charges the open fee to cash', function () {
     $id = openPaperPosition();
 

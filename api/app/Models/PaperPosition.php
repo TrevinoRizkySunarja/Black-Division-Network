@@ -16,6 +16,9 @@ class PaperPosition extends Model
 
     public const SIDES = ['long', 'short'];
 
+    /** Prices and sizes keep 8 decimals; anything smaller would be stored as 0. */
+    public const MIN_DECIMAL = '0.00000001';
+
     protected $fillable = [
         'account_id', 'pair', 'side', 'agent', 'size', 'entry_price', 'stop_price', 'target_price', 'exit_price',
         'fees', 'pnl', 'status', 'open_reason', 'close_reason', 'opened_at', 'closed_at',

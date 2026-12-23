@@ -86,7 +86,7 @@ class TradingController extends Controller
     {
         $data = $request->validate([
             'marks' => ['required', 'array', 'min:1', 'array:'.implode(',', PaperPosition::PAIRS)],
-            'marks.*' => ['required', 'numeric', 'gt:0', 'max:1000000000'],
+            'marks.*' => ['required', 'numeric', 'min:'.PaperPosition::MIN_DECIMAL, 'max:1000000000'],
             'news' => ['nullable', 'array'],
             'news.state' => ['required_with:news', Rule::in(['quiet', 'loud'])],
             'news.since' => ['nullable', 'date'],

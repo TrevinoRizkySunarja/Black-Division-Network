@@ -9,6 +9,7 @@ use App\Models\PaperPosition;
 use App\Models\User;
 use App\Services\Trading\Ledger;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Http;
 
 function deskUser(string $role): User
 {
@@ -218,4 +219,32 @@ it('reset is allowed for the owner and throttled to 3 per hour', function () {
     $this->postJson('/api/trading/reset')->assertOk();
     $this->postJson('/api/trading/reset')->assertOk();
     $this->postJson('/api/trading/reset')->assertTooManyRequests();
+});
+
+it('generating reports does not use up the resets of the hour, nor the other way round', function () {
+    $this->actingAs(deskUser('owner'), 'sanctum');
+    Http::fake(['*/v1/report' => Http::response(['markdown' => '# Rapport'])]);
+
+    foreach (range(1, 3) as $i) {
+        $this->postJson('/api/reports/generate')->assertSuccessful();
+    }
+    foreach (range(1, 3) as $i) {
+        $this->postJson('/api/trading/reset')->assertOk();
+    }
+    foreach (range(1, 3) as $i) {
+        $this->postJson('/api/reports/generate')->assertSuccessful();
+    }
+});
+
+it('an equity point of a tick that was running during the reset does not become the day start', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 12:00:00', 'Europe/Amsterdam'));
+    $this->actingAs(deskUser('owner'), 'sanctum')->postJson('/api/trading/reset')->assertOk();
+
+    // The engine worked out 9,500 before the reset and posts it just after.
+    $this->travel(1)->seconds();
+    app(Ledger::class)->recordEquity('9500');
+
+    // Not a 500 euro profit out of nothing; the 3% halt counts from the same number.
+    $this->getJson('/api/trading')->assertOk()->assertJsonPath('account.pnl_today', '0.00');
+    $this->getJson('/api/service/trading/state', ['X-Service-Token' => 'test-service-token'])->assertJsonPath('account.day_start_equity', '10000.00');
 });

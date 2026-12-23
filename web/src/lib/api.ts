@@ -42,6 +42,7 @@ async function ensureCsrf() {
 
 export async function apiFetch<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
   const method = (init.method ?? 'GET').toUpperCase()
+  if (import.meta.env.VITE_STATIC_DEMO === '1') return (await import('../demo/demoApi')).demoFetch(path, method, init.json) as Promise<T>
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
 
@@ -83,6 +84,7 @@ export function filenameFromDisposition(header: string | null, fallback: string)
 
 /** GET a binary file (e.g. an export) with the session cookie; errors become ApiError like apiFetch. */
 export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
+  if (import.meta.env.VITE_STATIC_DEMO === '1') throw new ApiError(503, { message: 'Dit is een testversie: Excel-bestanden maken kan alleen met de server erbij.' })
   const response = await fetch(`${base}${path}`, { method: 'GET', credentials: isCrossOrigin() ? 'omit' : 'include' })
   if (!response.ok) {
     const text = await response.text().catch(() => '')

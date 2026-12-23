@@ -32,7 +32,7 @@ export function HomePage() {
       <header className="sticky top-0 z-40 border-b border-line bg-ink/85 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <a href="#top" className="flex items-center gap-3">
-            <img src="/emblem.svg" alt="" className="h-8 w-8" />
+            <img src={`${import.meta.env.BASE_URL}emblem.svg`} alt="" className="h-8 w-8" />
             <span className="font-display text-lg font-extrabold tracking-[0.2em] uppercase">{brand}</span>
           </a>
           <nav className="flex items-center gap-6 text-sm text-muted">

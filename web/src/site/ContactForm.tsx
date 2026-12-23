@@ -1,12 +1,14 @@
 import { useState, type FormEvent } from 'react'
-import { apiFetch, fieldErrors } from '../lib/api'
+import { ApiError, apiFetch, fieldErrors } from '../lib/api'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
 
-export function ContactForm() {
+/** `preferred`: a moment picked in the DemoPlanner, sent along with the message. */
+export function ContactForm({ preferred }: { preferred?: string } = {}) {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
 
   async function submit(e: FormEvent) {
@@ -18,9 +20,10 @@ export function ContactForm() {
     setState('sending')
     setErrors({})
     try {
-      await apiFetch('/api/contact', { method: 'POST', json: { ...form, consent: true } })
+      await apiFetch('/api/contact', { method: 'POST', json: { ...form, message: preferred ? `${form.message}\n\nVoorkeur voor een kennismaking: ${preferred}` : form.message, consent: true } })
       setState('sent')
     } catch (error) {
+      setNotice(error instanceof ApiError && error.status === 503 ? error.message : null)
       setErrors(fieldErrors(error))
       setState('failed')
     }
@@ -54,7 +57,7 @@ export function ContactForm() {
         </span>
       </label>
       {errors.consent && <p className="text-sm text-danger">{errors.consent}</p>}
-      {state === 'failed' && Object.keys(errors).length === 0 && <p role="alert" className="text-sm text-danger">Versturen lukte niet. Probeer het later nog eens.</p>}
+      {state === 'failed' && Object.keys(errors).length === 0 && <p role="alert" className="text-sm text-danger">{notice ?? 'Versturen lukte niet. Probeer het later nog eens.'}</p>}
       <button type="submit" className="d-button" disabled={state === 'sending'}>{state === 'sending' ? 'Bezig…' : 'Versturen'}</button>
     </form>
   )

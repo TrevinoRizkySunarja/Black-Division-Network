@@ -25,3 +25,6 @@ storage/*.key
 
 # contains the business email address; kept local only
 brand/email-signature.html
+
+# downloaded price history for the backtest
+agents/data/

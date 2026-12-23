@@ -4,6 +4,7 @@ import { useAuth } from './auth'
 import { ROLE_LABEL } from './UsersPage'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
+const staticDemo = import.meta.env.VITE_STATIC_DEMO === '1'
 const links = [
   ['/portal/hub', 'Hub'],
   ['/portal/company', 'Bedrijf'],
@@ -41,7 +42,10 @@ export function PortalLayout() {
           <button type="button" onClick={logout} className="mt-2 hover:text-text">Uitloggen</button>
         </div>
       </aside>
-      <main className="mx-auto w-full max-w-5xl p-6 pb-24 md:p-10"><Outlet /></main>
+      <main className="mx-auto w-full max-w-5xl p-6 pb-24 md:p-10">
+        {staticDemo && <p role="note" className="mb-6 rounded-md border border-line bg-raised px-3 py-2 text-sm">Testversie met voorbeeldgegevens. Er wordt niets verstuurd of opgeslagen.</p>}
+        <Outlet />
+      </main>
       <ThemeToggle className="fixed right-4 bottom-4 z-50" />
     </div>
   )

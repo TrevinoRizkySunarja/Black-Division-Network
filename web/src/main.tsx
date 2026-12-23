@@ -25,7 +25,7 @@ applyStoredTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/demo" element={<Navigate to="/" replace />} />

@@ -37,6 +37,13 @@ describe('TradingPage', () => {
     expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent(DISCLAIMER)
   })
 
+  it('shows no daily loss on a day with a gain', async () => {
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, risk: { ...trading.risk!, daily_loss_used: -0.005 } } }])
+    renderPage()
+    expect(await screen.findByTestId('risk-loss')).toHaveTextContent(/^0% van 3%$/)
+    expect(screen.getByRole('meter', { name: 'Dagverlies' })).toHaveAttribute('aria-valuenow', '0')
+  })
+
   it('shows equity and P&L tiles in nl-NL euros', async () => {
     mockFetch([VIEWER, { path: '/api/trading', body: trading }])
     renderPage()

@@ -197,7 +197,7 @@ function RiskCard({ risk }: { risk: Trading['risk'] }) {
         <p className="text-sm text-muted">Nog geen risicodata: de engine heeft nog geen snapshot gestuurd.</p>
       ) : (
         <>
-          <Meter label="Dagverlies" testId="risk-loss" used={risk.daily_loss_used} limit={risk.daily_loss_limit} />
+          <Meter label="Dagverlies" testId="risk-loss" used={Math.max(0, risk.daily_loss_used)} limit={risk.daily_loss_limit} />
           <Meter label="Blootstelling" testId="risk-exposure" used={risk.exposure} limit={risk.exposure_cap} />
           <p className="text-xs text-muted">Bij {pct(risk.daily_loss_limit)} dagverlies stopt Risk nieuwe posities tot morgen.</p>
         </>

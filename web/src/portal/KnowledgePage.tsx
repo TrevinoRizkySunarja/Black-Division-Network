@@ -3,7 +3,7 @@ import { apiFetch, fieldErrors } from '../lib/api'
 import { useAuth } from './auth'
 import type { Knowledge, Paginated } from './types'
 
-const categories = { faq: 'FAQ', pricing: 'Prijzen', policy: 'Beleid', sop: 'Werkwijze', brand_voice: 'Toon' } as const
+const categories = { faq: 'FAQ', pricing: 'Prijzen', policy: 'Beleid', sop: 'Werkwijze', brand_voice: 'Toon', contract: 'Contract' } as const
 const empty = { title: '', body: '', category: 'faq', is_active: true }
 
 export function KnowledgePage() {

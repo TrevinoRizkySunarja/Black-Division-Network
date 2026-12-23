@@ -144,10 +144,15 @@ class NewsWatch:
             self._state, self._since = current, now
         latest = sorted(self._headlines.values(), key=lambda h: h["at"], reverse=True)
         cause = self.loud_headline(now)
-        if cause is not None:  # Laravel names the first headline as the reason, so the cause goes first
-            latest = [cause] + [h for h in latest if h is not cause]
+        reason = None
+        if cause is not None:
+            reason = cause["title"]
+            latest = [cause] + [h for h in latest if h is not cause]  # shown first in the portal
+        elif current == "loud":
+            reason = "Koerssprong op BTC/EUR"
         return {
             "state": current,
             "since": self._since.isoformat(),
+            "reason": reason,  # what Laravel writes in the activity log
             "headlines": [{"title": h["title"], "url": h["url"], "at": h["at"].isoformat()} for h in latest[:5]],
         }

@@ -90,6 +90,7 @@ class TradingController extends Controller
             'news' => ['nullable', 'array'],
             'news.state' => ['required_with:news', Rule::in(['quiet', 'loud'])],
             'news.since' => ['nullable', 'date'],
+            'news.reason' => ['nullable', 'string', 'max:300'],
             'news.headlines' => ['nullable', 'array', 'max:20'],
             'news.headlines.*.title' => ['required', 'string', 'max:300'],
             // Shown as links in the portal: only http(s), never javascript: or data:.

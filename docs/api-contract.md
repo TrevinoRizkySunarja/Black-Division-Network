@@ -37,7 +37,7 @@ strings in responses; requests may send strings or numbers.
 | `PATCH /api/service/trading/positions/{id}` | move the stop: `{"stop_price","agent"?,"reason"?}`, or close: `{"exit_price","fee","reason","agent"?}`, never both | 200 `{"data":position + {"status","exit_price","pnl","close_reason","closed_at"}}`; already closed → 409 |
 | `POST /api/service/trading/equity` | `{"equity"}` | 201 `{"data":{"at","equity"}}` |
 | `POST /api/service/trading/halt` | `{"until":ISO in the future,"reason","agent"?}` | 200 `{"data":{"halted_until"}}` |
-| `POST /api/service/trading/snapshot` | `{"marks":{pair:price},"news"?:{"state":"quiet"\|"loud","since"?,"headlines"?:[{"title","url"?,"at"?}]},"risk"?:{"daily_loss_used","exposure"}}` | 200 `{"ok":true}`; kept for 10 minutes |
+| `POST /api/service/trading/snapshot` | `{"marks":{pair:price},"news"?:{"state":"quiet"\|"loud","since"?,"reason"?,"headlines"?:[{"title","url"?,"at"?}]},"risk"?:{"daily_loss_used","exposure"}}` | 200 `{"ok":true}`; kept for 10 minutes |
 
 - `position` = `{"id","pair","side","agent","size","entry_price","stop_price","target_price","fees","open_reason","opened_at"}`.
 - `pair` ∈ `BTC/EUR, ETH/EUR`; `side` ∈ `long, short`; `agent` is a slug such as `entry`. Sizes and prices are at least `0.00000001`.

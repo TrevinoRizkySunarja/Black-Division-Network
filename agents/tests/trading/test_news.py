@@ -149,3 +149,12 @@ async def test_poll_reports_how_many_feeds_were_read():
     guard = FakeGuard({FEED_A: httpx.ConnectError("down"), FEED_B: _rss(("Calm", NOW))})
     assert await NewsWatch(guard, [FEED_A, FEED_B]).poll(NOW) == 1
     assert await NewsWatch(guard, [FEED_A]).poll(NOW) == 0
+
+
+async def test_state_names_the_real_cause_of_loud_news():
+    calm, spike = _calm(), _calm()
+    spike[-1] = Candle(spike[-1].ts, 100, 104, 98, 101, 1)
+    unrelated = await _watch(("Banks go post-quantum", NOW))
+    assert unrelated.state(NOW, spike)["reason"] == "Koerssprong op BTC/EUR"
+    assert (await _watch(("Exchange hack drains wallet", NOW))).state(NOW, spike)["reason"] == "Exchange hack drains wallet"
+    assert unrelated.state(NOW, calm)["reason"] is None

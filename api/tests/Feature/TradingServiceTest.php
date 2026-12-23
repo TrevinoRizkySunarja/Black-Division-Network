@@ -314,6 +314,18 @@ it('a news state change in the snapshot is logged once', function () {
         ->and(AgentEvent::where('type', 'trading.news_loud')->sole()->payload['headline'])->toBe('Exchange hack');
 });
 
+it('logs the reason the engine gives, not an unrelated headline', function () {
+    $news = ['since' => now()->toIso8601String(), 'headlines' => [['title' => 'Banks go post-quantum', 'url' => null, 'at' => null]]];
+    $this->postJson('/api/service/trading/snapshot', ['marks' => ['BTC/EUR' => 1], 'news' => ['state' => 'quiet'] + $news], paperToken())->assertOk();
+    $this->postJson('/api/service/trading/snapshot', ['marks' => ['BTC/EUR' => 1], 'news' => ['state' => 'loud', 'reason' => 'Koerssprong op BTC/EUR'] + $news], paperToken())->assertOk();
+
+    $event = AgentEvent::where('type', 'trading.news_loud')->sole();
+    expect($event->summary)->toContain('Koerssprong op BTC/EUR')->not->toContain('post-quantum')
+        ->and($event->payload['reason'])->toBe('Koerssprong op BTC/EUR');
+
+    $this->postJson('/api/service/trading/snapshot', ['marks' => ['BTC/EUR' => 1], 'news' => ['state' => 'loud', 'reason' => str_repeat('x', 301)] + $news], paperToken())->assertStatus(422);
+});
+
 it('every write records an agent event', function () {
     $id = openPaperPosition(['agent' => 'entry']);
     $this->patchJson("/api/service/trading/positions/{$id}", ['stop_price' => '100', 'reason' => 'break-even'], paperToken());

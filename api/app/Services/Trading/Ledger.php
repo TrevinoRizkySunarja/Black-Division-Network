@@ -289,7 +289,7 @@ class Ledger
         Cache::put(self::SNAPSHOT_KEY, $snapshot, now()->addMinutes(self::SNAPSHOT_MINUTES));
 
         if ($snapshot['news'] !== null) {
-            $this->logNewsChange($snapshot['news']);
+            $this->logNewsChange($snapshot['news'], $news['reason'] ?? null);
         }
 
         return $snapshot;
@@ -355,7 +355,8 @@ class Ledger
         return Dec::of($amount, $scale, RoundingMode::NegativeInfinity);
     }
 
-    private function logNewsChange(array $news): void
+    /** `$reason` is the engine's real cause (a headline or a price spike); older clients only send headlines. */
+    private function logNewsChange(array $news, ?string $reason): void
     {
         $previous = Cache::get(self::NEWS_STATE_KEY, 'quiet');
         if ($news['state'] === $previous) {
@@ -364,10 +365,11 @@ class Ledger
 
         $headline = $news['headlines'][0]['title'] ?? null;
         $summary = $news['state'] === 'loud'
-            ? 'Nieuws luid: '.($headline ?? 'grote koersuitslag').'. Geen nieuwe trades tot het weer rustig is.'
+            ? 'Nieuws luid: '.($reason ?? $headline ?? 'grote koersuitslag').'. Geen nieuwe trades tot het weer rustig is.'
             : 'Nieuws weer rustig.';
 
-        AgentEvent::record('news', "trading.news_{$news['state']}", $summary, ['headline' => $headline, 'since' => $news['since']]);
+        AgentEvent::record('news', "trading.news_{$news['state']}", $summary,
+            ['reason' => $reason, 'headline' => $headline, 'since' => $news['since']]);
         Cache::forever(self::NEWS_STATE_KEY, $news['state']);
     }
 }

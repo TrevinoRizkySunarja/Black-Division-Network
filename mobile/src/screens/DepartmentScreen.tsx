@@ -1,50 +1,55 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Switch, Text, View } from 'react-native'
+import { Switch, View } from 'react-native'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { mono, useTheme } from '../lib/theme'
-import { AGENT_STATUS, lockLabel } from './companyMeta'
+import { hitSize, mono, space, useTheme } from '../lib/theme'
+import { AGENT_STATUS, lockLabel, STATUS_TONE, statusColor } from './companyMeta'
+import { PaperBanner } from './PaperBanner'
 import type { AgentSummary, DepartmentDetail } from './types'
-import { Label, Screen, styles } from './ui'
+import { Card, Label, Reveal, ScreenScroll, Status, styles, Tap, Title, Txt } from './ui'
 
 type Props = { agent: AgentSummary; manage: boolean; busy: boolean; onToggle: (a: AgentSummary, next: boolean) => void }
 
 function AgentCard({ agent, manage, busy, onToggle }: Props) {
   const { c } = useTheme()
-  const statusColor = agent.status === 'running' ? c.ok : agent.status === 'needs_tool' ? c.warn : c.text
+  // Android keeps an explicit track colour on a disabled switch, so a locked one gets its own greys.
+  const track = agent.locked ? { true: c.lineStrong, false: c.line } : { true: c.signal, false: c.lineStrong }
+  const thumb = agent.locked ? c.faint : agent.enabled ? c.onSignal : c.muted
   return (
-    <View style={[styles.card, { borderColor: c.line, backgroundColor: c.panel, opacity: agent.enabled ? 1 : 0.75 }]}>
+    <Card>
       {/* The card body opens the agent; the switch below is its own control so screen readers reach both. */}
-      <Pressable accessibilityRole="button" onPress={() => router.push(`/agent/${agent.key}`)} style={{ gap: 6 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-          <Text style={{ color: c.text, fontSize: 17, fontWeight: '700', flexShrink: 1 }}>{agent.name}</Text>
-          <Text style={{ color: statusColor, fontSize: 12 }}>{AGENT_STATUS[agent.status]}</Text>
+      <Tap onPress={() => router.push(`/agent/${agent.key}`)} style={{ gap: space.sm }}>
+        <View style={styles.split}>
+          <Txt kind="heading" style={{ flexShrink: 1 }}>{agent.name}</Txt>
+          <Status tone={STATUS_TONE[agent.status]} dot={statusColor(c)[agent.status]}>{AGENT_STATUS[agent.status]}</Status>
         </View>
-        <Text style={{ color: c.text }}>{agent.job}</Text>
-        <Text style={{ color: c.muted, fontSize: 12 }}>{`Wanneer: ${agent.trigger}`}</Text>
-        {agent.needs_approval && <Text style={{ color: c.warn, fontSize: 12 }}>Goedkeuring nodig</Text>}
-      </Pressable>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, minHeight: 44 }}>
-        <Text style={{ color: agent.enabled ? c.ok : c.muted, fontSize: 12, ...mono }}>{agent.enabled ? 'aan' : 'uit'}</Text>
-        {agent.locked && <Text style={{ color: c.muted, fontSize: 12, flex: 1, textAlign: manage ? 'right' : 'left' }}>{lockLabel(agent.locked_reason)}</Text>}
+        <Txt tone="soft">{agent.job}</Txt>
+        <Txt kind="small" tone="muted">{`Wanneer: ${agent.trigger}`}</Txt>
+        {agent.needs_approval && <Txt kind="small" tone="warn">Goedkeuring nodig</Txt>}
+      </Tap>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: hitSize, borderTopWidth: 1, borderColor: c.line, paddingTop: space.sm }}>
+        <Txt kind="small" tone={agent.enabled ? 'ok' : 'muted'} style={mono}>{agent.enabled ? 'aan' : 'uit'}</Txt>
+        <View style={{ flex: 1, alignItems: manage ? 'flex-end' : 'flex-start' }}>
+          {agent.locked && <Txt kind="small" tone="muted">{lockLabel(agent.locked_reason)}</Txt>}
+        </View>
         {manage && (
           <Switch
             accessibilityLabel={`${agent.name} aan/uit`}
+            accessibilityHint={agent.locked ? lockLabel(agent.locked_reason) : undefined}
             value={agent.enabled}
             disabled={agent.locked || busy}
             onValueChange={agent.locked ? undefined : (next) => onToggle(agent, next)}
-            trackColor={{ true: c.signal, false: c.line }}
-            thumbColor={c.text}
+            trackColor={track}
+            thumbColor={thumb}
           />
         )}
       </View>
-    </View>
+    </Card>
   )
 }
 
 export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
-  const { c } = useTheme()
   const { can } = useAuth()
   const [data, setData] = useState<DepartmentDetail | null>(null)
   const [loading, setLoading] = useState(true)
@@ -89,35 +94,30 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
 
   const manage = can('manage-agents')
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={c.signal}
-            onRefresh={() => {
-              setRefreshing(true)
-              void load()
-            }}
-          />
-        }
-      >
-        <Label>Afdeling</Label>
-        {loading && !data && <Text style={{ color: c.muted }}>Laden…</Text>}
-        {error && <Text style={{ color: c.danger }}>Kon de afdeling niet laden. Trek omlaag om opnieuw te proberen.</Text>}
-        {data && (
-          <>
-            <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>{data.department.name}</Text>
-            <Text style={{ color: c.muted }}>{data.department.mission}</Text>
-            {notice && <Text style={{ color: c.danger }}>{notice}</Text>}
-            {!manage && <Text style={{ color: c.muted, fontSize: 12 }}>Alleen lezen: je rol mag agents niet aan- of uitzetten.</Text>}
-            {data.agents.map((a) => (
-              <AgentCard key={a.key} agent={a} manage={manage} busy={busy === a.key} onToggle={toggle} />
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </Screen>
+    <ScreenScroll
+      top={departmentKey === 'trading' ? <PaperBanner /> : null}
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true)
+        void load()
+      }}
+    >
+      <Label>Afdeling</Label>
+      {loading && !data && <Txt tone="muted">Laden…</Txt>}
+      {error && <Txt tone="danger">Kon de afdeling niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {data && (
+        <>
+          <Title>{data.department.name}</Title>
+          <Txt tone="soft">{data.department.mission}</Txt>
+          {notice && <Txt tone="danger">{notice}</Txt>}
+          {!manage && <Txt kind="small" tone="muted">Alleen lezen: je rol mag agents niet aan- of uitzetten.</Txt>}
+          {data.agents.map((a, i) => (
+            <Reveal key={a.key} index={i}>
+              <AgentCard agent={a} manage={manage} busy={busy === a.key} onToggle={toggle} />
+            </Reveal>
+          ))}
+        </>
+      )}
+    </ScreenScroll>
   )
 }

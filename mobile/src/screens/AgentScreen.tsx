@@ -1,35 +1,35 @@
 import { useCallback, useEffect, useState } from 'react'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { View } from 'react-native'
 import { api } from '../lib/api'
-import { mono, useTheme } from '../lib/theme'
-import { AGENT_STATUS, lockLabel } from './companyMeta'
+import { mono, space, useTheme } from '../lib/theme'
+import { AGENT_STATUS, lockLabel, STATUS_TONE, statusColor, toolName } from './companyMeta'
 import { stamp } from './format'
+import { PaperBanner } from './PaperBanner'
 import type { AgentDetail } from './types'
-import { Label, Screen, styles } from './ui'
+import { Card, Label, Reveal, Row, ScreenScroll, Section, Status, Title, Txt } from './ui'
 
 const inline = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`(.+?)`/g, '$1')
 
 /** Just enough markdown for the 7-section workflows: headings, bullet and numbered lists, paragraphs. */
 function Workflow({ source }: { source: string }) {
-  const { c } = useTheme()
   return (
-    <View style={{ gap: 6 }}>
+    <View style={{ gap: space.sm }}>
       {source.split('\n').map((raw, i) => {
         const line = raw.trim()
         if (!line) return null
         const heading = /^#{1,6}\s+(.*)$/.exec(line)
         if (heading) {
           return (
-            <Text key={i} accessibilityRole="header" style={{ color: c.text, fontSize: 16, fontWeight: '700', marginTop: i === 0 ? 0 : 8 }}>
+            <Txt key={i} kind="heading" accessibilityRole="header" style={{ marginTop: i === 0 ? 0 : space.md }}>
               {inline(heading[1])}
-            </Text>
+            </Txt>
           )
         }
         const bullet = /^[-*]\s+(.*)$/.exec(line)
-        if (bullet) return <Text key={i} style={{ color: c.text, paddingLeft: 8 }}>{`▸ ${inline(bullet[1])}`}</Text>
+        if (bullet) return <Txt key={i} tone="soft" style={{ paddingLeft: space.sm }}>{`▸ ${inline(bullet[1])}`}</Txt>
         const numbered = /^(\d+)[.)]\s+(.*)$/.exec(line)
-        if (numbered) return <Text key={i} style={{ color: c.text, paddingLeft: 8 }}>{`${numbered[1]}. ${inline(numbered[2])}`}</Text>
-        return <Text key={i} style={{ color: c.text }}>{inline(line)}</Text>
+        if (numbered) return <Txt key={i} tone="soft" style={{ paddingLeft: space.sm }}>{`${numbered[1]}. ${inline(numbered[2])}`}</Txt>
+        return <Txt key={i} tone="soft">{inline(line)}</Txt>
       })}
     </View>
   )
@@ -59,52 +59,49 @@ export function AgentScreen({ agentKey }: { agentKey: string }) {
 
   const a = data?.agent
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={c.signal}
-            onRefresh={() => {
-              setRefreshing(true)
-              void load()
-            }}
-          />
-        }
-      >
-        <Label>Agent</Label>
-        {loading && !data && <Text style={{ color: c.muted }}>Laden…</Text>}
-        {error && <Text style={{ color: c.danger }}>Kon de agent niet laden. Trek omlaag om opnieuw te proberen.</Text>}
-        {a && data && (
-          <>
-            <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>{a.name}</Text>
-            <Text style={{ color: c.text, fontSize: 16 }}>{a.job}</Text>
-            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.panel, gap: 4 }]}>
-              <Text style={{ color: c.muted }}>{`Status: ${AGENT_STATUS[a.status]} · ${a.enabled ? 'aan' : 'uit'}`}</Text>
-              <Text style={{ color: c.muted }}>{`Wanneer: ${a.trigger}`}</Text>
-              <Text style={{ color: c.muted }}>{`Leest: ${a.tools.length ? a.tools.join(', ') : 'geen tools'}`}</Text>
-              <Text style={{ color: a.needs_approval ? c.warn : c.muted }}>{a.needs_approval ? 'Goedkeuring nodig' : 'Geen goedkeuring nodig'}</Text>
-              {a.locked && <Text style={{ color: c.muted }}>{lockLabel(a.locked_reason)}</Text>}
-            </View>
+    <ScreenScroll
+      top={agentKey.startsWith('trading.') ? <PaperBanner /> : null}
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true)
+        void load()
+      }}
+    >
+      <Label>Agent</Label>
+      {loading && !data && <Txt tone="muted">Laden…</Txt>}
+      {error && <Txt tone="danger">Kon de agent niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {a && data && (
+        <>
+          <Title>{a.name}</Title>
+          <Txt tone="soft">{a.job}</Txt>
+          <Reveal>
+            <Card>
+              <Status tone={STATUS_TONE[a.status]} dot={statusColor(c)[a.status]}>{`Status: ${AGENT_STATUS[a.status]} · ${a.enabled ? 'aan' : 'uit'}`}</Status>
+              <Txt tone="soft">{`Wanneer: ${a.trigger}`}</Txt>
+              <Txt tone="soft">{`Leest: ${a.tools.length ? a.tools.map(toolName).join(', ') : 'geen tools'}`}</Txt>
+              <Txt tone={a.needs_approval ? 'warn' : 'soft'}>{a.needs_approval ? 'Goedkeuring nodig' : 'Geen goedkeuring nodig'}</Txt>
+              {a.locked && <Txt tone="muted">{lockLabel(a.locked_reason)}</Txt>}
+            </Card>
+          </Reveal>
 
-            <Label>Workflow</Label>
-            {a.workflow_edited_at && <Text style={{ color: c.muted, fontSize: 12 }}>{`Aangepast op ${stamp(a.workflow_edited_at)}`}</Text>}
-            <View style={[styles.card, { borderColor: c.line, backgroundColor: c.panel }]}>
+          <Section>Workflow</Section>
+          {a.workflow_edited_at && <Txt kind="small" tone="muted">{`Aangepast op ${stamp(a.workflow_edited_at)}`}</Txt>}
+          <Reveal index={1}>
+            <Card>
               <Workflow source={a.workflow} />
-            </View>
+            </Card>
+          </Reveal>
 
-            <Label>Laatste gebeurtenissen</Label>
-            {data.events.length === 0 && <Text style={{ color: c.muted }}>Nog geen gebeurtenissen.</Text>}
-            {data.events.map((e) => (
-              <View key={e.id} style={{ borderBottomWidth: 1, borderColor: c.line, paddingVertical: 8, gap: 2 }}>
-                <Text style={{ color: c.muted, fontSize: 12, ...mono }}>{`${stamp(e.created_at)} · ${e.type}`}</Text>
-                <Text style={{ color: c.text }}>{e.summary}</Text>
-              </View>
-            ))}
-          </>
-        )}
-      </ScrollView>
-    </Screen>
+          <Section>Laatste gebeurtenissen</Section>
+          {data.events.length === 0 && <Txt tone="muted">Nog geen gebeurtenissen.</Txt>}
+          {data.events.map((e) => (
+            <Row key={e.id}>
+              <Txt kind="small" tone="muted" style={mono}>{`${stamp(e.created_at)} · ${e.type}`}</Txt>
+              <Txt>{e.summary}</Txt>
+            </Row>
+          ))}
+        </>
+      )}
+    </ScreenScroll>
   )
 }

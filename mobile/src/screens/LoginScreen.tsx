@@ -1,14 +1,14 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Text, TextInput, View } from 'react-native'
+import { ScrollView } from 'react-native'
 import { ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { BRAND } from '../lib/config'
-import { useTheme } from '../lib/theme'
-import { Button, Label, Screen, styles } from './ui'
+import { space } from '../lib/theme'
+import { Button, Field, Label, Screen, Txt, useEndPadding } from './ui'
 
 export function LoginScreen() {
-  const { c } = useTheme()
+  const endPadding = useEndPadding()
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -28,18 +28,18 @@ export function LoginScreen() {
     }
   }
 
-  const input = [styles.input, { borderColor: c.line, backgroundColor: c.raised, color: c.text }]
   return (
     <Screen>
-      <View style={{ flex: 1, justifyContent: 'center', gap: 14 }}>
+      {/* Centred, but scrollable: with the keyboard open the button stays reachable. Same space above and below, so it stays centred. */}
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', gap: space.md, paddingVertical: endPadding }}>
         <Label>Night operations</Label>
-        <Text style={{ color: c.text, fontSize: 34, fontWeight: '800', textTransform: 'uppercase' }}>{BRAND}</Text>
-        <Text style={{ color: c.muted }}>Beperkte toegang. Alleen voor bevoegde operators.</Text>
-        <TextInput accessibilityLabel="E-mail" style={input} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="E-mail" placeholderTextColor={c.muted} />
-        <TextInput accessibilityLabel="Wachtwoord" style={input} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" placeholder="Wachtwoord" placeholderTextColor={c.muted} />
-        {error && <Text style={{ color: c.danger }}>{error}</Text>}
+        <Txt kind="display" accessibilityRole="header">{BRAND}</Txt>
+        <Txt tone="soft" style={{ marginBottom: space.md }}>Beperkte toegang. Alleen voor bevoegde operators.</Txt>
+        <Field accessibilityLabel="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="E-mail" />
+        <Field accessibilityLabel="Wachtwoord" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" placeholder="Wachtwoord" />
+        {error && <Txt tone="danger">{error}</Txt>}
         <Button title={busy ? 'Bezig…' : 'Inloggen'} onPress={submit} disabled={busy || !email || !password} />
-      </View>
+      </ScrollView>
     </Screen>
   )
 }

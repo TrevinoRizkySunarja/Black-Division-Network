@@ -1,9 +1,15 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import * as Haptics from 'expo-haptics'
 import * as SecureStore from 'expo-secure-store'
 import { InboxScreen } from '../src/screens/InboxScreen'
 import { mockFetch, renderApp } from './helpers'
 
 jest.mock('expo-router', () => ({ router: { replace: jest.fn(), push: jest.fn() } }))
+
+jest.mock('expo-haptics', () => ({
+  notificationAsync: jest.fn(async () => undefined),
+  NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
+}))
 
 const handoff = {
   id: 5, type: 'chat_handoff', status: 'pending', proposed_by: 'commander', reason: 'refund', created_at: '2026-12-15T08:00:00Z',
@@ -110,5 +116,46 @@ describe('InboxScreen nav row', () => {
       expect(router.push).toHaveBeenLastCalledWith(href)
     }
     expect(await screen.findByText('Ik wil mijn geld terug')).toBeTruthy()
+  })
+})
+
+describe('InboxScreen haptics', () => {
+  beforeEach(() => jest.mocked(Haptics.notificationAsync).mockClear())
+  const approveRoute = { method: 'POST', path: '/api/actions/5/approve', body: { data: { ...handoff, status: 'done' } } }
+
+  it('confirms an approval once it went through', async () => {
+    mockFetch([OWNER, { path: '/api/actions', body: list }, approveRoute])
+    await renderApp(<InboxScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: /goedkeuren/i }))
+
+    expect(await screen.findByText('Goedgekeurd en verstuurd.')).toBeTruthy()
+    expect(jest.mocked(Haptics.notificationAsync).mock.calls).toEqual([['success']])
+  })
+
+  it('gives a different signal for a rejection, and none before it is confirmed', async () => {
+    mockFetch([OWNER, { path: '/api/actions', body: list }, { method: 'POST', path: '/api/actions/5/reject', body: { data: { ...handoff, status: 'rejected' } } }])
+    await renderApp(<InboxScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Afwijzen' }))
+    await fireEvent.changeText(screen.getByLabelText('Reden'), 'Klopt niet')
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled()
+    await fireEvent.press(screen.getByRole('button', { name: 'Bevestig afwijzen' }))
+
+    expect(await screen.findByText('Afgewezen.')).toBeTruthy()
+    expect(jest.mocked(Haptics.notificationAsync).mock.calls).toEqual([['warning']])
+  })
+
+  it('stays still when the server refuses, and still approves on a phone without a vibration motor', async () => {
+    mockFetch([OWNER, { path: '/api/actions', body: list }, { ...approveRoute, status: 500, body: {} }])
+    const first = await renderApp(<InboxScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: /goedkeuren/i }))
+    expect(await screen.findByText('Dat lukte niet.')).toBeTruthy()
+    expect(Haptics.notificationAsync).not.toHaveBeenCalled()
+    await first.unmount()
+
+    jest.mocked(Haptics.notificationAsync).mockRejectedValueOnce(new Error('unavailable'))
+    mockFetch([OWNER, { path: '/api/actions', body: list }, approveRoute])
+    await renderApp(<InboxScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: /goedkeuren/i }))
+    expect(await screen.findByText('Goedgekeurd en verstuurd.')).toBeTruthy()
   })
 })

@@ -179,6 +179,30 @@ describe('DepartmentScreen', () => {
     expect(sw.props.accessibilityState?.disabled ?? sw.props.disabled).toBe(true)
   })
 
+  it('greys out a locked switch instead of showing it in the accent colour', async () => {
+    mockFetch([meRoute('owner'), { path: '/api/departments/trading', body: tradingDept }])
+    await renderApp(<DepartmentScreen departmentKey="trading" />)
+    const open = await screen.findByRole('switch', { name: 'Entry aan/uit' })
+    const locked = screen.getByRole('switch', { name: 'Risk aan/uit' })
+
+    // Android keeps an explicit track colour on a disabled switch, so the grey has to come from us.
+    expect(locked.props.onTintColor).not.toBe(open.props.onTintColor)
+    expect(locked.props.thumbTintColor).not.toBe(open.props.thumbTintColor)
+  })
+
+  it('says it is paper on the trading department, also while it fails to load, and only there', async () => {
+    mockFetch([meRoute('viewer'), { path: '/api/departments/trading', status: 500, body: {} }, { path: '/api/departments/sales', body: salesDept }])
+    const trading = await renderApp(<DepartmentScreen departmentKey="trading" />)
+    expect(await screen.findByText(/kon de afdeling niet laden/i)).toBeTruthy()
+    expect(screen.getByText('PAPIER')).toBeTruthy()
+    expect(screen.getByText('Papier, geen echt geld, geen advies')).toBeTruthy()
+    await trading.unmount()
+
+    await renderApp(<DepartmentScreen departmentKey="sales" />)
+    expect(await screen.findByText('Opener')).toBeTruthy()
+    expect(screen.queryByText('PAPIER')).toBeNull()
+  })
+
   it('a refused toggle shows a message and keeps the switch on', async () => {
     mockFetch([
       meRoute('director'),
@@ -232,6 +256,27 @@ describe('AgentScreen', () => {
     expect(screen.getByText(/trading\.opened/)).toBeTruthy()
     expect(screen.getByText(/^Aangepast op/)).toBeTruthy()
     expect(api.callsTo('/api/agents/trading.entry')).toHaveLength(1)
+  })
+
+  it('says it is paper on a trading agent, and only there', async () => {
+    const opener = { ...detail, agent: { ...detail.agent, ...salesDept.agents[0], department: 'sales' } }
+    mockFetch([meRoute('viewer'), { path: '/api/agents/trading.entry', body: detail }, { path: '/api/agents/sales.opener', body: opener }])
+    const trading = await renderApp(<AgentScreen agentKey="trading.entry" />)
+    expect(await screen.findByText('Entry')).toBeTruthy()
+    expect(screen.getByText('PAPIER')).toBeTruthy()
+    expect(screen.getByText('Papier, geen echt geld, geen advies')).toBeTruthy()
+    await trading.unmount()
+
+    await renderApp(<AgentScreen agentKey="sales.opener" />)
+    expect(await screen.findByText('Opener')).toBeTruthy()
+    expect(screen.queryByText('PAPIER')).toBeNull()
+  })
+
+  it('names the tools an agent reads as on the map, not by key', async () => {
+    const opener = { ...detail, agent: { ...detail.agent, ...salesDept.agents[0], tools: ['inbox', 'calendar', 'books', 'iets_nieuws'], department: 'sales' } }
+    mockFetch([meRoute('viewer'), { path: '/api/agents/sales.opener', body: opener }])
+    await renderApp(<AgentScreen agentKey="sales.opener" />)
+    expect(await screen.findByText('Leest: Inbox, Agenda, Boekhouding, iets_nieuws')).toBeTruthy()
   })
 
   it('shows an empty event list', async () => {

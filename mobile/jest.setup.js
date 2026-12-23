@@ -6,3 +6,6 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(async (k) => void mockStore.delete(k)),
 }))
 beforeEach(() => mockStore.clear())
+
+// jest.resolver.js picks Reanimated's JS implementation; this adds its matchers (toHaveAnimatedStyle).
+require('react-native-reanimated').setUpTests()

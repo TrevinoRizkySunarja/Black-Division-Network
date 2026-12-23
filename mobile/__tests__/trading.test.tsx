@@ -84,6 +84,14 @@ describe('TradingScreen', () => {
     expect(screen.getByText('Blootstelling 21% van 50%')).toBeTruthy()
   })
 
+  it('a day in profit reads as 0% daily loss, never as a negative loss', async () => {
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, risk: { ...trading.risk, daily_loss_used: -0.005 } } }])
+    await renderApp(<TradingScreen />)
+
+    expect(await screen.findByText('Dagverlies 0% van 3%')).toBeTruthy()
+    expect(screen.queryByText(/Dagverlies -/)).toBeNull()
+  })
+
   it('shows the trade log with both reasons and the result after fees', async () => {
     mockFetch([VIEWER, { path: '/api/trading', body: trading }])
     await renderApp(<TradingScreen />)

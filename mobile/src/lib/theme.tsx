@@ -1,6 +1,7 @@
 import * as SecureStore from 'expo-secure-store'
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import type { TextStyle, ViewStyle } from 'react-native'
+import { AccessibilityInfo, type TextStyle, type ViewStyle } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
 
 /*
  * Design system v2 (premium, 2026-12-22): design-system/black-division/MASTER.md.
@@ -62,12 +63,24 @@ const light: Palette = {
   statusLocked: '#8E897F',
 }
 
-type Theme = { mode: 'dark' | 'light'; c: Palette; toggle: () => void }
-const ThemeContext = createContext<Theme>({ mode: 'dark', c: dark, toggle: () => undefined })
+type Theme = { mode: 'dark' | 'light'; c: Palette; toggle: () => void; reducedMotion: boolean }
+const ThemeContext = createContext<Theme>({ mode: 'dark', c: dark, toggle: () => undefined, reducedMotion: false })
+
+/** The system setting, kept live: Reanimated only knows its value from when the app started. */
+function useLiveReducedMotion(): boolean {
+  const [reduced, setReduced] = useState(useReducedMotion())
+  useEffect(() => {
+    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced)
+    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced)
+    return () => subscription.remove()
+  }, [])
+  return reduced
+}
 
 /** Dark is the main theme; the choice is remembered on the device. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<'dark' | 'light'>('dark')
+  const reducedMotion = useLiveReducedMotion()
   useEffect(() => {
     SecureStore.getItemAsync('bd_theme').then((m) => m === 'light' && setMode('light'))
   }, [])
@@ -76,7 +89,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setMode(next)
     void SecureStore.setItemAsync('bd_theme', next)
   }
-  return <ThemeContext.Provider value={{ mode, c: mode === 'dark' ? dark : light, toggle }}>{children}</ThemeContext.Provider>
+  return <ThemeContext.Provider value={{ mode, c: mode === 'dark' ? dark : light, toggle, reducedMotion }}>{children}</ThemeContext.Provider>
 }
 
 export const useTheme = () => useContext(ThemeContext)
@@ -103,6 +116,9 @@ export const radius = { xs: 2, sm: 4, control: 6, card: 10, panel: 14, pill: 999
 
 /** Minimum touch target in points. */
 export const hitSize = 44
+
+/** The floating theme button (bottom right). Scrolling content ends above it, see useEndPadding in ui.tsx. */
+export const themeButton = { size: 48, offset: 24 } as const
 
 /**
  * Motion. Durations in ms; easings are cubic-bezier control points for

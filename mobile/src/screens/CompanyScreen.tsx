@@ -1,37 +1,35 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { View } from 'react-native'
+import { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
 import { api } from '../lib/api'
-import { mono, useTheme } from '../lib/theme'
-import { AGENT_STATUS, AGENT_STATUSES, KNOWLEDGE, TOOL_STATUS } from './companyMeta'
+import { mono, radius, space, useTheme } from '../lib/theme'
+import { CompanyMap } from './CompanyMap'
+import { AGENT_STATUS, AGENT_STATUSES, KNOWLEDGE, STATUS_TONE, TOOL_STATUS, statusColor } from './companyMeta'
 import type { Company, DepartmentSummary, ToolStatus } from './types'
-import { Label, Screen, styles } from './ui'
+import { Card, CardLink, Label, Reveal, ScreenScroll, Section, Status, styles, Title, Txt, type Tone } from './ui'
 
-function DepartmentTile({ d }: { d: DepartmentSummary }) {
+const TOOL_TONE: Record<ToolStatus, Tone> = { connected: 'ok', internal: 'soft', not_connected: 'muted' }
+
+function DepartmentCard({ d }: { d: DepartmentSummary }) {
   const { c } = useTheme()
+  const lamps = statusColor(c)
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push(`/company/${d.key}`)}
-      style={({ pressed }) => [styles.card, { borderColor: c.line, backgroundColor: c.panel, gap: 6, opacity: pressed ? 0.85 : 1 }]}
-    >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 }}>
-        <Text style={{ color: c.text, fontSize: 17, fontWeight: '700', flexShrink: 1 }}>{d.name}</Text>
-        <Text style={{ color: c.muted, fontSize: 12, ...mono }}>{`${d.enabled} van ${d.total} aan`}</Text>
+    <CardLink onPress={() => router.push(`/company/${d.key}`)}>
+      <View style={styles.split}>
+        <Txt kind="heading" style={{ flexShrink: 1 }}>{d.name}</Txt>
+        <Txt kind="small" tone="muted" style={mono}>{`${d.enabled} van ${d.total} aan`}</Txt>
       </View>
-      <Text style={{ color: c.muted }}>{d.mission}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+      <Txt tone="soft">{d.mission}</Txt>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs }}>
         {AGENT_STATUSES.filter((s) => d.status[s] > 0).map((s) => (
-          <Text
-            key={s}
-            style={{ color: s === 'running' ? c.ok : s === 'needs_tool' ? c.warn : c.text, fontSize: 12, borderWidth: 1, borderColor: c.line, borderRadius: 4, paddingHorizontal: 6, paddingVertical: 2 }}
-          >
-            {`${AGENT_STATUS[s]} · ${d.status[s]}`}
-          </Text>
+          <Status key={s} tone={STATUS_TONE[s]} dot={lamps[s]}>{`${AGENT_STATUS[s]} · ${d.status[s]}`}</Status>
         ))}
       </View>
-      {d.pending_approvals > 0 && <Text style={{ color: c.warn, fontSize: 12, fontWeight: '600' }}>{`Wacht op goedkeuring · ${d.pending_approvals}`}</Text>}
-    </Pressable>
+      {d.pending_approvals > 0 && (
+        <Txt kind="small" tone="warn" style={{ fontWeight: '600' }}>{`Wacht op goedkeuring · ${d.pending_approvals}`}</Txt>
+      )}
+    </CardLink>
   )
 }
 
@@ -41,6 +39,10 @@ export function CompanyScreen() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
+  const scrollY = useSharedValue(0)
+  const onScroll = useAnimatedScrollHandler((e) => {
+    scrollY.set(e.contentOffset.y)
+  })
 
   const load = useCallback(async () => {
     try {
@@ -60,73 +62,71 @@ export function CompanyScreen() {
     }, [load]),
   )
 
-  const toolColor: Record<ToolStatus, string> = { connected: c.ok, internal: c.signal, not_connected: c.muted }
   return (
-    <Screen>
-      <ScrollView
-        contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            tintColor={c.signal}
-            onRefresh={() => {
-              setRefreshing(true)
-              void load()
-            }}
-          />
-        }
-      >
-        <Label>Kaart</Label>
-        <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>Bedrijf</Text>
-        {loading && !data && <Text style={{ color: c.muted }}>Laden…</Text>}
-        {error && <Text style={{ color: c.danger }}>Kon het bedrijf niet laden. Trek omlaag om opnieuw te proberen.</Text>}
-        {data && (
-          <>
-            <Label>Tools</Label>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {data.tools.map((t) => (
-                <View
-                  key={t.key}
-                  accessible
-                  accessibilityLabel={`${t.name}: ${TOOL_STATUS[t.status]}`}
-                  style={{ borderWidth: 1, borderColor: c.line, backgroundColor: c.panel, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 6, gap: 2 }}
-                >
-                  <Text style={{ color: c.text, fontWeight: '600' }}>{t.name}</Text>
-                  <Text style={{ color: toolColor[t.status], fontSize: 11 }}>{TOOL_STATUS[t.status]}</Text>
-                </View>
-              ))}
-            </View>
+    <ScreenScroll
+      testID="company-scroll"
+      onScroll={onScroll}
+      refreshing={refreshing}
+      onRefresh={() => {
+        setRefreshing(true)
+        void load()
+      }}
+    >
+      <Label>Kaart</Label>
+      <Title>Bedrijf</Title>
+      {loading && !data && <Txt tone="muted">Laden…</Txt>}
+      {error && <Txt tone="danger">Kon het bedrijf niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {data && (
+        <>
+          <Reveal>
+            <CompanyMap departments={data.departments} claude={data.claude} scrollY={scrollY} />
+          </Reveal>
 
-            <View style={[styles.card, { borderColor: c.signal, backgroundColor: c.raised, gap: 4 }]}>
-              <Text style={{ color: c.signal, fontSize: 18, fontWeight: '800' }}>Claude</Text>
-              <Text style={{ color: c.text, ...mono }}>
-                {`${data.claude.agents_total} agents · ${data.claude.agents_enabled} aan · ${data.claude.agents_running} draaien`}
-              </Text>
-              <Text style={{ color: c.muted, fontSize: 12 }}>Leest de tools en de kennisbank; jij beslist.</Text>
-            </View>
+          <Section>Afdelingen</Section>
+          {data.departments.map((d, i) => (
+            <Reveal key={d.key} index={i + 1}>
+              <DepartmentCard d={d} />
+            </Reveal>
+          ))}
 
-            <Label>Afdelingen</Label>
-            {data.departments.map((d) => (
-              <DepartmentTile key={d.key} d={d} />
+          <Section>Kern</Section>
+          <Card edge="signalLine">
+            <Txt kind="heading">Claude</Txt>
+            <Txt style={mono}>{`${data.claude.agents_total} agents · ${data.claude.agents_enabled} aan · ${data.claude.agents_running} draaien`}</Txt>
+            <Txt kind="small" tone="muted">Leest de tools en de kennisbank; jij beslist.</Txt>
+          </Card>
+
+          <Section>Tools</Section>
+          <View style={[styles.wrap, { gap: space.sm }]}>
+            {data.tools.map((t) => (
+              <View
+                key={t.key}
+                accessible
+                accessibilityLabel={`${t.name}: ${TOOL_STATUS[t.status]}`}
+                style={{ flexBasis: '47%', flexGrow: 1, borderWidth: 1, borderColor: c.line, backgroundColor: c.panel, borderRadius: radius.control, paddingHorizontal: space.md, paddingVertical: space.sm, gap: 2 }}
+              >
+                <Txt style={{ fontWeight: '600' }}>{t.name}</Txt>
+                <Status tone={TOOL_TONE[t.status]}>{TOOL_STATUS[t.status]}</Status>
+              </View>
             ))}
+          </View>
 
-            <Label>Kennisbank</Label>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-              {KNOWLEDGE.map(([key, label]) => (
-                <View
-                  key={key}
-                  accessible
-                  accessibilityLabel={`${label}: ${data.knowledge[key] ?? 0}`}
-                  style={{ flexBasis: '30%', flexGrow: 1, borderWidth: 1, borderColor: c.line, backgroundColor: c.panel, borderRadius: 6, padding: 10, gap: 2 }}
-                >
-                  <Text style={{ color: c.muted, fontSize: 12 }}>{label}</Text>
-                  <Text style={{ color: c.text, fontSize: 20, fontWeight: '700', ...mono }}>{data.knowledge[key] ?? 0}</Text>
-                </View>
-              ))}
-            </View>
-          </>
-        )}
-      </ScrollView>
-    </Screen>
+          <Section>Kennisbank</Section>
+          <View style={[styles.wrap, { gap: space.sm }]}>
+            {KNOWLEDGE.map(([key, label]) => (
+              <View
+                key={key}
+                accessible
+                accessibilityLabel={`${label}: ${data.knowledge[key] ?? 0}`}
+                style={{ flexBasis: '30%', flexGrow: 1, borderWidth: 1, borderColor: c.line, backgroundColor: c.panel, borderRadius: radius.control, padding: space.md, gap: 2 }}
+              >
+                <Txt kind="small" tone="muted">{label}</Txt>
+                <Txt kind="num">{data.knowledge[key] ?? 0}</Txt>
+              </View>
+            ))}
+          </View>
+        </>
+      )}
+    </ScreenScroll>
   )
 }

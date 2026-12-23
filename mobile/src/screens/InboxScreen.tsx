@@ -1,12 +1,12 @@
 import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, ScrollView, Text } from 'react-native'
+import { FlatList, ScrollView } from 'react-native'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { useTheme } from '../lib/theme'
+import { hitSize, space, useTheme } from '../lib/theme'
 import { ActionItem } from './ActionItem'
 import type { Action, Paginated } from './types'
-import { Label, Screen } from './ui'
+import { ListHead, Refresh, Screen, Tap, Txt, useListStyle } from './ui'
 
 const NAV = [
   { href: '/report', label: 'Rapport' },
@@ -25,19 +25,19 @@ function NavRow() {
       testID="nav-row"
       horizontal
       showsHorizontalScrollIndicator={false}
-      style={{ flexGrow: 0, marginHorizontal: -16, marginTop: -16, marginBottom: 4 }}
-      contentContainerStyle={{ gap: 4, paddingHorizontal: 12 }}
+      style={{ flexGrow: 0, marginHorizontal: -space.gutter, borderBottomWidth: 1, borderColor: c.line }}
+      contentContainerStyle={{ gap: space.xs, paddingHorizontal: space.sm }}
     >
       {NAV.map((n) => (
-        <Pressable
+        <Tap
           key={n.href}
           accessibilityRole="link"
           accessibilityLabel={n.label}
           onPress={() => router.push(n.href)}
-          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}
+          style={{ minHeight: hitSize, justifyContent: 'center', paddingHorizontal: space.sm }}
         >
-          <Text style={{ color: c.signal, fontWeight: '600' }}>{n.label}</Text>
-        </Pressable>
+          <Txt tone="soft" style={{ fontWeight: '600' }}>{n.label}</Txt>
+        </Tap>
       ))}
     </ScrollView>
   )
@@ -45,7 +45,7 @@ function NavRow() {
 
 export function InboxScreen() {
   const { can } = useAuth()
-  const { c } = useTheme()
+  const listStyle = useListStyle()
   const [actions, setActions] = useState<Action[] | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
@@ -68,16 +68,11 @@ export function InboxScreen() {
       <FlatList
         data={actions ?? []}
         keyExtractor={(a) => String(a.id)}
-        contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
-        refreshControl={<RefreshControl refreshing={refreshing} tintColor={c.signal} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
-        ListHeaderComponent={
-          <>
-            <Label>Goedkeuren</Label>
-            <Text style={{ color: c.text, fontSize: 28, fontWeight: '800', marginTop: 4 }}>Inbox</Text>
-            {notice && <Text style={{ color: c.ok, marginTop: 8 }}>{notice}</Text>}
-          </>
-        }
-        ListEmptyComponent={actions === null ? undefined : <Text style={{ color: c.muted }}>Niets te keuren.</Text>}
+        contentContainerStyle={listStyle}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={<Refresh refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
+        ListHeaderComponent={<ListHead label="Goedkeuren" title="Inbox">{notice && <Txt tone="ok">{notice}</Txt>}</ListHead>}
+        ListEmptyComponent={actions === null ? undefined : <Txt tone="muted">Niets te keuren.</Txt>}
         renderItem={({ item }) => (
           <ActionItem
             action={item}

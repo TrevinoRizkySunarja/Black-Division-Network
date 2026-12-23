@@ -1,17 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ScrollView, Text, View } from 'react-native'
 import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { useTheme } from '../lib/theme'
+import { space } from '../lib/theme'
 import type { Paginated, Report } from './types'
-import { Button, Label, Screen, styles } from './ui'
+import { Button, Card, Label, ScreenScroll, Title, Txt } from './ui'
 
 // The server waits up to 45 s for the agents (BD_AGENTS_TIMEOUT); the app gives it a little longer.
 const REPORT_TIMEOUT_MS = 60_000
 
 export function ReportScreen() {
   const canGenerate = useAuth().can('generate-reports')
-  const { c } = useTheme()
   const [report, setReport] = useState<Report | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -37,27 +35,28 @@ export function ReportScreen() {
   }
 
   return (
-    <Screen>
-      <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 96 }}>
-        <Label>Elke ochtend 07:00</Label>
-        <Text style={{ color: c.text, fontSize: 28, fontWeight: '800' }}>Rapport</Text>
-        {canGenerate && <Button title={busy ? 'Bezig…' : 'Nu genereren'} onPress={generate} disabled={busy} />}
-        {error && <Text style={{ color: c.danger }}>{error}</Text>}
-        <View style={[styles.card, { borderColor: c.line, backgroundColor: c.panel }]}>
-          {report ? (
-            <>
-              <Label>{report.date}</Label>
-              {report.body.split('\n').filter(Boolean).map((line, i) => (
-                <Text key={i} style={{ color: line.startsWith('#') ? c.text : c.muted, fontSize: line.startsWith('#') ? 18 : 15, fontWeight: line.startsWith('#') ? '700' : '400' }}>
+    <ScreenScroll>
+      <Label>Elke ochtend 07:00</Label>
+      <Title>Rapport</Title>
+      {canGenerate && <Button title={busy ? 'Bezig…' : 'Nu genereren'} onPress={generate} disabled={busy} />}
+      {error && <Txt tone="danger">{error}</Txt>}
+      <Card>
+        {report ? (
+          <>
+            <Label>{report.date}</Label>
+            {report.body.split('\n').filter(Boolean).map((line, i) => {
+              const heading = line.startsWith('#')
+              return (
+                <Txt key={i} kind={heading ? 'heading' : 'body'} tone={heading ? 'text' : 'soft'} accessibilityRole={heading ? 'header' : undefined} style={heading && i > 0 ? { marginTop: space.md } : undefined}>
                   {line.replace(/^#+\s*/, '').replace(/^- /, '▸ ').replace(/^_|_$/g, '')}
-                </Text>
-              ))}
-            </>
-          ) : (
-            <Text style={{ color: c.muted }}>Nog geen rapport.</Text>
-          )}
-        </View>
-      </ScrollView>
-    </Screen>
+                </Txt>
+              )
+            })}
+          </>
+        ) : (
+          <Txt tone="muted">Nog geen rapport.</Txt>
+        )}
+      </Card>
+    </ScreenScroll>
   )
 }

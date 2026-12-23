@@ -1,10 +1,10 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
+import { FlatList, View } from 'react-native'
 import { api } from '../lib/api'
-import { useTheme } from '../lib/theme'
-import { type Form, formLabel, statusLabel } from './formMeta'
-import { Screen, styles } from './ui'
+import { hitSize, radius, space, useTheme } from '../lib/theme'
+import { type Form, FORM_STATUS_TONE, formLabel, statusLabel } from './formMeta'
+import { CardLink, ListHead, Refresh, Screen, Status, styles, Tap, Txt, useListStyle } from './ui'
 
 type Counts = { new: number; in_progress: number; mine: number; unassigned: number }
 type Response = { data: Form[]; counts: Counts }
@@ -20,6 +20,7 @@ const segments: { key: Segment; label: string }[] = [
 
 export function FormsScreen() {
   const { c } = useTheme()
+  const listStyle = useListStyle()
   const [segment, setSegment] = useState<Segment>('open')
   const [items, setItems] = useState<Form[]>([])
   const [counts, setCounts] = useState<Counts | null>(null)
@@ -52,55 +53,53 @@ export function FormsScreen() {
 
   return (
     <Screen>
-      <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
-        {segments.map((s) => {
-          const active = s.key === segment
-          const count = counts ? (s.key === 'open' ? counts.new + counts.in_progress : counts[s.key]) : null
-          const text = count === null ? s.label : `${s.label} · ${count}`
-          return (
-            <Pressable
-              key={s.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-              onPress={() => setSegment(s.key)}
-              style={{ flex: 1, minHeight: 44, borderRadius: 6, borderWidth: 1, alignItems: 'center', justifyContent: 'center', borderColor: active ? c.signal : c.line, backgroundColor: active ? c.signal : 'transparent' }}
-            >
-              <Text style={{ color: active ? c.onSignal : c.text, fontWeight: '600', fontSize: 12 }}>{text}</Text>
-            </Pressable>
-          )
-        })}
-      </View>
-      {loading && <Text style={{ color: c.muted }}>Laden…</Text>}
-      {error && <Text style={{ color: c.danger }}>Kon de formulieren niet laden. Trek omlaag om opnieuw te proberen.</Text>}
       <FlatList
         data={items}
         keyExtractor={(f) => String(f.id)}
-        contentContainerStyle={{ gap: 12, paddingBottom: 96 }}
+        contentContainerStyle={listStyle}
         refreshControl={
-          <RefreshControl
+          <Refresh
             refreshing={refreshing}
-            tintColor={c.signal}
             onRefresh={() => {
               setRefreshing(true)
               void load()
             }}
           />
         }
-        ListEmptyComponent={!loading && !error ? <Text style={{ color: c.muted }}>Geen formulieren hier.</Text> : undefined}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/forms/${item.id}`)}
-            style={[styles.card, { borderColor: c.line, backgroundColor: c.panel }]}
-          >
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
-              <Text style={{ color: c.signal, fontSize: 12, fontWeight: '700' }}>{formLabel[item.form]}</Text>
-              <Text style={{ color: c.warn, fontSize: 12 }}>{statusLabel[item.status]}</Text>
+        ListHeaderComponent={
+          <ListHead label="Openstaand werk" title="Formulieren">
+            <View style={{ flexDirection: 'row', gap: space.sm }}>
+              {segments.map((s) => {
+                const active = s.key === segment
+                const count = counts ? (s.key === 'open' ? counts.new + counts.in_progress : counts[s.key]) : null
+                const text = count === null ? s.label : `${s.label} · ${count}`
+                return (
+                  <Tap
+                    key={s.key}
+                    accessibilityState={{ selected: active }}
+                    onPress={() => setSegment(s.key)}
+                    style={{ flexGrow: 1, minHeight: hitSize, paddingHorizontal: space.sm, borderRadius: radius.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center', borderColor: active ? c.signal : c.line, backgroundColor: active ? c.signalDim : 'transparent' }}
+                  >
+                    <Txt kind="small" tone={active ? 'text' : 'soft'} style={{ fontWeight: '600' }}>{text}</Txt>
+                  </Tap>
+                )
+              })}
             </View>
-            <Text style={{ color: c.text, fontSize: 16, fontWeight: '600' }}>{item.name}</Text>
-            <Text numberOfLines={1} style={{ color: c.text }}>{item.message.split('\n')[0]}</Text>
-            <Text style={{ color: c.muted, fontSize: 12 }}>{item.assigned_to ? item.assigned_to.name : 'Niet toegewezen'}</Text>
-          </Pressable>
+            {loading && <Txt tone="muted">Laden…</Txt>}
+            {error && <Txt tone="danger">Kon de formulieren niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+          </ListHead>
+        }
+        ListEmptyComponent={!loading && !error ? <Txt tone="muted">Geen formulieren hier.</Txt> : undefined}
+        renderItem={({ item }) => (
+          <CardLink onPress={() => router.push(`/forms/${item.id}`)}>
+            <View style={styles.split}>
+              <Txt kind="small" tone="muted">{formLabel[item.form]}</Txt>
+              <Status tone={FORM_STATUS_TONE[item.status]}>{statusLabel[item.status]}</Status>
+            </View>
+            <Txt kind="heading">{item.name}</Txt>
+            <Txt numberOfLines={1} tone="soft">{item.message.split('\n')[0]}</Txt>
+            <Txt kind="small" tone="muted">{item.assigned_to ? item.assigned_to.name : 'Niet toegewezen'}</Txt>
+          </CardLink>
         )}
       />
     </Screen>

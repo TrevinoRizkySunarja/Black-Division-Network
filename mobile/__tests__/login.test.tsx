@@ -73,3 +73,17 @@ describe('network time-out', () => {
     expect(await screen.findByText('Server niet bereikbaar.')).toBeTruthy()
   })
 })
+
+describe('keyboard', () => {
+  it('logs in with the enter key on the password field', async () => {
+    const api = mockFetch([{ method: 'POST', path: '/api/auth/token', body: { token: '1|abc' } }])
+    await renderApp(<LoginScreen />)
+    await fireEvent(screen.getByLabelText('Wachtwoord'), 'submitEditing')
+    expect(api.callsTo('/api/auth/token', 'POST')).toHaveLength(0) // nothing filled in yet
+
+    await fireEvent.changeText(screen.getByLabelText('E-mail'), 'owner@example.test')
+    await fireEvent.changeText(screen.getByLabelText('Wachtwoord'), 'password')
+    await fireEvent(screen.getByLabelText('Wachtwoord'), 'submitEditing')
+    await waitFor(() => expect(api.callsTo('/api/auth/token', 'POST')).toHaveLength(1))
+  })
+})

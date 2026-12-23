@@ -16,4 +16,7 @@ return [
     'timezone' => env('BD_TIMEZONE', 'Europe/Amsterdam'),
     // The company register catalogue (departments, agents, tools) read by blackdivision:sync-company.
     'company_data' => database_path('seeders/data/company.php'),
+
+    // Local development only: an extra owner account made by the demo seeder. Leave empty to skip it.
+    'local_owner' => ['email' => env('BD_LOCAL_OWNER_EMAIL'), 'password' => env('BD_LOCAL_OWNER_PASSWORD')],
 ];

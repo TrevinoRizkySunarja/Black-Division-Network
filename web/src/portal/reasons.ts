@@ -6,6 +6,7 @@ const LABELS: Record<string, string> = {
   'message limit reached': 'berichtlimiet bereikt',
   'reply to contact form': 'antwoord op contactformulier',
   refund: 'terugbetaling',
+  returns: 'wil iets retourneren',
   complaint: 'klacht',
   personal_data: 'persoonsgegevens',
   legal: 'juridisch',

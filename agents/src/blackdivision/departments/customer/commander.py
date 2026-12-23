@@ -21,6 +21,19 @@ from .texts import ANSWER_SYSTEM, HANDOFF_TEXT, REPLY_SYSTEM, REPORT_SYSTEM
 NAME = "commander"
 MODEL_ERRORS = (LLMUnavailable, LLMRefused, BudgetExceeded)
 
+# Reasons a chat goes to a person whose answer is still the same for everyone, so a question that keeps
+# coming back may grow into an FAQ entry. Money, complaints, legal, personal data, anger and system
+# failures always need a person and never become an FAQ.
+FAQ_ELIGIBLE_FLAGS = {"ungrounded", "asks_for_human", "returns"}
+
+_EMAIL = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
+_PHONE = re.compile(r"\+?\d[\d\s\-()]{7,}\d")
+
+
+def mask_contact_details(text: str) -> str:
+    """Same masking as the hub board (HubStats::mask): FAQ suggestions and their logs never carry an email or phone number."""
+    return _PHONE.sub("[telefoon]", _EMAIL.sub("[e-mail]", text))
+
 
 @dataclass
 class ChatResult:
@@ -76,13 +89,12 @@ class Commander:
                 suggested = await self.llm.complete("reply", REPLY_SYSTEM[self.lang], _sources_prompt(message, sources))
             except MODEL_ERRORS:
                 suggested = ""
-        # Only "the knowledge base had no good answer" may grow into an FAQ entry. Risk-flagged questions
-        # (refund, complaint, legal, ...) and system failures always need a person, never an FAQ.
-        if key and set(flags) <= {"ungrounded"}:
-            await self._maybe_propose_faq(message, key)
+        if key and set(flags) <= FAQ_ELIGIBLE_FLAGS:
+            await self._maybe_propose_faq(mask_contact_details(message), key)
         return ChatResult("handoff", HANDOFF_TEXT[self.lang], confidence, flags, suggested)
 
     async def _maybe_propose_faq(self, message: str, key: str) -> None:
+        """`message` is already masked: it ends up in the unanswered log, the suggestion title and its event."""
         try:
             result = await self._ask("tracker", "mark_unanswered", {"question_key": key, "message": message})
         except BusTimeout:

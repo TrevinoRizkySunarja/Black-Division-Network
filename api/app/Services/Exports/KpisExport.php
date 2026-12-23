@@ -7,7 +7,6 @@ use App\Models\AgentEvent;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
 use App\Services\Stats\DayBuckets;
-use Illuminate\Support\Carbon;
 
 /** One row per day, bucketed like the hub board (hourly counts in SQL, mapped to Amsterdam days). */
 class KpisExport implements Exporter
@@ -37,7 +36,7 @@ class KpisExport implements Exporter
 
         foreach ($days as $day) {
             yield [
-                Carbon::parse($day['date'])->format('d-m-Y'),
+                $range->dayCell($day['date']),
                 $day['chats'], $day['answered'], $day['handed_off'], $day['contact_forms'], $day['approved'], $day['rejected'],
             ];
         }

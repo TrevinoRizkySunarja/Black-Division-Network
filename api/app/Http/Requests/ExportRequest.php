@@ -8,7 +8,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
-/** GET /api/exports/{type}?from=YYYY-MM-DD&to=YYYY-MM-DD (Europe/Amsterdam, inclusive, default last 30 days). */
+/** GET /api/exports/{type}?from=YYYY-MM-DD&to=YYYY-MM-DD (Europe/Amsterdam, inclusive, default last 30 days with today). */
 class ExportRequest extends FormRequest
 {
     public const TYPES = ['conversations', 'forms', 'actions', 'kpis'];
@@ -17,7 +17,8 @@ class ExportRequest extends FormRequest
 
     public function validationData(): array
     {
-        return $this->query() + ['type' => $this->route('type')];
+        // The route's {type} wins: a ?type= query parameter must never validate a different type than the one exported.
+        return ['type' => $this->route('type')] + $this->query();
     }
 
     public function rules(): array
@@ -54,7 +55,8 @@ class ExportRequest extends FormRequest
         $tz = (string) config('blackdivision.timezone', 'Europe/Amsterdam');
         $today = Carbon::now($tz)->startOfDay();
         $to = $this->query('to') ?: $today->toDateString();
-        $from = $this->query('from') ?: Carbon::parse($to, $tz)->subDays(30)->toDateString();
+        // 30 days including `to` itself, the same as the portal's "30 dagen" preset.
+        $from = $this->query('from') ?: Carbon::parse($to, $tz)->subDays(29)->toDateString();
 
         return new ExportRange($from, $to, $tz);
     }

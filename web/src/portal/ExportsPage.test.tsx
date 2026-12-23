@@ -28,7 +28,10 @@ beforeEach(() => {
     clicked.push(this)
   })
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.restoreAllMocks()
+})
 
 describe('ExportsPage', () => {
   it('shows the nav item for the owner but not for a manager', async () => {
@@ -55,6 +58,17 @@ describe('ExportsPage', () => {
     expect(await screen.findByText('Geen toegang')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /download/i })).not.toBeInTheDocument()
     expect(exportCalls(api)).toHaveLength(0)
+  })
+
+  it('starts with the last 30 days, today included, like the "30 dagen" preset', async () => {
+    mockFetch([OWNER])
+    renderPage()
+    await screen.findByText('Exporteren')
+
+    const start = new Date()
+    start.setDate(start.getDate() - 29)
+    expect(screen.getByLabelText('Van')).toHaveValue(isoDate(start))
+    expect(screen.getByLabelText('Tot en met')).toHaveValue(isoDate(new Date()))
   })
 
   it('presets fill the dates', async () => {
@@ -97,6 +111,7 @@ describe('ExportsPage', () => {
   })
 
   it('downloads with the right URL and the server filename', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
     const api = mockFetch([OWNER, xlsx()])
     const user = userEvent.setup()
     renderPage()
@@ -111,6 +126,9 @@ describe('ExportsPage', () => {
     await waitFor(() => expect(clicked).toHaveLength(1))
     expect(exportCalls(api)[0].url).toContain('/api/exports/conversations?from=2026-12-01&to=2026-12-20')
     expect(clicked[0].download).toBe('black-division-conversations-2026-12-01-2026-12-20.xlsx')
+    // Revoking the link in the same tick as the click can cancel the download in some browsers.
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled()
+    vi.advanceTimersByTime(1_000)
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:fake')
     expect(await screen.findByRole('status')).toHaveTextContent('black-division-conversations-2026-12-01-2026-12-20.xlsx')
   })

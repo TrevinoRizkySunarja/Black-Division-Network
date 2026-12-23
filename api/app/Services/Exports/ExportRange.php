@@ -2,7 +2,12 @@
 
 namespace App\Services\Exports;
 
+use DateTimeImmutable;
+use DateTimeInterface;
 use Illuminate\Support\Carbon;
+use OpenSpout\Common\Entity\Cell;
+use OpenSpout\Common\Entity\Cell\DateTimeCell;
+use OpenSpout\Common\Entity\Style\Style;
 
 /** An inclusive range of local (Europe/Amsterdam) days, with its UTC bounds [since, until). */
 class ExportRange
@@ -34,8 +39,22 @@ class ExportRange
         return (int) $this->firstDay()->diffInDays(Carbon::parse($this->to, $this->tz)->startOfDay()) + 1;
     }
 
-    public function format(?\DateTimeInterface $utc): string
+    /**
+     * A real Excel date-time cell (sortable and filterable in Excel), in local time because Excel has no
+     * time zones, shown as 31-12-2026 23:59. An empty cell when there is no date.
+     */
+    public function dateTimeCell(?DateTimeInterface $utc): Cell
     {
-        return $utc === null ? '' : Carbon::instance($utc)->setTimezone($this->tz)->format('d-m-Y H:i');
+        if ($utc === null) {
+            return Cell::fromValue(null);
+        }
+
+        return new DateTimeCell(Carbon::instance($utc)->setTimezone($this->tz)->toDateTimeImmutable(), new Style(format: 'dd-mm-yyyy hh:mm'));
+    }
+
+    /** A real Excel date cell for a local day (Y-m-d), shown as 31-12-2026. */
+    public function dayCell(string $date): Cell
+    {
+        return new DateTimeCell(new DateTimeImmutable($date), new Style(format: 'dd-mm-yyyy'));
     }
 }

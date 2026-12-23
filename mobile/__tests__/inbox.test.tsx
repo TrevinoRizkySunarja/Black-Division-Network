@@ -95,3 +95,20 @@ describe('InboxScreen', () => {
     expect(input.props.placeholder).toBe('Deze vraag kwam 3 keer binnen zonder antwoord.')
   })
 })
+
+describe('InboxScreen nav row', () => {
+  it('links Bedrijf and Trading in a row that scrolls horizontally', async () => {
+    const { router } = jest.requireMock('expo-router') as { router: { push: jest.Mock } }
+    router.push.mockClear()
+    mockFetch([VIEWER, { path: '/api/actions', body: list }])
+    await renderApp(<InboxScreen />)
+
+    // Six links do not fit a 1080-px (about 411 dp) phone; the row must scroll instead of wrapping or clipping.
+    expect(screen.getByTestId('nav-row').props.horizontal).toBe(true)
+    for (const [name, href] of [['Rapport', '/report'], ['Hub', '/hub'], ['Activiteit', '/activity'], ['Formulieren', '/forms'], ['Bedrijf', '/company'], ['Trading', '/trading']]) {
+      await fireEvent.press(screen.getByRole('link', { name }))
+      expect(router.push).toHaveBeenLastCalledWith(href)
+    }
+    expect(await screen.findByText('Ik wil mijn geld terug')).toBeTruthy()
+  })
+})

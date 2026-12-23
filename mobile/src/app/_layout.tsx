@@ -65,6 +65,11 @@ function Shell() {
         <Stack.Screen name="hub" options={{ title: 'Hub', headerTitle: '' }} />
         <Stack.Screen name="forms" options={{ title: 'Formulieren' }} />
         <Stack.Screen name="forms/[id]" options={{ title: 'Formulier' }} />
+        {/* These screens print their own big title, so the header stays empty (no duplicate titles). */}
+        <Stack.Screen name="company/index" options={{ title: 'Bedrijf', headerTitle: '' }} />
+        <Stack.Screen name="company/[key]" options={{ title: 'Afdeling', headerTitle: '' }} />
+        <Stack.Screen name="agent/[key]" options={{ title: 'Agent', headerTitle: '' }} />
+        <Stack.Screen name="trading" options={{ title: 'Trading', headerTitle: '' }} />
       </Stack>
       <ThemeSwitch />
     </View>

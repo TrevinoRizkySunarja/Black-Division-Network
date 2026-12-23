@@ -1,11 +1,47 @@
+import { router } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
-import { FlatList, RefreshControl, Text } from 'react-native'
+import { FlatList, Pressable, RefreshControl, ScrollView, Text } from 'react-native'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { useTheme } from '../lib/theme'
 import { ActionItem } from './ActionItem'
 import type { Action, Paginated } from './types'
 import { Label, Screen } from './ui'
+
+const NAV = [
+  { href: '/report', label: 'Rapport' },
+  { href: '/hub', label: 'Hub' },
+  { href: '/activity', label: 'Activiteit' },
+  { href: '/forms', label: 'Formulieren' },
+  { href: '/company', label: 'Bedrijf' },
+  { href: '/trading', label: 'Trading' },
+] as const
+
+/** Six links do not fit a 1080-px phone (about 411 dp), so the row scrolls sideways instead of wrapping. */
+function NavRow() {
+  const { c } = useTheme()
+  return (
+    <ScrollView
+      testID="nav-row"
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      style={{ flexGrow: 0, marginHorizontal: -16, marginTop: -16, marginBottom: 4 }}
+      contentContainerStyle={{ gap: 4, paddingHorizontal: 12 }}
+    >
+      {NAV.map((n) => (
+        <Pressable
+          key={n.href}
+          accessibilityRole="link"
+          accessibilityLabel={n.label}
+          onPress={() => router.push(n.href)}
+          style={({ pressed }) => ({ minHeight: 44, justifyContent: 'center', paddingHorizontal: 6, opacity: pressed ? 0.6 : 1 })}
+        >
+          <Text style={{ color: c.signal, fontWeight: '600' }}>{n.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  )
+}
 
 export function InboxScreen() {
   const { can } = useAuth()
@@ -28,6 +64,7 @@ export function InboxScreen() {
 
   return (
     <Screen>
+      <NavRow />
       <FlatList
         data={actions ?? []}
         keyExtractor={(a) => String(a.id)}

@@ -1,12 +1,16 @@
 /*
- * Design system: design-system/black-division/MASTER.md
- * Main theme is DARK ("night operations"). Light is opt-in via [data-theme='light'] on <html>.
+ * Design system: design-system/black-division/MASTER.md (section "v2 (premium, 2026-12-22)").
+ * Main theme is DARK ("night operations"). Light ("daylight") is opt-in via [data-theme='light'] on <html>.
+ * Rule: every name that existed before v2 keeps working. Add names, change values, never rename or remove.
  */
 @custom-variant light (&:where([data-theme=light], [data-theme=light] *));
 
 @theme inline {
   --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
   --font-display: 'Archivo', 'IBM Plex Sans', sans-serif;
+  /* v2: wide display. 'Archivo Variable' comes from @fontsource-variable/archivo/wdth.css (wdth 62-125).
+     Until that package is installed this falls back to static Archivo at normal width. */
+  --font-display-wide: 'Archivo Variable', 'Archivo', 'IBM Plex Sans', sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 
   /* portal / app */
@@ -21,6 +25,41 @@
   --color-warn: var(--bd-warn);
   --color-danger: var(--bd-danger);
 
+  /* v2 additions */
+  --color-void: var(--bd-void);
+  --color-soft: var(--bd-soft);
+  --color-faint: var(--bd-faint);
+  --color-line-strong: var(--bd-line-strong);
+  --color-line-control: var(--bd-line-control);
+  --color-on-signal: var(--bd-on-signal);
+  --color-signal-dim: var(--bd-signal-dim);
+  --color-signal-line: var(--bd-signal-line);
+  --color-info: var(--bd-chart-blue);
+  --color-scrim: var(--bd-scrim);
+  --color-status-running: var(--bd-status-running);
+  --color-status-ready: var(--bd-status-ready);
+  --color-status-needs-tool: var(--bd-status-needs-tool);
+  --color-status-locked: var(--bd-status-locked);
+
+  --text-hero: var(--bd-fs-hero);
+  --text-display: var(--bd-fs-display);
+  --text-title: var(--bd-fs-h1);
+  --text-lead: var(--bd-fs-lead);
+  --text-label: var(--bd-fs-label);
+  --text-num-xl: var(--bd-fs-num-xl);
+
+  --radius-control: var(--bd-radius-control);
+  --radius-card: var(--bd-radius-card);
+  --radius-panel: var(--bd-radius-panel);
+
+  --shadow-elev-1: var(--bd-elev-1);
+  --shadow-elev-2: var(--bd-elev-2);
+  --shadow-elev-3: var(--bd-elev-3);
+
+  --ease-bd-out: var(--bd-ease-out);
+  --ease-bd-in: var(--bd-ease-in);
+  --ease-bd-in-out: var(--bd-ease-in-out);
+
   /* demo business site + chat widget */
   --color-paper: var(--d-paper);
   --color-earth: var(--d-earth);
@@ -32,50 +71,195 @@
   --color-on-rust: var(--d-on-rust);
 }
 
+/* ------------------------------------------------------------------ */
+/* Theme-independent v2 tokens: type, space, shape, motion             */
+/* ------------------------------------------------------------------ */
+:root,
+:host {
+  /* type scale (fluid between 390 and 1440 px wide) */
+  --bd-fs-hero: clamp(3rem, 1.9rem + 4.6vw, 7rem); /* 48 -> 112 */
+  --bd-fs-display: clamp(2.25rem, 1.6rem + 2.7vw, 4.25rem); /* 36 -> 68 */
+  --bd-fs-h1: clamp(1.75rem, 1.5rem + 1vw, 2.5rem); /* 28 -> 40 */
+  --bd-fs-h2: clamp(1.375rem, 1.25rem + 0.5vw, 1.75rem); /* 22 -> 28 */
+  --bd-fs-h3: 1.25rem; /* 20 */
+  --bd-fs-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem); /* 18 -> 22 */
+  --bd-fs-body: 1rem; /* 16 */
+  --bd-fs-small: 0.875rem; /* 14 */
+  --bd-fs-label: 0.6875rem; /* 11, mono uppercase */
+  --bd-fs-num-xl: clamp(2.25rem, 1.8rem + 1.9vw, 3.5rem); /* 36 -> 56, tickers */
+  --bd-fs-num: 1.5rem; /* 24, KPI values in dense panels */
+
+  --bd-lh-display: 0.95;
+  --bd-lh-heading: 1.1;
+  --bd-lh-body: 1.6;
+  --bd-track-display: -0.03em;
+  --bd-track-heading: -0.02em;
+  --bd-track-label: 0.18em;
+  --bd-display-weight: 600;
+  --bd-display-stretch: 112%; /* wide display, needs the wdth axis */
+  --bd-heading-stretch: 100%;
+
+  /* space: 4 px base (Tailwind's spacing scale already matches), plus layout tokens */
+  --bd-gutter: clamp(1.25rem, 0.6rem + 2.7vw, 3rem); /* 20 -> 48 */
+  --bd-section-y: clamp(6rem, 4.3rem + 7vw, 10rem); /* 96 -> 160 */
+  --bd-content-max: 75rem; /* 1200 */
+  --bd-prose-max: 38rem; /* ~65 characters */
+  --bd-panel-pad: 1.25rem; /* 20 */
+  --bd-rail-w: 15rem; /* portal side rail, 240 */
+  --bd-bar-h: 3rem; /* portal top bar, 48 */
+  --bd-row-h: 2.5rem; /* dense table row, 40 */
+
+  /* shape */
+  --bd-radius-xs: 2px; /* status strips, ticks */
+  --bd-radius-sm: 4px; /* chips, tags */
+  --bd-radius-control: 6px; /* inputs, buttons */
+  --bd-radius-card: 10px; /* cards, panels */
+  --bd-radius-panel: 14px; /* large site frames, 3D stage, explore panel */
+  --bd-radius-pill: 999px;
+  --bd-border: 1px;
+  --bd-focus-width: 2px;
+  --bd-focus-offset: 2px;
+
+  /* motion: durations */
+  --bd-dur-press: 90ms;
+  --bd-dur-hover: 160ms;
+  --bd-dur-state: 220ms; /* expand, tabs, toggles */
+  --bd-dur-page: 180ms; /* page fade in (View Transitions fallback) */
+  --bd-dur-page-exit: 120ms;
+  --bd-dur-panel: 320ms; /* side panel in */
+  --bd-dur-panel-exit: 220ms;
+  --bd-dur-reveal: 560ms; /* section and caption reveals */
+  --bd-dur-dolly: 1100ms; /* camera zoom into a tower */
+  --bd-dur-dolly-out: 800ms;
+  --bd-dur-tower-open: 700ms; /* floors separate */
+  --bd-delay-tower-open: 450ms; /* starts while the dolly settles */
+  --bd-dur-tower-close: 420ms;
+  --bd-dur-ticker: 900ms; /* number tickers, first reveal */
+  --bd-dur-ticker-update: 400ms; /* later live changes */
+  --bd-stagger: 40ms;
+
+  /* motion: easings */
+  --bd-ease-out: cubic-bezier(0.22, 1, 0.36, 1); /* arrivals, hover, reveals */
+  --bd-ease-in: cubic-bezier(0.5, 0, 0.75, 0); /* exits */
+  --bd-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* crossfades, tower opening */
+  --bd-ease-dolly: cubic-bezier(0.6, 0, 0.15, 1); /* camera: soft start, long settle */
+  --bd-ease-ticker: cubic-bezier(0.16, 1, 0.3, 1); /* numbers land, no overshoot */
+  --bd-motion: 1; /* 0 under reduced motion; JS multiplies durations by this */
+}
+
+@media (max-width: 639px) {
+  :root,
+  :host {
+    --bd-display-stretch: 100%; /* long Dutch words must fit at 390 px */
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  :host {
+    --bd-motion: 0;
+    --bd-dur-press: 0ms;
+    --bd-dur-hover: 0ms;
+    --bd-dur-state: 0ms;
+    --bd-dur-page: 0ms;
+    --bd-dur-page-exit: 0ms;
+    --bd-dur-panel: 0ms;
+    --bd-dur-panel-exit: 0ms;
+    --bd-dur-reveal: 0ms;
+    --bd-dur-dolly: 0ms;
+    --bd-dur-dolly-out: 0ms;
+    --bd-dur-tower-open: 0ms;
+    --bd-delay-tower-open: 0ms;
+    --bd-dur-tower-close: 0ms;
+    --bd-dur-ticker: 0ms;
+    --bd-dur-ticker-update: 0ms;
+    --bd-stagger: 0ms;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Colour: night (default)                                             */
+/* ------------------------------------------------------------------ */
 :root,
 :host {
   color-scheme: dark;
-  /* night ops */
-  --bd-ink: #07080a;
-  --bd-panel: #0f1113;
-  --bd-raised: #171a1d;
-  --bd-line: #24282c;
-  --bd-text: #e6e8e3;
-  --bd-muted: #8e958f;
-  --bd-signal: #b4f03c;
-  --bd-ok: #3dd68c;
-  --bd-warn: #e0a526;
-  --bd-danger: #e5484d;
-  --bd-grid: rgb(180 240 60 / 0.035);
-  --bd-vignette: rgb(0 0 0 / 0.35);
-  --bd-chart-blue: #60a5fa;
+  /* night ops v2: warm-neutral greys, one restrained Phosphor accent */
+  --bd-ink: #0b0b0a; /* Night */
+  --bd-panel: #131311; /* Graphite */
+  --bd-raised: #1b1a18;
+  --bd-line: #2a2925;
+  --bd-text: #ece9e1; /* Bone */
+  --bd-muted: #979186; /* Ash */
+  --bd-signal: #a6cf6a; /* Phosphor */
+  --bd-ok: #5cbf8e;
+  --bd-warn: #dda23c; /* Amber */
+  --bd-danger: #e8695e;
+  --bd-grid: rgb(236 233 225 / 0.028);
+  --bd-vignette: rgb(0 0 0 / 0.4);
+  --bd-chart-blue: #82a8cc;
 
-  --d-paper: #0b0c0d;
-  --d-earth: #ece7de;
-  --d-sand: #15171a;
-  --d-card: #111315;
-  --d-crease: #2a2e33;
-  --d-dust: #a39c91;
+  /* v2 additions */
+  --bd-void: #060605; /* behind the 3D stage, letterbox */
+  --bd-soft: #beb9ae; /* secondary text that must stay quiet but readable */
+  --bd-faint: #5f5b53; /* disabled, decorative ticks; never body text */
+  --bd-line-strong: #3a3833; /* hover and selected borders */
+  --bd-line-control: #6b665d; /* input borders, 3:1 against panel */
+  --bd-on-signal: #0b0b0a;
+  --bd-signal-dim: rgb(166 207 106 / 0.12); /* selected row, active nav background */
+  --bd-signal-line: rgb(166 207 106 / 0.4); /* selected outline */
+  --bd-scrim: rgb(6 6 5 / 0.72);
+  --bd-highlight: rgb(255 250 240 / 0.04); /* 1 px inner top edge on raised surfaces */
+  --bd-status-running: var(--bd-ok);
+  --bd-status-ready: var(--bd-soft);
+  --bd-status-needs-tool: var(--bd-warn);
+  --bd-status-locked: var(--bd-faint);
+  --bd-elev-1: inset 0 1px 0 var(--bd-highlight);
+  --bd-elev-2: inset 0 1px 0 var(--bd-highlight), 0 1px 2px rgb(0 0 0 / 0.5);
+  --bd-elev-3: inset 0 1px 0 var(--bd-highlight), 0 2px 6px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+
+  --d-paper: #0b0b0a;
+  --d-earth: #ece9e1;
+  --d-sand: #1b1a18;
+  --d-card: #131311;
+  --d-crease: #2a2925;
+  --d-dust: #979186;
   --d-rust: #ee7a3d;
-  --d-on-rust: #0b0c0d;
+  --d-on-rust: #0b0b0a;
 }
 
+/* ------------------------------------------------------------------ */
+/* Colour: daylight                                                    */
+/* ------------------------------------------------------------------ */
 [data-theme='light'],
 :host([data-theme='light']) {
   color-scheme: light;
-  --bd-ink: #eeefea;
-  --bd-panel: #ffffff;
-  --bd-raised: #e4e6e0;
-  --bd-line: #cdd1c9;
-  --bd-text: #0d0f0e;
-  --bd-muted: #555b55;
-  --bd-signal: #3f6212;
-  --bd-ok: #15803d;
-  --bd-warn: #a16207;
-  --bd-danger: #b42318;
-  --bd-grid: rgb(13 15 14 / 0.04);
+  --bd-ink: #f2f0ea;
+  --bd-panel: #fcfbf8;
+  --bd-raised: #e8e5dd;
+  --bd-line: #d5d1c7;
+  --bd-text: #171613;
+  --bd-muted: #5c574f;
+  --bd-signal: #3d6216;
+  --bd-ok: #1a6e44;
+  --bd-warn: #8a5a08;
+  --bd-danger: #b3261e;
+  --bd-grid: rgb(23 22 19 / 0.04);
   --bd-vignette: rgb(0 0 0 / 0.05);
-  --bd-chart-blue: #1d4ed8;
+  --bd-chart-blue: #2f5f95;
+
+  --bd-void: #e6e3db;
+  --bd-soft: #3f3c36;
+  --bd-faint: #8e897f;
+  --bd-line-strong: #bdb8ac;
+  --bd-line-control: #8c877c;
+  --bd-on-signal: #fcfbf8;
+  --bd-signal-dim: rgb(61 98 22 / 0.1);
+  --bd-signal-line: rgb(61 98 22 / 0.45);
+  --bd-scrim: rgb(23 22 19 / 0.4);
+  --bd-highlight: rgb(255 255 255 / 0.6);
+  --bd-elev-1: 0 1px 0 rgb(40 32 20 / 0.04);
+  --bd-elev-2: 0 1px 2px rgb(40 32 20 / 0.08), 0 2px 8px -2px rgb(40 32 20 / 0.06);
+  --bd-elev-3: 0 2px 6px rgb(40 32 20 / 0.08), 0 16px 40px -12px rgb(40 32 20 / 0.22);
 
   --d-paper: #faf7f2;
   --d-earth: #1f1a14;
@@ -100,6 +284,23 @@
   --w-text: var(--d-earth);
 }
 
+/* page transitions: View Transitions API where supported (crossfade on the root) */
+::view-transition-old(root) {
+  animation: var(--bd-dur-page-exit) var(--bd-ease-in) both bd-fade-out;
+}
+::view-transition-new(root) {
+  animation: var(--bd-dur-page) var(--bd-ease-out) both bd-fade-in;
+}
+@keyframes bd-fade-in {
+  from { opacity: 0; }
+}
+@keyframes bd-fade-out {
+  to { opacity: 0; }
+}
+@keyframes bd-rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
 @layer components {
   /* night-ops backdrop: faint tactical grid + vignette */
   .bd-night {
@@ -109,6 +310,37 @@
       linear-gradient(var(--bd-grid) 1px, transparent 1px),
       linear-gradient(90deg, var(--bd-grid) 1px, transparent 1px);
     background-size: 100% 100%, 32px 32px, 32px 32px;
+  }
+
+  /* v2 type roles */
+  .bd-display {
+    font-family: var(--font-display-wide);
+    font-weight: var(--bd-display-weight);
+    font-stretch: var(--bd-display-stretch);
+    letter-spacing: var(--bd-track-display);
+    line-height: var(--bd-lh-display);
+    text-wrap: balance;
+  }
+  .bd-heading {
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-stretch: var(--bd-heading-stretch);
+    letter-spacing: var(--bd-track-heading);
+    line-height: var(--bd-lh-heading);
+    text-wrap: balance;
+  }
+  .bd-num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums slashed-zero;
+    font-feature-settings: 'tnum' 1, 'zero' 1;
+  }
+
+  /* fallback page transition (when document.startViewTransition is missing) */
+  .bd-page-in {
+    animation: bd-fade-in var(--bd-dur-page) var(--bd-ease-out) both;
+  }
+  .bd-reveal {
+    animation: bd-rise-in var(--bd-dur-reveal) var(--bd-ease-out) both;
   }
 
   /* chat widget */
@@ -127,9 +359,11 @@
     @apply rounded-md bg-rust px-5 py-2.5 font-semibold text-on-rust transition hover:brightness-110 disabled:opacity-60;
   }
 
-  /* portal: cards with HUD corner brackets */
+  /* portal: cards with HUD corner brackets (v2: quieter brackets) */
   .p-card {
-    @apply relative rounded-[10px] border border-line bg-panel p-5;
+    @apply relative border border-line bg-panel p-5;
+    border-radius: var(--bd-radius-card);
+    box-shadow: var(--bd-elev-1);
   }
   .p-card::before,
   .p-card::after {
@@ -138,26 +372,33 @@
     width: 10px;
     height: 10px;
     border-color: var(--bd-signal);
-    opacity: 0.55;
+    opacity: 0.4;
     pointer-events: none;
   }
-  .p-card::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 10px; }
-  .p-card::after { right: -1px; bottom: -1px; border-right: 2px solid; border-bottom: 2px solid; border-bottom-right-radius: 10px; }
+  .p-card::before { top: -1px; left: -1px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: var(--bd-radius-card); }
+  .p-card::after { right: -1px; bottom: -1px; border-right: 2px solid; border-bottom: 2px solid; border-bottom-right-radius: var(--bd-radius-card); }
 
   .p-label {
     @apply font-mono text-[11px] tracking-[0.18em] text-muted uppercase;
   }
   .p-label::before { content: '// '; color: var(--bd-signal); opacity: 0.7; }
   .p-input {
-    @apply w-full rounded-md border border-line bg-raised px-3 py-2 text-sm text-text outline-none placeholder:text-muted/70 focus:border-signal;
+    @apply w-full rounded-md border border-line-control bg-raised px-3 py-2 text-sm text-text outline-none placeholder:text-muted/70 focus:border-signal;
+    transition: border-color var(--bd-dur-hover) var(--bd-ease-out);
   }
   .p-button {
-    @apply inline-flex h-10 items-center justify-center rounded-md bg-signal px-4 text-sm font-semibold tracking-wide text-ink uppercase transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex h-10 items-center justify-center rounded-md bg-signal px-4 text-sm font-semibold tracking-wide text-on-signal uppercase transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50;
+    transition-duration: var(--bd-dur-hover);
+    transition-timing-function: var(--bd-ease-out);
   }
   .p-button-ghost {
-    @apply inline-flex h-10 items-center justify-center rounded-md border border-line px-4 text-sm text-text transition hover:bg-raised disabled:opacity-50;
+    @apply inline-flex h-10 items-center justify-center rounded-md border border-line px-4 text-sm text-text transition hover:border-line-strong hover:bg-raised disabled:opacity-50;
+    transition-duration: var(--bd-dur-hover);
+    transition-timing-function: var(--bd-ease-out);
   }
   .p-button-danger {
     @apply inline-flex h-10 items-center justify-center rounded-md border border-danger/60 px-4 text-sm text-danger transition hover:bg-danger/10 disabled:opacity-50;
+    transition-duration: var(--bd-dur-hover);
+    transition-timing-function: var(--bd-ease-out);
   }
 }

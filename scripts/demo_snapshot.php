@@ -57,7 +57,7 @@ foreach ([
     ['faq', 'Hoe werkt de chatbot', 'De chatbot antwoordt alleen met informatie uit jouw eigen kennisbank, zoals je prijzen, openingstijden en voorwaarden. Weet de chatbot iets niet zeker, dan neemt een medewerker het gesprek over.'],
     ['faq', 'Goedkeuren van antwoorden', 'Er gaat geen e-mail naar een klant zonder dat jij of je team het antwoord hebt goedgekeurd. Goedkeuren kan in het portaal of in de app op je telefoon.'],
     ['faq', 'Ochtendrapport', 'Elke ochtend om 07:00 krijg je een rapport van één pagina met wat er is binnengekomen en wat op jouw goedkeuring wacht.'],
-    ['pricing', 'Prijzen', 'De prijs hangt af van je bedrijf en het aantal gesprekken. Na een gratis kennismaking krijg je een vaste prijs voor de installatie en een vast bedrag per maand.'],
+    ['pricing', 'Prijzen', 'De inrichting kost eenmalig € 250 tot € 500 en het abonnement kost € 49 tot € 99 per maand. Deze prijzen zijn indicatief: na een gratis kennismaking krijg je een vaste prijs voor de inrichting en een vast bedrag per maand.'],
     ['policy', 'Privacy', 'Gegevens uit de chat en het contactformulier gebruiken we alleen om je vraag te beantwoorden. We verwijderen ze na 90 dagen.'],
     ['brand_voice', 'Toon', 'We schrijven kort, zakelijk en eerlijk. We beloven nooit iets wat niet in de kennisbank staat.'],
     ['sop', 'Nieuwe klant', 'Eerst de verwerkersovereenkomst, dan pas gegevens laden. Daarna kennisbank vullen, chat testen en live zetten.'],

@@ -8,6 +8,7 @@ import {
 import { STATUS } from '../materials'
 import { MAX_AGENTS, agentPlace } from './agentPlace'
 import type { FrameRef } from './frame'
+import { labelRoom, type LabelBox } from './labelRoom'
 import { rampAt, type AgentDot } from './state'
 import { tracking, whenFontsReady } from './text'
 
@@ -47,6 +48,8 @@ function clear(eye: THREE.Vector3, self: DeptKey, x: number, y: number, z: numbe
   test(0, 0, CORE_HEIGHT)
   return open
 }
+
+const point = new THREE.Vector3()
 
 /** Names in the scene. Never the only source: every page also lists them in the DOM. */
 export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
@@ -233,19 +236,36 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
       const wanted = hover === key || focused
         ? 1
         : lit * (1 - 0.4 * ramp(18, 28, distance(x, y, z))) * clear(camera.position, key, x, y, z)
-      return { x, y, z, opacity: focused ? wanted : wanted * others }
+      return { x, y, z, focused: focused || hover === key, opacity: focused ? wanted : wanted * others }
     })
     const leader = small ? 14 : LEADER
+    const nodes = TOOLS.map(({ key }, k) => {
+      const [x, , z] = toolPosition(key)
+      const near = 1 - ramp(14, 17.5, distance(x, HALO_HEIGHT, z))
+      return { x, y: HALO_HEIGHT + 0.12, z, focused: false, opacity: rampAt(state.toolsLit, k, T) * near * others }
+    })
+    // where the shader below will put each name; names that would touch give way to the nearest
+    camera.updateMatrixWorld()
+    const names = [...tops, ...nodes]
+    const room = labelRoom(names.map((n, k): LabelBox => {
+      point.set(n.x, n.y, n.z).project(camera)
+      const halfWidth = parts.widths[k] * zoom
+      const px = (point.x * 0.5 + 0.5) * size.width
+      const outside = Math.max(-px, px - size.width)
+      return {
+        x: Math.min(Math.max(px, halfWidth + 8), Math.max(halfWidth + 8, size.width - halfWidth - 8)),
+        y: (point.y * 0.5 + 0.5) * size.height + (k < D ? leader + 2 + (CELL_H * zoom) / 2 : 22),
+        halfWidth, halfHeight: 8 * zoom,
+        distance: n.focused ? 0 : distance(n.x, n.y, n.z),
+        opacity: point.z < 1 ? n.opacity * (1 - ramp(4, 24, outside)) : 0,
+      }
+    }))
+    names.forEach((n, k) => { n.opacity *= room[k] })
     for (const t of tops) put(t.x, t.y, t.z, COLUMNS * ROWS - 1, 0, leader / 2 + 2, 1, leader, t.opacity * 0.55)
     tops.forEach((t, k) => put(t.x, t.y, t.z, k, 0, leader + 2 + (CELL_H * zoom) / 2, CELL_W * zoom, CELL_H * zoom, t.opacity,
       parts.widths[k] * zoom))
 
-    TOOLS.forEach(({ key }, k) => {
-      const [x, , z] = toolPosition(key)
-      const near = 1 - ramp(14, 17.5, distance(x, HALO_HEIGHT, z))
-      put(x, HALO_HEIGHT + 0.12, z, D + k, 0, 22, CELL_W * zoom, CELL_H * zoom,
-        rampAt(state.toolsLit, k, T) * near * others, parts.widths[D + k] * zoom)
-    })
+    nodes.forEach((n, k) => put(n.x, n.y, n.z, D + k, 0, 22, CELL_W * zoom, CELL_H * zoom, n.opacity, parts.widths[D + k] * zoom))
 
     const agents = (state.focus && open > 0 && state.agents?.[state.focus]) || []
     const total = Math.min(agents.length, MAX_AGENTS)

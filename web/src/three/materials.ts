@@ -47,7 +47,8 @@ export const SKY = {
 export const LIGHT = {
   night: {
     sky: '#2B2A26', ground: '#0B0B0A', hemi: 0.5,
-    key: '#B9C0C6', keyPower: 0.8, keyFrom: [-8, 14, 6],
+    // 0.8 in MASTER.md; lifted so the opening shot still reads on a phone outdoors
+    key: '#B9C0C6', keyPower: 1.05, keyFrom: [-8, 14, 6],
     rim: '#ECE9E1', rimPower: 0.35,
   },
   dawn: {

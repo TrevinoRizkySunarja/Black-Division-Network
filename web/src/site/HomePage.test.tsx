@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { mockFetch } from '../test/fetch'
@@ -18,5 +19,56 @@ describe('HomePage', () => {
     expect(screen.getByRole('button', { name: /chat met ons/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /inloggen/i })).toHaveAttribute('href', '/portal')
     expect(screen.queryByText(/fiets/i)).not.toBeInTheDocument()
+  })
+
+  function open(path = '/') {
+    mockFetch([])
+    render(<MemoryRouter initialEntries={[path]}><HomePage /></MemoryRouter>)
+    return userEvent.setup()
+  }
+
+  it('renders all section headings', () => {
+    open()
+    for (const name of ['Kijk binnen bij elke afdeling.', 'Jij hebt het laatste woord.', 'Om 07:00 ligt je rapport klaar.', 'Wat de chatbot nooit doet.', 'Wat het kost.', 'Vragen vooraf.', 'Neem contact op.']) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    }
+  })
+
+  it('shows the prices as indicative ranges', () => {
+    open()
+    const [, setup, monthly] = within(screen.getByRole('table', { name: 'Indicatieve prijzen' })).getAllByRole('row')
+    expect(setup).toHaveTextContent(/€\s250\s–\s€\s500\s*indicatief/)
+    expect(monthly).toHaveTextContent(/per maand.*€\s49\s–\s€\s99\s*indicatief/)
+  })
+
+  it('says which agents run, and that trading is paper and not for sale', () => {
+    open()
+    expect(screen.getByText('draaien er 10')).toBeInTheDocument()
+    expect(screen.getByText(/geen echt geld in om, het is geen advies en we verkopen het niet/)).toBeInTheDocument()
+  })
+
+  it('opens the department from the address', () => {
+    open('/#afdeling=sales')
+    expect(screen.getByRole('button', { name: /^Sales/, expanded: true })).toBeInTheDocument()
+  })
+
+  it('ignores an unknown department in the address', () => {
+    open('/#afdeling=onzin')
+    expect(screen.queryByRole('button', { name: /^(Sales|Klant|Deals)/, expanded: true })).toBeNull()
+  })
+
+  it('lets the visitor walk through the approval example', async () => {
+    const user = open()
+    await user.click(screen.getByRole('button', { name: 'Jij' }))
+    await user.click(screen.getByRole('button', { name: 'Goedkeuren' }))
+    expect(screen.getByText('Goedgekeurd.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Opnieuw proberen' }))
+    expect(screen.getByRole('button', { name: 'Goedkeuren' })).toHaveFocus()
+  })
+
+  it('opens the chat from the contact section', async () => {
+    const user = open()
+    await user.click(screen.getByRole('button', { name: 'Open de chat' }))
+    expect(screen.getByRole('button', { name: 'Sluiten' })).toHaveAttribute('aria-expanded', 'true')
   })
 })

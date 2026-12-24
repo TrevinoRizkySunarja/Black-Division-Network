@@ -25,7 +25,7 @@ export function Explore() {
         <div className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
           <h2 id="afdelingen-kop" className="bd-display text-display">Kijk binnen bij elke afdeling.</h2>
           <p className="max-w-[34rem] text-pretty text-soft">
-            Het hoofdkantoor telt {COUNTS.total} agents. Daarvan <Status dot="bg-status-running">draaien er {COUNTS.running}</Status>, {COUNTS.runningTrading} daarvan op de handelsdesk met nepgeld. Voor {COUNTS.ready} ligt een <Status dot="bg-status-ready">workflow klaar</Status>, en {COUNTS.needsTool} <Status dot="bg-status-needs-tool">wachten op een tool</Status>.
+            Het hoofdkantoor telt {COUNTS.total} agents. Nu <Status dot="bg-status-running">draaien er {COUNTS.running}</Status>, waarvan {COUNTS.runningTrading} met nepgeld op de handelsdesk. Voor {COUNTS.ready} ligt een <Status dot="bg-status-ready">workflow klaar</Status>, en {COUNTS.needsTool} <Status dot="bg-status-needs-tool">wachten op een tool</Status>.
           </p>
         </div>
         <div className="mt-10 lg:mt-14">
@@ -43,7 +43,7 @@ export function Explore() {
 
 function Status({ dot, children }: { dot: string; children: React.ReactNode }) {
   return (
-    <span className="font-medium text-text">
+    <span className="font-medium whitespace-nowrap text-text">
       <span aria-hidden="true" className={`mr-1.5 inline-block size-1.5 rounded-full align-middle ${dot}`} />
       {children}
     </span>

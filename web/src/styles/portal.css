@@ -8,7 +8,6 @@
     --pt-bar: 3.25rem;
     --pt-tabs: 3.75rem;
     --pt-tap: 2.75rem;
-    --explorer-top: calc(var(--pt-bar) + 0.5rem);
     min-height: 100svh;
     color: var(--bd-text);
     line-height: 1.5;
@@ -16,7 +15,6 @@
   .pt :where(a, button, [role='switch'], summary, label) { touch-action: manipulation; }
   .pt :where(button, a) { -webkit-tap-highlight-color: transparent; }
   .pt ::selection { background: var(--bd-signal); color: var(--bd-on-signal); }
-  .pt [id] { scroll-margin-top: calc(var(--pt-bar) + 1rem); }
 
   .pt-skip {
     position: fixed; z-index: 60; top: 0.5rem; left: 0.5rem;
@@ -53,10 +51,8 @@
     font-family: var(--font-mono); font-size: 0.8125rem; font-variant-numeric: tabular-nums;
     color: var(--bd-soft); white-space: nowrap;
   }
+  @media (width < 23rem) { .pt-clock > span { display: none; } }
   .pt-clock > span { color: var(--bd-muted); margin-right: 0.375rem; }
-  .pt .pt-theme { border-color: transparent; background: none; box-shadow: none; color: var(--bd-soft); }
-  .pt .pt-theme:hover { color: var(--bd-text); background: var(--bd-raised); }
-
   .pt-nav-link {
     position: relative;
     display: flex; align-items: center;
@@ -172,12 +168,9 @@
   .pt-sub { margin-top: 0.5rem; max-width: 40rem; font-size: 0.9375rem; color: var(--bd-soft); text-wrap: pretty; }
   .pt-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 0 0.5rem; font-size: 0.875rem; color: var(--bd-muted); }
   .pt-crumbs > span { display: inline-flex; align-items: center; gap: 0.5rem; }
-  .pt-crumbs a { display: inline-flex; align-items: center; min-height: var(--pt-tap); color: var(--bd-soft); }
+  .pt-crumbs a { display: inline-flex; align-items: center; min-width: var(--pt-tap); min-height: var(--pt-tap); color: var(--bd-soft); }
   .pt-crumbs a:hover { color: var(--bd-text); text-decoration: underline; text-underline-offset: 4px; }
   .pt-live { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; font-size: 0.8125rem; color: var(--bd-muted); }
-
-  .pt .p-label { font-size: 0.6875rem; }
-  .pt .p-label::before { opacity: 1; }
 
   /* ---------------------------------------------------------------- */
   /* Surfaces                                                          */
@@ -266,6 +259,10 @@
     background: color-mix(in srgb, var(--bd-danger) 9%, var(--bd-ink));
     font-size: 0.875rem;
   }
+  /* closes the slit between the top bar and the banner */
+  .pt-paper::before { content: ''; position: absolute; inset: calc(-0.5rem - 2px) -2px 100%; background: var(--bd-ink); margin-bottom: 2px; }
+  .pt-hq .pt-paper { position: static; }
+  .pt-hq .pt-paper::before { content: none; }
   .pt-paper > strong { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0.2em; color: var(--bd-danger); }
 
   /* ---------------------------------------------------------------- */
@@ -289,7 +286,6 @@
   @media (width >= 64rem) and (pointer: fine) {
     .pt { --pt-tap: 2.5rem; }
     .pt .p-input { font-size: 0.9375rem; }
-    .pt .pt-theme { height: 2.5rem; width: 2.5rem; }
   }
 
   /* filters and picks: a hairline chip, Phosphor edge when on */
@@ -336,6 +332,7 @@
   .pt-table { width: 100%; text-align: left; font-size: 0.875rem; border-collapse: collapse; }
   .pt-table th { padding: 0.625rem 0.75rem; font-size: 0.8125rem; font-weight: 400; color: var(--bd-muted); white-space: nowrap; }
   .pt-table td { padding: 0.625rem 0.75rem; vertical-align: top; }
+  @media (pointer: coarse) { .pt-table td { padding-block: 0.8125rem; } }
   .pt-table tbody tr { position: relative; border-top: 1px solid var(--bd-line); transition: background-color var(--bd-dur-hover); }
   .pt-table :is(th, td):first-child { padding-left: 1rem; }
   .pt-table :is(th, td):last-child { padding-right: 1rem; }
@@ -344,7 +341,7 @@
   .pt-table tr.pt-go:hover { background: var(--bd-raised); }
 
   @media (width < 48rem) { .pt-table:not(.pt-wide) { @apply pt-as-blocks; } }
-  @media (width < 80rem) { .pt-wide { @apply pt-as-blocks; } }
+  @media (width < 80rem) { .pt-table.pt-wide { @apply pt-as-blocks; } }
 
   /* ---------------------------------------------------------------- */
   /* Written text: reports and workflows                               */
@@ -367,7 +364,7 @@
   /* Login                                                             */
   /* ---------------------------------------------------------------- */
   .pt-login { position: relative; display: grid; align-content: end; overflow: hidden; }
-  .pt-skyline { position: absolute; inset: 0 0 auto; width: 100%; height: 46svh; object-fit: cover; }
+  .pt-skyline { position: absolute; inset: 0 0 auto; width: 100%; height: 52svh; mask-image: linear-gradient(#000 45%, transparent 82%); }
   .pt-login > form { position: relative; display: grid; gap: 1.25rem; padding: 1.75rem var(--bd-gutter) calc(2rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--bd-line-strong); background: var(--bd-panel); }
   .pt-login > .hero { position: relative; padding: 5rem var(--bd-gutter) 1.75rem; }
   .pt-login .hero h1 { font-size: clamp(3rem, 1rem + 8vw, 8rem); font-weight: 800; line-height: 0.86; letter-spacing: -0.045em; text-transform: uppercase; }
@@ -375,7 +372,7 @@
     .pt-login { grid-template-columns: minmax(0, 1fr) 27rem; align-content: stretch; }
     .pt-login > .hero { align-self: end; padding-bottom: 4rem; }
     .pt-login > form { align-content: center; padding: 3rem; border-top: 0; border-left: 1px solid var(--bd-line-strong); }
-    .pt-skyline { height: 100%; }
+    .pt-skyline { height: 100%; width: calc(100% - 27rem); mask-image: linear-gradient(#000 40%, transparent 78%); }
   }
 }
 
@@ -383,10 +380,10 @@
   display: block;
   & thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   & tbody { display: block; }
-  & tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.75rem 1rem; padding: 0.875rem 1rem; }
+  & tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.75rem, 1fr)); gap: 0.625rem 0.75rem; padding: 0.875rem 1rem; }
   & tbody tr:first-child { border-top: 0; }
-  & tbody td { display: block; padding: 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; }
-  & tbody td.wide { grid-column: 1 / -1; }
+  & tbody td:nth-child(n) { display: block; padding: 0; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: left; }
+  & tbody td.wide:nth-child(n) { grid-column: 1 / -1; }
   & tbody td[data-label]::before {
     display: block; margin-bottom: 0.125rem;
     font-family: var(--font-sans); font-size: 0.75rem; color: var(--bd-muted);
@@ -394,6 +391,18 @@
     content: attr(data-label) / '';
   }
 }
+
+/* What gets the focus or is scrolled to never ends up behind the bars or the PAPIER banner. */
+html:has(.pt-rail) { scroll-padding-block: 3.25rem 5rem; }
+html:has(.pt-rail):has(.pt-main > div > section > .pt-paper) { scroll-padding-top: 7rem; }
+
+/* Outside the layers: these win from the element rules in index.css and from the toggle's own utilities. */
+.pt .p-label { font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 500; letter-spacing: 0.14em; }
+.pt .p-label::before { opacity: 1; }
+.pt .pt-title { letter-spacing: -0.03em; }
+.pt-login .hero h1 { letter-spacing: -0.045em; }
+.pt .pt-theme { flex-shrink: 0; border-color: transparent; background: none; box-shadow: none; color: var(--bd-soft); }
+.pt .pt-theme:hover { color: var(--bd-text); background: var(--bd-raised); }
 
 /* ------------------------------------------------------------------ */
 /* Page transitions (View Transitions API). The frame stays, the page   */

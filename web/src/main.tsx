@@ -18,10 +18,12 @@ import { PortalLayout } from './portal/PortalLayout'
 import { ReportsPage } from './portal/ReportsPage'
 import { FormsPage } from './portal/FormsPage'
 import { UsersPage } from './portal/UsersPage'
+import { applyMotion } from './three/motion'
 import { applyStoredTheme } from './theme/ThemeToggle'
 import './index.css'
 
 applyStoredTheme()
+applyMotion()
 
 // Dev only: the 3D scene with a slider for every state. Left out of production builds.
 const HQLab = import.meta.env.DEV

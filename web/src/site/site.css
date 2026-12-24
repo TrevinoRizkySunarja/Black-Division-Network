@@ -30,6 +30,13 @@ html:has(.site) {
   outline: none;
 }
 
+/* buttons that stand next to each other speak in one voice */
+.site .p-button-ghost {
+  font-weight: 600;
+  letter-spacing: 0.025em;
+  text-transform: uppercase;
+}
+
 .site-section {
   padding-block: var(--bd-section-y);
 }
@@ -76,8 +83,12 @@ html:has(.site) {
   border-bottom: 1px solid transparent;
   transition: background-color var(--bd-dur-state) var(--bd-ease-out), border-color var(--bd-dur-state) var(--bd-ease-out);
 }
+/* over the film: just enough shade to read the links when the scene is bright behind them */
+.site-header:not(.is-solid) {
+  background: linear-gradient(rgb(6 6 5 / 0.72), rgb(6 6 5 / 0)) no-repeat;
+}
 .site-header.is-solid {
-  background: var(--bd-ink);
+  background-color: var(--bd-ink);
   border-color: var(--bd-line);
 }
 .site-nav-link {
@@ -132,26 +143,78 @@ html:has(.site) {
   }
 }
 
+/* the first beat of the still film starts under the header */
+@media (min-width: 768px) {
+  #film ol:not(.sr-only) > li:first-child {
+    padding-top: 7.5rem;
+  }
+}
+
 /* ---------------------------------------------------------------- explorer: the picture opens up */
+
+/* clip-path and not scale: the canvas measures itself, and a scaled box would give it the wrong size */
+.site-open {
+  clip-path: inset(-2rem calc((1 - var(--p, 1)) * 9% - 2rem) round var(--bd-radius-panel));
+}
 
 
 /* ---------------------------------------------------------------- approval: a stack of sheets */
 
+/* Phone: names in a row, the text of one step, the stack. The block stands still while its track scrolls by. */
+.site-track {
+  margin-top: 1.5rem;
+}
+.site-steps {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  column-gap: 0.5rem;
+}
+.site-step {
+  display: contents;
+}
+.site-step-number {
+  display: none;
+}
+.site-step h3 {
+  grid-row: 1;
+  border-bottom: 2px solid transparent;
+  color: var(--bd-muted);
+  font-size: 1.0625rem;
+  transition: color var(--bd-dur-state) var(--bd-ease-out), border-color var(--bd-dur-state) var(--bd-ease-out);
+}
+.site-step h3 button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  text-align: left;
+}
+.site-step h3:hover,
+.site-step[data-active] h3 {
+  color: var(--bd-text);
+}
+.site-step[data-active] h3 {
+  border-color: var(--bd-signal);
+}
+/* all four texts share one cell: nothing moves when the step changes, and a screen reader can read them all */
+.site-step p {
+  grid-area: 2 / 1 / 3 / -1;
+  margin-top: 0.875rem;
+  opacity: 0;
+  transition: opacity var(--bd-dur-state) var(--bd-ease-out);
+}
+.site-step[data-active] p {
+  opacity: 1;
+}
 .site-deck-frame {
   --step-x: 0.85rem;
-  position: sticky;
-  top: 4rem;
-  z-index: 1;
-  margin-inline: calc(var(--bd-gutter) * -1);
-  padding: 2.25rem var(--bd-gutter) 1.25rem;
-  background: var(--bd-ink);
+  padding: 1.75rem 0 1.5rem;
   perspective: 1500px;
 }
 .site-deck {
   position: relative;
   width: calc(100% - 1.75rem);
   max-width: 26rem;
-  height: 24.5rem;
+  height: 21.5rem;
   transform-style: preserve-3d;
   transform: rotateX(calc(4deg - var(--ty, 0) * 7deg)) rotateY(calc(-11deg + var(--tx, 0) * 9deg));
   transition: transform 700ms var(--bd-ease-out);
@@ -189,28 +252,13 @@ html:has(.site) {
 .site-stamp {
   animation: bd-rise-in var(--bd-dur-panel) var(--bd-ease-out) both;
 }
-
-.site-step {
-  position: relative;
-  display: grid;
-  grid-template-columns: 1.5rem 1fr;
-  gap: 0 0.75rem;
-  align-items: baseline;
-  padding-block: 1.5rem;
-  border-top: 1px solid var(--bd-line);
-}
-.site-step h3 {
-  transition: color var(--bd-dur-state) var(--bd-ease-out);
-}
-.site-step:not([data-active], :hover) h3 {
-  color: var(--bd-muted);
-}
-.site-step[data-active] .bd-num {
-  color: var(--bd-signal);
-}
-@media (max-width: 1023px) and (max-height: 719px) {
-  .site-deck-frame {
-    position: static;
+@media (max-width: 1023px) and (min-height: 600px) {
+  .site-track {
+    height: calc(36rem + 130svh);
+  }
+  .site-approval {
+    position: sticky;
+    top: 4.5rem;
   }
 }
 @media (min-width: 640px) {
@@ -222,24 +270,110 @@ html:has(.site) {
     width: 26rem;
   }
 }
+
+/* Wide: the steps scroll by on the left, the stack stands still on the right. */
 @media (min-width: 1024px) {
+  .site-track {
+    margin-top: 4rem;
+  }
+  .site-approval {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
+  }
+  .site-steps {
+    display: block;
+    padding-block: 8vh;
+  }
+  .site-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.5rem 1fr;
+    column-gap: 0.75rem;
+    align-items: baseline;
+    align-content: start;
+    min-height: 44svh;
+    padding-block: 2rem;
+    border-top: 1px solid var(--bd-line);
+  }
+  .site-step:last-child {
+    min-height: 30svh;
+  }
+  .site-step-number {
+    display: block;
+    grid-area: 1 / 1;
+    color: var(--bd-muted);
+    font-size: 0.9375rem;
+  }
+  .site-step[data-active] .site-step-number {
+    color: var(--bd-signal);
+  }
+  .site-step h3 {
+    grid-area: 1 / 2;
+    border: 0;
+    font-size: 1.75rem;
+  }
+  .site-step h3 button {
+    min-height: 0;
+  }
+  /* the button covers the whole step */
+  .site-step h3 button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .site-step p {
+    grid-area: 2 / 2;
+    max-width: 28rem;
+    margin-top: 0.5rem;
+    opacity: 1;
+  }
   .site-deck-frame {
+    position: sticky;
     top: max(5rem, calc(50svh - 17rem));
     align-self: start;
-    margin-inline: 0;
     padding: 4rem 6rem 2.5rem 0;
-    background: none;
   }
   .site-deck {
     height: 27.5rem;
   }
-  .site-step {
-    min-height: 44svh;
-    align-content: start;
-    padding-block: 2rem;
+}
+
+/* ---------------------------------------------------------------- chat button on narrow screens */
+
+/* Out of the way while reading down the page; back on the way up, at the end of the page, and for the keyboard. */
+@media (max-width: 1023px) {
+  .site-chat .bd-widget {
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: max(1rem, env(safe-area-inset-bottom));
   }
-  .site-step:last-child {
-    min-height: 30svh;
+  .site-chat .bd-widget > button {
+    transition: transform var(--bd-dur-panel) var(--bd-ease-out), opacity var(--bd-dur-panel) var(--bd-ease-out);
+  }
+  .site-chat[data-away] .bd-widget > button[aria-expanded='false']:not(:focus-visible) {
+    opacity: 0;
+    transform: translateY(5rem);
+    pointer-events: none;
+  }
+}
+/* On a phone only an icon. The words stay for screen readers. */
+@media (max-width: 639px) {
+  .site-chat .bd-widget > button[aria-expanded='false'] {
+    position: relative;
+    width: 3.25rem;
+    height: 3.25rem;
+    padding: 0;
+    font-size: 0;
+  }
+  .site-chat .bd-widget > button[aria-expanded='false']::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: auto;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M4 4.5h16v11.5h-9L6.5 20v-4H4Z'/%3E%3Cpath d='M8 8.8h8M8 12h5'/%3E%3C/svg%3E") center / contain;
   }
 }
 
@@ -304,13 +438,12 @@ html:has(.site) {
   background: var(--bd-line-strong);
   transform-origin: 0 50%;
 }
+/* data-motion is the visitor's choice or else the setting of the device, see three/motion.ts */
 @supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .site-rule + .site-rule::before {
-      animation: site-draw linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 35%;
-    }
+  html:not([data-motion='reduce']) .site-rule + .site-rule::before {
+    animation: site-draw linear both;
+    animation-timeline: view();
+    animation-range: entry 0% cover 35%;
   }
 }
 @keyframes site-draw {
@@ -330,6 +463,10 @@ html:has(.site) {
   gap: 1rem 4rem;
   padding-block: 2rem;
   border-top: 1px solid var(--bd-line-strong);
+}
+.site-price .bd-num {
+  letter-spacing: -0.05em;
+  word-spacing: -0.3em;
 }
 .site-prices th {
   font-weight: 400;

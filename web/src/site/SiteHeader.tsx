@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { ThemeToggle } from '../theme/ThemeToggle'
-import { prefersReducedMotion, supportsWebGL } from '../three/webgl'
+import { prefersReducedMotion, useReducedMotion } from '../three/motion'
+import { supportsWebGL } from '../three/webgl'
 import { Emblem } from './Emblem'
 import { PageLink } from './PageLink'
 import { useCurrentSection } from './motion'
@@ -25,7 +26,7 @@ export function SiteHeader({ brand }: { brand: string }) {
         <a href="#top" className="mr-auto flex min-h-11 items-center gap-3">
           <Emblem className="size-8 shrink-0" />
           <span className="leading-none">
-            <span translate="no" className="block font-display text-[0.9375rem] font-bold tracking-[0.14em] whitespace-nowrap uppercase">{brand}</span>
+            <span translate="no" className="block font-display text-[0.9375rem] font-bold tracking-[0.14em] whitespace-nowrap uppercase max-[380px]:tracking-[0.06em]">{brand}</span>
             <span className="mt-1 block text-[0.8125rem] whitespace-nowrap text-soft">AI-klantenservice</span>
           </span>
         </a>
@@ -111,9 +112,10 @@ function Menu({ current }: { current: string | null }) {
  */
 function useOverFilm(): boolean {
   const [over, setOver] = useState(() => supportsWebGL() && !prefersReducedMotion())
+  const still = useReducedMotion()
   useEffect(() => {
     const film = document.getElementById('film')
-    if (!film || typeof IntersectionObserver === 'undefined' || !supportsWebGL() || prefersReducedMotion()) {
+    if (!film || typeof IntersectionObserver === 'undefined' || still || !supportsWebGL()) {
       setOver(false)
       return
     }
@@ -129,6 +131,6 @@ function useOverFilm(): boolean {
     const again = () => { observer.disconnect(); observer = watch() }
     window.addEventListener('resize', again)
     return () => { observer.disconnect(); window.removeEventListener('resize', again) }
-  }, [])
+  }, [still])
   return over
 }

@@ -6,7 +6,7 @@ const H = 220
 const PAD = { top: 10, right: 8, bottom: 22, left: 28 }
 const PLOT_H = H - PAD.top - PAD.bottom
 
-const COLORS = { answered: 'var(--bd-signal)', handed_off: 'var(--bd-warn)', contact_forms: 'var(--bd-chart-blue)' }
+const COLORS = { answered: 'var(--bd-soft)', handed_off: 'var(--bd-warn)', contact_forms: 'var(--bd-chart-blue)' }
 
 const dayLabel = (date: string) => `${date.slice(8, 10)}-${date.slice(5, 7)}`
 
@@ -62,16 +62,18 @@ export function StackedColumns({ days }: { days: DayStat[] }) {
         <Legend color={COLORS.handed_off} label="Overgedragen" />
         <Legend color={COLORS.contact_forms} label="Contactformulieren" round />
       </ul>
-      <table className="sr-only" aria-label="Gesprekken per dag">
-        <thead>
-          <tr><th>Datum</th><th>Gesprekken</th><th>Beantwoord</th><th>Overgedragen</th><th>Contactformulieren</th></tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d.date}><td>{d.date}</td><td>{d.chats}</td><td>{d.answered}</td><td>{d.handed_off}</td><td>{d.contact_forms}</td></tr>
-          ))}
-        </tbody>
-      </table>
+      <div className="sr-only">
+        <table aria-label="Gesprekken per dag">
+          <thead>
+            <tr><th>Datum</th><th>Gesprekken</th><th>Beantwoord</th><th>Overgedragen</th><th>Contactformulieren</th></tr>
+          </thead>
+          <tbody>
+            {days.map((d) => (
+              <tr key={d.date}><td>{d.date}</td><td>{d.chats}</td><td>{d.answered}</td><td>{d.handed_off}</td><td>{d.contact_forms}</td></tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

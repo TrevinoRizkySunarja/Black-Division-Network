@@ -36,7 +36,8 @@ export function CompanyPage() {
       {!company && !error && <Loading tall />}
       {company && (
         <>
-          <section aria-label="Hoofdkantoor">
+          <section aria-labelledby="hq-title">
+            <h2 id="hq-title" className="sr-only">Hoofdkantoor</h2>
             <Suspense fallback={<HeadquartersWait />}><CompanyExplorer departments={company.departments} /></Suspense>
           </section>
           <CompanyMap company={company} />

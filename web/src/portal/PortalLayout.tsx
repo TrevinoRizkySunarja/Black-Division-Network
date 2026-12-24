@@ -85,7 +85,7 @@ export function PortalLayout() {
       <aside className="pt-rail">
         <div className="pt-brand">
           <Mark />
-          <p>{brand}</p>
+          <p translate="no">{brand}</p>
         </div>
         <nav
           aria-label="Hoofdmenu"

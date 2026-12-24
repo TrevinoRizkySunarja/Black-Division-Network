@@ -107,7 +107,8 @@ function createTowerMaterial(uniforms: Uniforms): THREE.MeshStandardMaterial {
           float room = r < .3 ? .06 : mix(.22, 1., pow((r - .3) / .7, 1.4));
           float edge = smoothstep(.0, .06, fract(vUvh.x / .3)) * smoothstep(1., .94, fract(vUvh.x / .3));
           float fall = mix(.32, 1., smoothstep(0., 1., vUvh.y));
-          float resting = r > .93 ? .07 : .006;
+          // at night a few people have left the light on
+          float resting = r > .9 ? .3 : .012;
           totalEmissiveRadiance = uLight * vec3(1.15, .86, .56) * edge * fall * (resting + on * room * 1.5);
           totalEmissiveRadiance *= mix(1., .7, uDawn);
         } else if (part == 4) {

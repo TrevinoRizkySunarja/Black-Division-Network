@@ -26,7 +26,9 @@ h1, h2, h3 {
   outline-offset: 2px;
 }
 
+/* see the note on reduced motion in styles/tokens.css */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important; animation: none !important; }
+  :root:not([data-motion='full']) *, :root:not([data-motion='full']) *::before, :root:not([data-motion='full']) *::after { transition: none !important; animation: none !important; }
 }
+:root[data-motion='reduce'] *, :root[data-motion='reduce'] *::before, :root[data-motion='reduce'] *::after { transition: none !important; animation: none !important; }
 

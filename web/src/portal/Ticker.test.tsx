@@ -23,7 +23,10 @@ beforeEach(() => {
   vi.stubGlobal('CSS', { supports: () => true })
   setMedia(false)
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  localStorage.removeItem('bd_motion')
+  vi.unstubAllGlobals()
+})
 
 const euro = (v: number) => `€ ${v.toFixed(2)}`
 
@@ -62,6 +65,12 @@ describe('Ticker', () => {
     render(<Ticker value={120} />)
     expect(screen.getByText('120')).not.toHaveAttribute('data-roll')
     expect(frames).toHaveLength(0)
+  })
+
+  it('does not count when the visitor switched motion off here', () => {
+    localStorage.setItem('bd_motion', 'reduce')
+    render(<Ticker value={120} />)
+    expect(screen.getByText('120')).not.toHaveAttribute('data-roll')
   })
 
   it('does not count where a browser would read the rolling digits aloud', () => {

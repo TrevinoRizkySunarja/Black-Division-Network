@@ -71,7 +71,7 @@ export function Captions({ feed, wide, titleAs: Title, action }: { feed: FilmFee
             {opening
               ? <Title className={`bd-display mt-4 ${wide ? 'w-[44rem] max-w-[56vw] text-[clamp(2.75rem,min(1.2rem+4.4vw,11svh),6rem)]' : 'text-[clamp(2.25rem,11.4vw,4rem)]'}`}>{cue.title}</Title>
               : <p aria-hidden="true" className="bd-display mt-3 max-w-[27rem] text-display">{cue.title}</p>}
-            <p aria-hidden="true" className={`mt-4 max-w-[27rem] text-soft ${wide ? 'text-lead leading-normal' : 'pr-12 text-body leading-normal'}`}>{cue.line}</p>
+            <p aria-hidden="true" className={`mt-4 max-w-[27rem] text-pretty text-soft ${wide ? 'text-lead leading-normal' : 'pr-12 text-body leading-normal'}`}>{cue.line}</p>
             {cue.beat === 'tools' && (
               <ul aria-hidden="true" className={`mt-6 grid max-w-[27rem] gap-x-4 gap-y-1.5 font-mono ${wide ? 'grid-cols-2 text-[13px]' : 'grid-cols-3 text-[11px]'}`}>
                 {TOOLS.map(({ key, name }, k) => (
@@ -87,7 +87,7 @@ export function Captions({ feed, wide, titleAs: Title, action }: { feed: FilmFee
       <div
         ref={tour}
         aria-hidden="true"
-        className={`[grid-area:1/1] flex items-end gap-1.5 ${wide ? 'h-[18rem]' : 'h-0 translate-y-5'}`}
+        className={`[grid-area:1/1] flex items-end gap-1.5 [@media(max-height:480px)]:hidden ${wide ? 'h-[18rem]' : 'h-0'}`}
         style={{ opacity: 0 }}
       >
         {DEPARTMENTS.map(({ key }, i) => (
@@ -104,7 +104,7 @@ export function Captions({ feed, wide, titleAs: Title, action }: { feed: FilmFee
 function boxOf(cue: Cue, wide: boolean) {
   if (cue.beat === 'establishing') return ''
   if (wide) return cue.beat === 'departments' ? 'min-h-[15rem]' : 'min-h-[19rem]'
-  return cue.beat === 'departments' ? 'min-h-[13.5rem]' : ''
+  return cue.beat === 'departments' ? 'min-h-[10.75rem]' : ''
 }
 
 /** Invisible also means out of the tab order. */
@@ -119,13 +119,15 @@ function ActionLink({ href, text, className, ref }: Action & { className: string
 
 /**
  * The same story as plain reading text, one item per beat. Visually hidden next to the film; the visible version
- * under reduced motion and without WebGL, where it carries the title and the links as well.
+ * under reduced motion and without WebGL, where it carries the title and the links as well;
+ * `children` go with the opening.
  */
-export function Story({ visible, titleAs, action, onItem }: {
+export function Story({ visible, titleAs, action, onItem, children }: {
   visible: boolean
   titleAs: TitleTag
   action: Action
   onItem?: (el: HTMLLIElement | null, index: number) => void
+  children?: ReactNode
 }) {
   return (
     <ol className={visible ? 'list-none' : 'sr-only'}>
@@ -133,10 +135,11 @@ export function Story({ visible, titleAs, action, onItem }: {
         <li
           key={beat}
           ref={(el) => { onItem?.(el, i) }}
-          className={visible ? 'flex min-h-[72svh] flex-col justify-center border-t border-line py-16 first:border-t-0' : undefined}
+          className={visible ? 'flex flex-col justify-center border-t border-line py-12 first:border-t-0 md:min-h-[64svh] md:py-16' : undefined}
         >
           {beat === 'departments' ? <DepartmentsText visible={visible} /> : <BeatText cue={inBeat(beat)[0]} visible={visible} titleAs={titleAs} />}
           {beat === 'establishing' && visible && <ActionLink {...action} className="mt-8 self-start" />}
+          {beat === 'establishing' && children}
           {beat === 'tools' && (
             <ul className={visible ? 'mt-6 grid max-w-[27rem] grid-cols-2 gap-x-4 gap-y-1.5 font-mono text-[13px]' : undefined}>
               {TOOLS.map(({ key, name }) => <li key={key}>{name}</li>)}

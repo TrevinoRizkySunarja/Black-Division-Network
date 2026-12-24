@@ -51,6 +51,7 @@ beforeEach(() => {
 })
 afterEach(() => {
   Reflect.deleteProperty(document, 'startViewTransition')
+  localStorage.removeItem('bd_motion')
   vi.unstubAllGlobals()
 })
 
@@ -147,8 +148,11 @@ describe('page transitions', () => {
     expect(screen.getByText('pagina hub')).toBeInTheDocument()
   })
 
-  it('has no transition under reduced motion', async () => {
-    setMedia(true)
+  it.each([
+    ['the device asks for less motion', () => setMedia(true)],
+    ['the visitor switched motion off here', () => localStorage.setItem('bd_motion', 'reduce')],
+  ])('has no transition when %s', async (_, off) => {
+    off()
     mockFetch([VIEWER])
     const view = stubTransitions()
     const user = userEvent.setup()

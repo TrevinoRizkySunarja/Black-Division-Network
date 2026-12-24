@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { apiFetch, fieldErrors } from '../lib/api'
-import { prefersReducedMotion } from '../three/webgl'
+import { prefersReducedMotion } from '../three/motion'
 import { useAuth } from './auth'
 import type { Knowledge, Paginated } from './types'
 import { Field, PageHeader, Tag } from './ui'
@@ -75,15 +75,15 @@ export function KnowledgePage() {
           <form ref={editor} onSubmit={save} className="p-card grid h-fit gap-4 lg:sticky lg:top-[calc(var(--pt-bar)+1rem)]" aria-label="Kennisitem">
             <h2 className="p-label">{form.id ? `Bewerk #${form.id}` : 'Nieuw item'}</h2>
             <Field label="Titel" error={errors.title}>
-              <input className="p-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={200} aria-invalid={!!errors.title} />
+              <input className="p-input" name="title" autoComplete="off" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={200} aria-invalid={!!errors.title} />
             </Field>
             <Field label="Categorie">
-              <select className="p-input" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+              <select className="p-input" name="category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
                 {Object.entries(categories).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </Field>
             <Field label="Tekst" error={errors.body}>
-              <textarea className="p-input min-h-36 leading-relaxed" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} aria-invalid={!!errors.body} />
+              <textarea className="p-input min-h-36 leading-relaxed" name="body" value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} aria-invalid={!!errors.body} />
             </Field>
             <label className="flex min-h-(--pt-tap) items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-signal" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Actief</label>
             <div className="flex gap-2">

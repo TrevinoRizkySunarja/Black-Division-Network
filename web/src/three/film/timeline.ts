@@ -47,19 +47,19 @@ const TOUR_STEP = 0.0325
 
 export const CUES: Cue[] = [
   {
-    id: 'opening', beat: 'establishing', from: -1, to: 0.115,
+    id: 'opening', beat: 'establishing', from: -1, to: 0.122,
     label: 'Het hoofdkantoor',
     title: 'Een bedrijf dat doorwerkt als jij slaapt.',
     line: 'Acht afdelingen met AI-agents en één kennisbank. Er gaat geen e-mail de deur uit zonder jouw akkoord.',
   },
   {
-    id: 'tools', beat: 'tools', from: 0.13, to: 0.28,
+    id: 'tools', beat: 'tools', from: 0.122, to: 0.283,
     label: 'De tools',
     title: 'Acht tools, één kern.',
     line: 'Elke agent krijgt alleen de tools die bij zijn werk horen. Wat er gekoppeld wordt, bepaal jij.',
   },
   {
-    id: 'core', beat: 'core', from: 0.295, to: 0.424,
+    id: 'core', beat: 'core', from: 0.283, to: 0.438,
     label: 'De kern',
     title: 'Claude leest alles.',
     line: 'Elke chat en elk formulier komt hier binnen. Klanten krijgen alleen antwoorden uit jouw kennisbank.',
@@ -69,13 +69,13 @@ export const CUES: Cue[] = [
     label: `Afdeling ${i + 1} van ${DEPARTMENTS.length}`, title: name, line,
   })),
   {
-    id: 'approval', beat: 'approval', from: 0.706, to: 0.858,
+    id: 'approval', beat: 'approval', from: 0.7, to: 0.862,
     label: 'Goedkeuren',
     title: 'Jij beslist.',
-    line: 'Een agent schrijft het antwoord, jij leest het na. Pas na jouw akkoord gaat de e-mail naar de klant.',
+    line: 'Een agent schrijft het antwoord, jij leest het na. Pas na jouw akkoord krijgt de klant het te zien.',
   },
   {
-    id: 'dawn', beat: 'dawn', from: 0.872, to: 2,
+    id: 'dawn', beat: 'dawn', from: 0.862, to: 2,
     label: '07:00',
     title: 'Je rapport ligt klaar.',
     line: 'Eén pagina: wat er die nacht gebeurde, wat er op jou wacht en wat aandacht vraagt.',
@@ -84,7 +84,7 @@ export const CUES: Cue[] = [
 
 /** Fades within its own window, so two captions never share the screen. */
 export function cueOpacity(cue: Cue, progress: number): number {
-  const fade = cue.beat === 'departments' ? 0.006 : 0.014
+  const fade = cue.beat === 'departments' ? 0.006 : 0.012
   return ramp(cue.from, cue.from + fade, progress) * (1 - ramp(cue.to - fade, cue.to, progress))
 }
 
@@ -185,7 +185,7 @@ export function filmAt(progress: number): Film {
       coreFlow: ramp(0.285, 0.405, p),
       activation,
       // the last evening light goes out over the opening shot; the morning comes back at the end
-      dawn: 0.34 * (1 - ramp(0.02, 0.15, p)) + ramp(0.85, 0.95, p),
+      dawn: 0.44 * (1 - ramp(0.02, 0.15, p)) + ramp(0.85, 0.95, p),
       focus: null,
       openness: 0,
       pending: p >= 0.72 && !approved ? { customer: 1 } : {},

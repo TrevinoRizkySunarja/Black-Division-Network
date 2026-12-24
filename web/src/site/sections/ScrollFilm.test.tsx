@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEPARTMENTS, TOOLS } from '../../three/layout'
 import { ScrollFilm } from './ScrollFilm'
@@ -35,7 +36,7 @@ function expectWholeStory() {
 }
 
 describe('ScrollFilm', () => {
-  afterEach(() => vi.unstubAllGlobals())
+  afterEach(() => { vi.unstubAllGlobals(); localStorage.clear() })
 
   describe('with motion and WebGL', () => {
     beforeEach(() => browser({ webgl: true, reducedMotion: false }))
@@ -70,11 +71,36 @@ describe('ScrollFilm', () => {
     expect(screen.queryByRole('link', { name: 'Film overslaan' })).toBeNull()
   })
 
+  it('lets a visitor with reduced motion play the film anyway, and stop it again', async () => {
+    browser({ webgl: true, reducedMotion: true })
+    render(<ScrollFilm />)
+    expect(screen.getByText(/vraagt om minder beweging/)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Film afspelen' }))
+    expect(expectWholeStory()).toHaveClass('sr-only')
+    expect(localStorage.getItem('bd_motion')).toBe('full')
+    // the button is gone, so the focus moves to the film itself
+    expect(screen.getByRole('region', { name: 'Zo werkt Black Division' })).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Stilzetten' }))
+    expect(expectWholeStory()).not.toHaveClass('sr-only')
+    expect(localStorage.getItem('bd_motion')).toBeNull()
+  })
+
+  it('can be stopped by anyone, and then says who did it', async () => {
+    browser({ webgl: true, reducedMotion: false })
+    render(<ScrollFilm />)
+    await userEvent.click(screen.getByRole('button', { name: 'Stilzetten' }))
+    expect(expectWholeStory()).not.toHaveClass('sr-only')
+    expect(screen.getByText(/Je hebt de beweging uitgezet/)).toBeInTheDocument()
+  })
+
   it('tells the story in text beside a floor plan without WebGL', () => {
     browser({ webgl: false, reducedMotion: false })
     render(<ScrollFilm />)
     expect(expectWholeStory()).not.toHaveClass('sr-only')
     expect(screen.queryByTestId('canvas')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Film afspelen' })).toBeNull()
     expect(document.querySelector('svg polygon')).not.toBeNull()
   })
 })

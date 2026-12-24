@@ -1,5 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from 'react'
-import { prefersReducedMotion, supportsWebGL } from './webgl'
+import { useReducedMotion } from './motion'
+import { supportsWebGL } from './webgl'
 
 export { prefersReducedMotion, supportsWebGL } from './webgl'
 
@@ -14,7 +15,7 @@ type StageProps = {
   className?: string
   /** Text alternative for the picture. */
   label: string
-  /** Use the fallback instead of a still 3D frame under prefers-reduced-motion. */
+  /** Use the fallback instead of a still 3D frame under reduced motion (see motion.ts). */
   fallbackOnReducedMotion?: boolean
   /** A click on the canvas that hit no tower. */
   onPointerMissed?: () => void
@@ -82,18 +83,6 @@ class LoadGuard extends Component<{ onError: () => void; children: ReactNode }, 
   render() {
     return this.state.broken ? null : this.props.children
   }
-}
-
-function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(prefersReducedMotion)
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setReduced(query.matches)
-    query.addEventListener('change', update)
-    return () => query.removeEventListener('change', update)
-  }, [])
-  return reduced
 }
 
 /** On screen (with a small margin, so it is running before it scrolls in) and in a visible tab. */

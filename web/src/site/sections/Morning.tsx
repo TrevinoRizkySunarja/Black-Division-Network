@@ -35,8 +35,8 @@ export function Morning() {
           <dl className="mt-10 max-w-[32rem]">
             {NIGHT.map(([time, text]) => (
               <div key={time} className="grid grid-cols-[6.5rem_1fr] gap-4 border-t border-[rgb(236_233_225/0.22)] py-4">
-                <dt className="bd-num pt-0.5 text-[0.9375rem]">{time}</dt>
-                <dd className="text-pretty text-soft">{text}</dd>
+                <dt className={`text-[0.9375rem] ${/^\d/.test(time) ? 'bd-num pt-0.5' : 'font-medium'}`}>{time}</dt>
+                <dd className="text-pretty">{text}</dd>
               </div>
             ))}
           </dl>

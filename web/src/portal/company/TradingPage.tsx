@@ -142,7 +142,7 @@ export function TradingPage() {
             <ul className="pt-cells sm:grid-cols-2">
               {data.agents.map((a) => (
                 <li key={a.key} className="flex min-h-18 items-center justify-between gap-4 py-2!">
-                  <Link to={`/portal/agents/${a.key}`} className="inline-flex min-h-(--pt-tap) items-center font-semibold underline-offset-4 hover:underline">{a.name}</Link>
+                  <Link to={`/portal/agents/${a.key}`} className="inline-flex min-h-(--pt-tap) min-w-11 items-center font-semibold underline-offset-4 hover:underline">{a.name}</Link>
                   <AgentSwitch
                     agentKey={a.key} name={a.name} enabled={a.enabled} locked={isLocked(a.key, a.locked)} lockReason={a.locked_reason} canManage={canManage}
                     busy={busy === a.key} onToggle={(next) => void toggle(a.key, next)}

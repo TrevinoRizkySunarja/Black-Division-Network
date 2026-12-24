@@ -81,8 +81,8 @@ export function UsersPage() {
         </div>
         <form onSubmit={add} className="p-card grid h-fit gap-4" aria-label="Teamlid toevoegen">
           <h2 className="p-label">Teamlid toevoegen</h2>
-          <Field label="Naam" error={errors.name}><input className="p-input" autoComplete="off" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={120} /></Field>
-          <Field label="E-mail" error={errors.email}><input className="p-input" type="email" autoComplete="off" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+          <Field label="Naam" error={errors.name}><input className="p-input" name="name" autoComplete="off" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={120} /></Field>
+          <Field label="E-mail" error={errors.email}><input className="p-input" type="email" name="email" autoComplete="off" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
           <Field label="Tijdelijk wachtwoord" error={errors.password}><input className="p-input" type="password" autoComplete="new-password" aria-describedby="password-rule" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
           <p id="password-rule" className="-mt-2 text-[0.8125rem] text-muted">Minimaal 12 tekens met letters en cijfers.</p>
           <Field label="Rol">

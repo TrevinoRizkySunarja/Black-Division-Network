@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from 'react'
-import { prefersReducedMotion } from '../three/webgl'
+import { prefersReducedMotion } from '../three/motion'
 
 /** First count and later changes, as --bd-dur-ticker and --bd-dur-ticker-update. */
 const FIRST_MS = 900

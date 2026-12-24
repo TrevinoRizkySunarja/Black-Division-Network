@@ -52,7 +52,7 @@ function DepartmentView({ departmentKey: key }: { departmentKey: string }) {
             <li key={a.key} aria-labelledby={`agent-${a.slug}`} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2 p-4">
               <div className="min-w-0 flex-[1_1_16rem]">
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                  <Link id={`agent-${a.slug}`} to={`/portal/agents/${a.key}`} className="-my-2.5 py-2.5 text-lg font-semibold underline-offset-4 hover:underline">{a.name}</Link>
+                  <Link id={`agent-${a.slug}`} to={`/portal/agents/${a.key}`} className="-my-2.5 min-w-11 py-2.5 text-lg font-semibold underline-offset-4 hover:underline">{a.name}</Link>
                   <StatusPill status={a.status} />
                   {a.needs_approval && <ApprovalPill />}
                 </div>

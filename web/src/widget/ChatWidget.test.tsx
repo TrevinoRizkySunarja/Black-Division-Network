@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '../test/fetch'
@@ -15,6 +15,18 @@ function setup(fakeTimers = false) {
 afterEach(() => vi.useRealTimers())
 
 describe('ChatWidget', () => {
+  it('uses the configured colour, and the brand green when the config cannot be reached', async () => {
+    const colour = () => (document.querySelector('.bd-widget') as HTMLElement).style.getPropertyValue('--w-primary')
+    mockFetch([])
+    setup()
+    expect(colour()).toBe('#3F6212')
+    cleanup()
+
+    mockFetch([{ path: '/api/widget/config', body: config }])
+    setup()
+    await waitFor(() => expect(colour()).toBe('#C2410C'))
+  })
+
   it('disables send for blank input', async () => {
     mockFetch([{ path: '/api/widget/config', body: config }])
     const user = setup()

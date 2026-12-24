@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { StageContext } from './stageContext'
 import { Effects } from './post/Effects'
+import { restoreSize } from './post/ownSize'
 
 type Props = {
   children: ReactNode
@@ -39,6 +40,9 @@ function Lifecycle({ active, onReady, onLost }: { active: boolean; onReady: () =
   const gl = useThree((s) => s.gl)
   const invalidate = useThree((s) => s.invalidate)
   const frames = useRef(0)
+
+  // first of all, before the camera and the composer read the size
+  useFrame(({ gl, size }) => restoreSize(gl, size), -10)
 
   useEffect(() => {
     if (active) invalidate()

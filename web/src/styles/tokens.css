@@ -154,8 +154,10 @@
   }
 }
 
+/* Reduced motion. three/motion.ts keeps <html data-motion>: the device setting, or what the visitor chose here.
+   The media query covers the embedded widget and the moment before the script runs. Keep both lists the same. */
 @media (prefers-reduced-motion: reduce) {
-  :root,
+  :root:not([data-motion='full']),
   :host {
     --bd-motion: 0;
     --bd-dur-press: 0ms;
@@ -175,6 +177,25 @@
     --bd-dur-ticker-update: 0ms;
     --bd-stagger: 0ms;
   }
+}
+:root[data-motion='reduce'] {
+  --bd-motion: 0;
+  --bd-dur-press: 0ms;
+  --bd-dur-hover: 0ms;
+  --bd-dur-state: 0ms;
+  --bd-dur-page: 0ms;
+  --bd-dur-page-exit: 0ms;
+  --bd-dur-panel: 0ms;
+  --bd-dur-panel-exit: 0ms;
+  --bd-dur-reveal: 0ms;
+  --bd-dur-dolly: 0ms;
+  --bd-dur-dolly-out: 0ms;
+  --bd-dur-tower-open: 0ms;
+  --bd-delay-tower-open: 0ms;
+  --bd-dur-tower-close: 0ms;
+  --bd-dur-ticker: 0ms;
+  --bd-dur-ticker-update: 0ms;
+  --bd-stagger: 0ms;
 }
 
 /* ------------------------------------------------------------------ */

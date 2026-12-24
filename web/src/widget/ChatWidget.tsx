@@ -22,7 +22,7 @@ export function ChatWidget({ widgetKey, defaultOpen = false, className = 'right-
     await chat.send(text)
   }
 
-  const style = { '--w-primary': chat.config?.primary_color ?? '#C2410C' } as CSSProperties
+  const style = { '--w-primary': chat.config?.primary_color ?? '#3F6212' } as CSSProperties
   const title = chat.config?.business_name ?? 'Chat'
 
   return (

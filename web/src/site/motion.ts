@@ -1,6 +1,6 @@
 import { useEffect, type MouseEvent, type RefObject } from 'react'
 import { useNavigate } from 'react-router'
-import { prefersReducedMotion } from '../three/webgl'
+import { prefersReducedMotion, useReducedMotion } from '../three/motion'
 
 /**
  * A film cut: the page crossfades to its next state (View Transitions, timing in styles/tokens.css). Without
@@ -23,6 +23,9 @@ export const isPlainClick = (e: MouseEvent) =>
 
 /** Brings a section to the top and moves the focus there, as following a link would. */
 export function goTo(target: HTMLElement) {
+  // Lenis (in the film) may still be gliding from a turn of the wheel and would pull the page back. It stops for a
+  // press of the middle button, as browsers do.
+  window.dispatchEvent(new PointerEvent('pointerdown', { button: 1 }))
   target.scrollIntoView?.({ block: 'start', behavior: 'instant' })
   if (!target.hasAttribute('tabindex')) target.tabIndex = -1
   target.focus({ preventScroll: true })
@@ -54,9 +57,10 @@ const smooth = (t: number) => t * t * (3 - 2 * t)
  * without an observer and under reduced motion everything stands in its final place.
  */
 export function useScrollProgress(ref: RefObject<HTMLElement | null>, from = 1, to = 0.35) {
+  const still = useReducedMotion()
   useEffect(() => {
     const el = ref.current
-    if (!el || typeof IntersectionObserver === 'undefined' || prefersReducedMotion()) return
+    if (!el || typeof IntersectionObserver === 'undefined' || still) return
     let frame = 0
     const draw = () => {
       frame = 0
@@ -81,7 +85,7 @@ export function useScrollProgress(ref: RefObject<HTMLElement | null>, from = 1, 
       cancelAnimationFrame(frame)
       el.style.removeProperty('--p')
     }
-  }, [ref, from, to])
+  }, [ref, from, to, still])
 }
 
 /** The id of the section in the middle of the screen. */
@@ -102,4 +106,30 @@ export function useCurrentSection(ids: readonly string[], onChange: (id: string 
     })
     return () => observer.disconnect()
   }, [ids, onChange])
+}
+
+/**
+ * Marks an element with data-away while the visitor scrolls down, and takes the mark off on the way up and at the
+ * end of the page. site.css uses it on narrow screens, where a floating button would lie on the text.
+ */
+export function useAwayWhileReading(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let turned = window.scrollY
+    const onScroll = () => {
+      const y = window.scrollY
+      const away = ref.current?.hasAttribute('data-away') ?? false
+      const atEnd = y + window.innerHeight > document.documentElement.scrollHeight - 80
+      // the highest or lowest point since the last change of direction
+      if (away ? y > turned : y < turned) turned = y
+      if (!away && y - turned > 24 && !atEnd) {
+        ref.current?.setAttribute('data-away', '')
+        turned = y
+      } else if (away && (turned - y > 24 || atEnd)) {
+        ref.current?.removeAttribute('data-away')
+        turned = y
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [ref])
 }

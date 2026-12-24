@@ -1,5 +1,7 @@
+import { flushSync } from 'react-dom'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from 'react'
 import { STILLS, filmAt, frameAt, type Film, type FilmFeed } from '../../three/film/timeline'
+import { chooseMotion, deviceReducesMotion, useReducedMotion } from '../../three/motion'
 import { DEPARTMENTS, HALO_RADIUS, TOOLS, toolPosition, towerPosition } from '../../three/layout'
 import { CameraRig, HQScene } from '../../three/lazy'
 import { Stage, supportsWebGL } from '../../three/Stage'
@@ -13,6 +15,8 @@ type Props = {
   /** the call to action at the start and at the end */
   action?: { href: string; text: string }
 }
+/** `play` is null when there is no film to play. */
+type VersionProps = Required<Props> & { play: ((on: boolean) => void) | null }
 const ACTION = { href: '#contact', text: 'Plan een kennismaking' }
 const LABEL = 'Het hoofdkantoor in 3D: acht torens rond een kern, met een ring van acht tools erboven.'
 /** The film plays at night in both themes, so it brings its own copy of the night palette (styles/tokens.css). */
@@ -28,15 +32,23 @@ const NIGHT = {
 /**
  * The scroll film. A tall section with a sticky stage: native scroll is the only input, so keys, touch and the
  * scrollbar work as always and scrolling back rewinds. Under reduced motion, or without WebGL, the same story is a
- * list to read, with one still picture per beat.
+ * list to read, with one still picture per beat. The visitor can switch between the two (three/motion.ts).
  */
 export function ScrollFilm({ titleAs = 'h2', action = ACTION }: Props) {
-  const reducedMotion = useMedia('(prefers-reduced-motion: reduce)')
+  const reducedMotion = useReducedMotion()
   const [webgl] = useState(supportsWebGL)
+  const section = useRef<HTMLElement>(null)
+
+  /** The other version has another length, so it starts at its beginning. */
+  function play(on: boolean) {
+    flushSync(() => chooseMotion(on))
+    section.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' })
+    section.current?.focus({ preventScroll: true })
+  }
   const Version = webgl && !reducedMotion ? FilmVersion : StillVersion
   return (
-    <section aria-label="Zo werkt Black Division" className="relative bg-void text-text" style={NIGHT}>
-      <Version titleAs={titleAs} action={action} />
+    <section ref={section} tabIndex={-1} aria-label="Zo werkt Black Division" className="relative bg-void text-text outline-none!" style={NIGHT}>
+      <Version titleAs={titleAs} action={action} play={webgl ? play : null} />
       <div id="na-de-film" className="absolute bottom-0" />
     </section>
   )
@@ -44,10 +56,12 @@ export function ScrollFilm({ titleAs = 'h2', action = ACTION }: Props) {
 
 // ------------------------------------------------------------------ the film
 
-function FilmVersion({ titleAs, action }: Required<Props>) {
+function FilmVersion({ titleAs, action, play }: VersionProps) {
   const wide = useMedia('(min-width: 640px) and (min-aspect-ratio: 5/4)')
-  // a phone on its side: the caption takes more of the width, so the building moves over a little further
+  // On a phone on its side, and a little on a small tablet, the caption takes more of the width. The building then
+  // moves further over; on the phone it also stays there at dawn.
   const low = useMedia('(max-height: 480px)')
+  const small = useMedia('(max-width: 1100px)')
   const [reel] = useState(createReel)
   const track = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLSpanElement>(null)
@@ -57,8 +71,9 @@ function FilmVersion({ titleAs, action }: Required<Props>) {
   }), [reel])
   const frame = useCallback((progress: number): [number, number] => {
     const [x, y] = frameAt(progress, wide)
-    return [wide && low ? x + 0.07 : x, y]
-  }, [wide, low])
+    if (!wide) return [x, y]
+    return [low ? 0.27 : small ? x + 0.035 : x, y]
+  }, [wide, low, small])
 
   return (
     // 560svh of film. The stage is as tall as the largest viewport, so a phone's address bar never uncovers a gap.
@@ -82,10 +97,11 @@ function FilmVersion({ titleAs, action }: Required<Props>) {
             <Prop wide={wide} em="min(1rem, 100cqh / 29, 100cqw / 25.5)"><ReportBeat feed={reel.feed} /></Prop>
           </div>
           <div className={`absolute flex items-center gap-4 ${wide ? 'bottom-8 left-[max(var(--bd-gutter),calc((100vw-90rem)/2))]' : 'bottom-3 left-[var(--bd-gutter)]'}`}>
-            <span aria-hidden="true" className="h-px w-24 bg-line-control">
+            <span aria-hidden="true" className={`h-px bg-line-control ${wide ? 'w-24' : 'w-10'}`}>
               <span ref={line} className="block h-full origin-left bg-text" style={{ transform: 'scaleX(0)' }} />
             </span>
             <a href="#na-de-film" className="pointer-events-auto py-2 text-sm text-soft underline-offset-4 hover:text-text hover:underline">Film overslaan</a>
+            <button type="button" onClick={() => play?.(false)} className="pointer-events-auto cursor-pointer py-2 text-sm text-soft underline-offset-4 hover:text-text hover:underline">Stilzetten</button>
           </div>
         </div>
       </div>
@@ -195,7 +211,7 @@ function useScrollProgress(track: React.RefObject<HTMLElement | null>, onProgres
 
 const CENTRED = (): [number, number] => [0, 0]
 
-function StillVersion({ titleAs, action }: Required<Props>) {
+function StillVersion({ titleAs, action, play }: VersionProps) {
   const [reel] = useState(createReel)
   const items = useRef<(HTMLLIElement | null)[]>([])
 
@@ -219,7 +235,19 @@ function StillVersion({ titleAs, action }: Required<Props>) {
         </Stage>
       </div>
       <div className="px-[var(--bd-gutter)] md:px-0">
-        <Story visible titleAs={titleAs} action={action} onItem={(el, i) => { items.current[i] = el }} />
+        <Story visible titleAs={titleAs} action={action} onItem={(el, i) => { items.current[i] = el }}>
+          {play && (
+            <div className="mt-10 max-w-[30rem] border-t border-line pt-6">
+              <p className="text-soft">
+                {deviceReducesMotion() ? 'Je apparaat vraagt om minder beweging, dus deze pagina staat stil.' : 'Je hebt de beweging uitgezet, dus deze pagina staat stil.'}
+              </p>
+              <button type="button" onClick={() => play(true)} className="p-button-ghost mt-4 h-11 cursor-pointer gap-2.5 border-line-control">
+                <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3" fill="currentColor"><path d="M2 1v10l9-5z" /></svg>
+                Film afspelen
+              </button>
+            </div>
+          )}
+        </Story>
       </div>
     </div>
   )

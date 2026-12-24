@@ -5,7 +5,7 @@ import { PageLink } from './PageLink'
 export function SiteFooter({ brand }: { brand: string }) {
   return (
     <footer className="border-t border-line">
-      <div className="mx-auto grid max-w-[75rem] gap-x-16 gap-y-10 px-[var(--bd-gutter)] pt-16 pb-28 md:grid-cols-[1fr_auto]">
+      <div className="mx-auto grid max-w-[75rem] gap-x-16 gap-y-10 px-[var(--bd-gutter)] pt-16 pb-28 lg:grid-cols-[1fr_auto]">
         <div className="flex items-start gap-4">
           <Emblem className="size-12 shrink-0" />
           <div>
@@ -15,7 +15,7 @@ export function SiteFooter({ brand }: { brand: string }) {
             </p>
           </div>
         </div>
-        <nav aria-label="Voettekst" className="-ml-3 flex flex-wrap content-start md:justify-end">
+        <nav aria-label="Voettekst" className="-ml-3 flex flex-wrap content-start lg:justify-end">
           {[['#afdelingen', 'Afdelingen'], ['#prijzen', 'Prijzen'], ['#privacy', 'Privacy'], ['#contact', 'Contact']].map(([href, label]) => (
             <a key={href} href={href} className="site-nav-link">{label}</a>
           ))}

@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
-import { prefersReducedMotion } from '../../three/webgl'
+import { prefersReducedMotion } from '../../three/motion'
 
 const QUESTION = 'Mijn bestelling is niet aangekomen. Ik wil graag mijn geld terug.'
-const DRAFT = 'Wat vervelend dat je bestelling niet is aangekomen. We zoeken uit waar het pakket is gebleven en komen hier zo snel mogelijk op terug.'
+const DRAFT = 'Wat vervelend dat je bestelling niet is aangekomen. We zoeken uit waar het pakket is en komen hier snel op terug.'
+
+const WIDE = '(min-width: 1024px)'
 
 const STEPS = [
   ['Tracker', 'Registreert het bericht, ook midden in de nacht.'],
@@ -13,21 +15,8 @@ const STEPS = [
 
 /** One message on its way through the checks, as a stack of sheets. The last one is really yours to approve. */
 export function Approval() {
-  const [active, setActive] = useState(0)
-  const steps = useRef<(HTMLLIElement | null)[]>([])
+  const { active, choose, track, block, steps } = useSteps(STEPS.length)
   const deck = useRef<HTMLDivElement>(null)
-
-  // The last step that has come up past the lower middle of the screen brings its sheet to the front. This runs on
-  // a crossing only, so a step chosen by hand stays until the visitor scrolls on.
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(() => {
-      const passed = steps.current.filter((el) => el && el.getBoundingClientRect().top < window.innerHeight * 0.66)
-      setActive(Math.max(0, passed.length - 1))
-    }, { rootMargin: '0px 0px -34% 0px' })
-    steps.current.forEach((el) => { if (el) observer.observe(el) })
-    return () => observer.disconnect()
-  }, [])
 
   function tilt(e: PointerEvent<HTMLDivElement>) {
     if (e.pointerType !== 'mouse' || prefersReducedMotion()) return
@@ -55,50 +44,103 @@ export function Approval() {
           Staat het antwoord in je kennisbank, dan antwoordt de chatbot meteen. Bij een klacht, een terugbetaling of twijfel gaat het bericht langs deze vier stappen.
         </p>
 
-        <div className="mt-10 grid gap-x-16 lg:mt-16 lg:grid-cols-2">
-          <div className="site-deck-frame lg:order-2" onPointerMove={tilt} onPointerLeave={level}>
-            <div ref={deck} className="site-deck" role="group" aria-label="Voorbeeld van een bericht op weg naar jouw goedkeuring">
-              {sheets.map(([title, body], i) => (
-                <div
-                  key={title}
-                  className="site-sheet"
-                  inert={i !== active}
-                  data-place={i < active ? 'past' : i === active ? 'front' : 'behind'}
-                  style={{ '--d': i - active } as CSSProperties}
+        <div ref={track} className="site-track">
+          <div ref={block} className="site-approval">
+            <ol className="site-steps">
+              {STEPS.map(([name, text], i) => (
+                <li
+                  key={name}
+                  ref={(el) => { steps.current[i] = el }}
+                  data-active={i === active || undefined}
+                  className="site-step"
                 >
-                  <div className="flex items-baseline justify-between gap-4 border-b border-line px-5 py-3.5">
-                    <p className="bd-heading text-[1.0625rem]">{title}</p>
-                    <span className="text-[0.8125rem] text-muted">Voorbeeld</span>
-                  </div>
-                  <div className="flex grow flex-col p-5">{body}</div>
-                </div>
+                  <span aria-hidden="true" className="site-step-number bd-num">{i + 1}</span>
+                  <h3 className="bd-heading">
+                    <button type="button" aria-current={i === active ? 'step' : undefined} onClick={() => choose(i)}>{name}</button>
+                  </h3>
+                  <p className="text-pretty text-soft">{text}</p>
+                </li>
               ))}
+            </ol>
+            <div className="site-deck-frame" onPointerMove={tilt} onPointerLeave={level}>
+              <div ref={deck} className="site-deck" role="group" aria-label="Voorbeeld van een bericht op weg naar jouw goedkeuring">
+                {sheets.map(([title, body], i) => (
+                  <div
+                    key={title}
+                    className="site-sheet"
+                    inert={i !== active}
+                    data-place={i < active ? 'past' : i === active ? 'front' : 'behind'}
+                    style={{ '--d': i - active } as CSSProperties}
+                  >
+                    <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 py-2.5 lg:px-5 lg:py-3.5">
+                      <p className="bd-heading text-[1.0625rem]">{title}</p>
+                      <span className="text-[0.8125rem] text-muted">Voorbeeld</span>
+                    </div>
+                    <div className="flex grow flex-col p-4 lg:p-5">{body}</div>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
-
-          <ol className="lg:order-1 lg:py-[8vh]">
-            {STEPS.map(([name, text], i) => (
-              <li
-                key={name}
-                ref={(el) => { steps.current[i] = el }}
-                data-active={i === active || undefined}
-                className="site-step"
-              >
-                <span aria-hidden="true" className="bd-num text-[0.9375rem] text-muted">{i + 1}</span>
-                <div>
-                  <h3 className="bd-heading text-[1.375rem] lg:text-[1.75rem]">
-                    {/* the button covers the whole step */}
-                    <button type="button" aria-current={i === active ? 'step' : undefined} onClick={() => setActive(i)} className="text-left after:absolute after:inset-0">{name}</button>
-                  </h3>
-                  <p className="mt-2 max-w-[28rem] text-pretty text-soft">{text}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
         </div>
       </div>
     </section>
   )
+}
+
+/**
+ * Which step is up. Scrolling decides: beside each other (wide) the last step past the lower middle of the screen;
+ * on a phone the whole block stands still while the track scrolls by, and the distance is divided over the steps.
+ * A phone too low for that gets no track; there the steps are only buttons.
+ */
+function useSteps(count: number) {
+  const [active, setActive] = useState(0)
+  const track = useRef<HTMLDivElement>(null)
+  const block = useRef<HTMLDivElement>(null)
+  const steps = useRef<(HTMLLIElement | null)[]>([])
+
+  /** The scroll distance of the track on a phone, 0 when there is none. */
+  const travel = () => (track.current && block.current ? track.current.offsetHeight - block.current.offsetHeight : 0)
+
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined' || !track.current) return
+    let frame = 0
+    let last = 0
+    const measure = () => {
+      frame = 0
+      let next = last
+      if (travel() > 8) {
+        const passed = block.current!.getBoundingClientRect().top - track.current!.getBoundingClientRect().top
+        next = Math.min(count - 1, Math.floor((passed / travel()) * count))
+      } else if (window.matchMedia(WIDE).matches) {
+        next = Math.max(0, steps.current.filter((el) => el && el.getBoundingClientRect().top < window.innerHeight * 0.66).length - 1)
+      }
+      // only a change counts, so a step chosen by hand stays until the visitor scrolls on
+      if (next !== last) setActive(next)
+      last = next
+    }
+    const request = () => { frame ||= requestAnimationFrame(measure) }
+    const observer = new IntersectionObserver(([entry]) => {
+      window.removeEventListener('scroll', request)
+      if (entry.isIntersecting) window.addEventListener('scroll', request, { passive: true })
+      request()
+    })
+    observer.observe(track.current)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('scroll', request)
+      cancelAnimationFrame(frame)
+    }
+  }, [count])
+
+  function choose(i: number) {
+    const distance = travel()
+    if (distance <= 8 || !track.current || !block.current) return setActive(i)
+    // on the track the step belongs to a place, so go there
+    const start = track.current.getBoundingClientRect().top + window.scrollY - parseFloat(getComputedStyle(block.current).top)
+    window.scrollTo({ top: start + (distance * (i + 0.5)) / count, behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
+  }
+  return { active, choose, track, block, steps }
 }
 
 const Bubble = ({ children }: { children: ReactNode }) => (
@@ -127,8 +169,8 @@ function Assessment() {
 function Handoff() {
   return (
     <>
-      <Bubble>{QUESTION}</Bubble>
-      <p className="mt-3 ml-auto max-w-[88%] rounded-card bg-signal-dim px-4 py-3 leading-normal">
+      <div className="mb-3 hidden lg:block"><Bubble>{QUESTION}</Bubble></div>
+      <p className="ml-auto max-w-[88%] rounded-card bg-signal-dim px-4 py-3 leading-normal">
         Daar kijkt een collega even naar. Laat hieronder je naam en e-mailadres achter, dan krijg je zo snel mogelijk antwoord, hier in de chat en per mail.
       </p>
       <Facts rows={[['Voor jou', 'Concept-antwoord klaar']]} />
@@ -174,13 +216,13 @@ function Decision() {
         readOnly={state !== 'open'}
         onChange={(e) => setText(e.target.value)}
         maxLength={400}
-        className="site-input mt-2 min-h-32 grow resize-none read-only:text-soft"
+        className="site-input mt-1.5 min-h-24 grow resize-none read-only:text-soft"
       />
-      <div className="mt-4 min-h-[6.25rem]">
+      <div className="mt-3 min-h-[6.5rem] lg:mt-4">
         {state === 'open' ? (
           <div className="grid grid-cols-2 gap-2">
             <button ref={approve} type="button" className="p-button h-12!" disabled={text.trim() === ''} onClick={() => setState('approved')}>Goedkeuren</button>
-            <button type="button" className="p-button-ghost h-12! uppercase" onClick={() => setState('rejected')}>Afwijzen</button>
+            <button type="button" className="p-button-ghost h-12!" onClick={() => setState('rejected')}>Afwijzen</button>
           </div>
         ) : (
           <div className="site-stamp">

@@ -151,7 +151,7 @@ export function FormsPage() {
           </div>
           {selected !== null ? (
             <div className="grid grid-cols-[minmax(0,1fr)] gap-1 lg:sticky lg:top-[calc(var(--pt-bar)+1rem)]">
-              <button ref={back} type="button" className="pt-quiet -ml-3 inline-flex items-center gap-2 justify-self-start" onClick={close}>
+              <button ref={back} type="button" className="pt-quiet -ml-3 inline-flex items-center gap-2 justify-self-start lg:hidden" onClick={close}>
                 <Icon name="back" size={16} />Terug naar de lijst
               </button>
               <FormDetail key={selected} id={selected} onChanged={() => setVersion((v) => v + 1)} />

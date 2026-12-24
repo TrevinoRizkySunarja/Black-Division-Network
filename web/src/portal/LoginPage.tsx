@@ -33,7 +33,7 @@ export function LoginPage() {
       <Skyline />
       <div className="hero">
         <p className="p-label">Night operations</p>
-        <h1 className="mt-4">{brand.split(' ').map((word) => <span key={word} className="block">{word}</span>)}</h1>
+        <h1 className="mt-4" translate="no">{brand.split(' ').map((word) => <span key={word} className="block">{word}</span>)}</h1>
       </div>
       <form onSubmit={submit} className="bd-page-in">
         <div>

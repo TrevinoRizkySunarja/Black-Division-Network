@@ -25,7 +25,7 @@ type SwitchProps = {
 /** On/off for one agent. Without manage-agents it is text only; locked agents get a switch that cannot move. */
 export function AgentSwitch({ agentKey, name, enabled, locked, lockReason, canManage, busy = false, onToggle }: SwitchProps) {
   return (
-    <div className="flex shrink-0 flex-col items-end">
+    <div className="flex shrink-0 flex-wrap items-center justify-end gap-x-4 sm:flex-col sm:items-end">
       <div className="flex items-center gap-1">
         <span className={`min-w-6 text-right text-sm ${enabled ? 'text-text' : 'text-muted'}`}>{enabled ? 'aan' : 'uit'}</span>
         {canManage && (

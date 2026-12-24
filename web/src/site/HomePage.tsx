@@ -3,7 +3,7 @@ import { ChatWidget } from '../widget/ChatWidget'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
 import { departmentFromHash } from './departmentHash'
-import { goTo, useSectionLinks } from './motion'
+import { goTo, useAwayWhileReading, useSectionLinks } from './motion'
 import { Approval } from './sections/Approval'
 import { Contact } from './sections/Contact'
 import { Explore } from './sections/Explore'
@@ -21,6 +21,7 @@ const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black 
 export function HomePage() {
   const onLinkClick = useSectionLinks()
   const chat = useRef<HTMLDivElement>(null)
+  useAwayWhileReading(chat)
 
   // The page is drawn after the browser looked for the address' #section, so go there now.
   useEffect(() => {
@@ -55,7 +56,7 @@ export function HomePage() {
         </div>
       </main>
       <SiteFooter brand={brand} />
-      <div ref={chat}><ChatWidget widgetKey={widgetKey} /></div>
+      <div ref={chat} className="site-chat"><ChatWidget widgetKey={widgetKey} /></div>
     </div>
   )
 }

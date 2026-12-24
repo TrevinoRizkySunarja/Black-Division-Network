@@ -75,11 +75,13 @@ Money is whole cents everywhere. VAT is computed once per rate, rounded half up.
 
 ## Build order
 
-1. Money, price book, clients, documents with freezing and hashing (API). **Started.**
-2. Mail after commit; the `document_send` approval type for proposals drafted by the Proposer agent.
-3. The client page and the owner screens (portal, then app).
-4. PDF with dompdf: no remote files, no embedded PHP, fonts from one folder.
-5. Agreement templates with the CONCEPT watermark.
+1. Done: money, price book, clients, proposals with freezing and hashing (API and portal).
+2. Done: the client page behind a secret link, agreement, kickoff with calendar buttons.
+3. Done: the PDF (dompdf, no remote files, no PHP, stored once), a renewable link, proposals in the app.
+4. Next: e-mail to the client after the commit, and proposals drafted by the Proposer agent in the approval queue.
+   Needs a mail provider, so it comes with hosting.
+5. Waiting: agreement and processing agreement. The texts must come from a lawyer or a trusted template; the
+   software only fills in the fields. No text is written by AI.
 
 ## Sources checked by the legal view (23 December 2026)
 

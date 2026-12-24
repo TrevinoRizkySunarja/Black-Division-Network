@@ -31,7 +31,7 @@ Four stages. Every change walks through all of them, in order.
 - Web: type-check, Vitest, both builds and `npm audit`.
 - Mobile: type-check, Jest and `npm audit`.
 - **Smoke:** boots the API on SQLite and the agents on the fake model with the trading loop off, writes the
-  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (17 steps).
+  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (18 steps).
 
 Run the smoke test yourself against local servers (API on 8000, a second API on 8001, agents on 8100):
 

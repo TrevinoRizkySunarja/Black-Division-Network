@@ -14,7 +14,8 @@ Prefer the environment variable for the service token: a flag shows up in the pr
 Secrets and passwords are never printed.
 
 What a run changes: it resets the paper trading account (the API allows 3 resets per hour), and books one
-small paper trade under the agent name "smoke". The agent it switches off is put back as it was.
+small paper trade under the agent name "smoke". It keeps one withdrawn proposal for the client "Smoke test", because
+sent proposals are never deleted. The agent it switches off is put back as it was.
 """
 import argparse
 import http.client
@@ -38,7 +39,7 @@ class Client:
     def __init__(self, base):
         self.base = base.rstrip("/")
 
-    def request(self, method, path, body=None, token=None, query=None, raw=False, service=None):
+    def request(self, method, path, body=None, token=None, query=None, raw=False, service=None, document=None):
         url = self.base + path
         if query:
             url += "?" + urllib.parse.urlencode(query)
@@ -51,6 +52,8 @@ class Client:
             headers["Authorization"] = "Bearer " + token
         if service:
             headers["X-Service-Token"] = service
+        if document:
+            headers["X-Document-Token"] = document
         req = urllib.request.Request(url, data=data, method=method, headers=headers)
         try:
             with urllib.request.urlopen(req, timeout=60) as res:
@@ -327,6 +330,40 @@ def run(args):
         check(any(p["open_reason"] == trade["reason"] for p in b["positions_closed"]),
               "the closed position is not in the trade log")
 
+    @step("proposal is fixed, the client opens it and gets the pdf")
+    def _():
+        own = {"token": state["token"]}
+        price = {"name": "Smoke test", "unit": "once", "cents": 12345, "vat_bp": 2100, "is_active": True}
+        s, _b, _h = c.request("PUT", "/api/prices/smoke_test", price, **own)
+        expect(s, [200, 201], "price book")
+        state["price"] = price
+        s, b, _h = c.request("GET", "/api/clients", **own)
+        expect(s, 200, "clients")
+        client = next((x for x in b["data"] if x["company"] == "Smoke test"), None)
+        if client is None:
+            s, b, _h = c.request("POST", "/api/clients", {"company": "Smoke test", "contact_name": "Smoke",
+                                                          "email": "smoke@example.test"}, **own)
+            expect(s, 201, "new client")
+            client = b["data"]
+        s, b, _h = c.request("POST", f"/api/clients/{client['id']}/proposals",
+                             {"items": [{"key": "smoke_test"}], "valid_days": 1}, **own)
+        expect(s, 201, "draft proposal")
+        state["proposal"] = path = f"/api/documents/{b['data']['uuid']}"
+        s, b, _h = c.request("POST", path + "/send", **own)
+        expect(s, 200, "fix proposal")
+        link = b["data"]["token"]
+        s, b, _h = c.request("GET", "/api/public/document", document=link)
+        expect(s, 200, "client opens the link")
+        check(b["data"]["content"]["totals"]["once"] == {"net": 12345, "vat": 2592, "gross": 14937}, "wrong amounts")
+        s, pdf, _h = c.request("GET", "/api/public/document/pdf", raw=True, document=link)
+        expect(s, 200, "pdf")
+        check(pdf[:5] == b"%PDF-" and len(pdf) > 3000, "the pdf is empty or not a pdf")
+        s, _b, _h = c.request("POST", path + "/withdraw", **own)
+        expect(s, 200, "withdraw")
+        state.pop("proposal")
+        s, _b, _h = c.request("GET", "/api/public/document", document=link)
+        expect(s, 404, "a withdrawn link")
+
     failed = None
     try:
         for name, fn in steps:
@@ -359,6 +396,11 @@ def run(args):
         if state.get("agent_restore"):
             path, enabled = state["agent_restore"]
             cleanup(f"set {path} back to enabled={enabled}", (200,), "PATCH", path, {"enabled": enabled}, token=state["token"])
+        if state.get("proposal"):
+            cleanup("withdraw the smoke proposal", (200,), "POST", state["proposal"] + "/withdraw", token=state["token"])
+        if state.get("price"):  # out of the price book again, so nobody can pick it
+            cleanup("switch the smoke price off", (200,), "PUT", "/api/prices/smoke_test",
+                    {**state["price"], "is_active": False}, token=state["token"])
         # Remove the temporary viewer so repeated runs leave the team list alone.
         if state.get("viewer_id"):
             cleanup("remove the smoke viewer", (200, 204), "DELETE", f"/api/users/{state['viewer_id']}", token=state["token"])

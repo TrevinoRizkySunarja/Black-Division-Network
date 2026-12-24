@@ -24,7 +24,8 @@ return new class extends Migration
             $table->string('status', 6)->default('open');
             $table->string('open_reason', 500);
             $table->string('close_reason', 500)->nullable();
-            $table->timestamp('opened_at');
+            // dateTime: MySQL 5.7 and old MariaDB add ON UPDATE to the first NOT NULL timestamp.
+            $table->dateTime('opened_at');
             $table->timestamp('closed_at')->nullable();
             $table->timestamps();
 

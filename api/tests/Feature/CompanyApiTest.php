@@ -234,3 +234,14 @@ it('service registry lists every agent with enabled', function () {
         ->toBe(['key' => 'trading.entry', 'slug' => 'entry', 'enabled' => false, 'status' => 'running'])
         ->and(collect($response->json('data'))->firstWhere('slug', 'risk')['enabled'])->toBeTrue();
 });
+
+it('sync-company keeps what the owner changed in the app', function () {
+    $this->actingAs(companyUser('owner'), 'sanctum');
+    $this->patchJson('/api/agents/trading.entry', ['enabled' => false, 'workflow' => '## Doel mijn eigen tekst'])->assertOk();
+    $this->patchJson('/api/agents/customer.triage', ['enabled' => false])->assertOk();
+
+    $this->artisan('blackdivision:sync-company')->assertSuccessful();
+
+    $this->getJson('/api/agents/trading.entry')->assertJsonPath('agent.enabled', false)->assertJsonPath('agent.workflow', '## Doel mijn eigen tekst');
+    $this->getJson('/api/agents/customer.triage')->assertJsonPath('agent.enabled', false);
+});

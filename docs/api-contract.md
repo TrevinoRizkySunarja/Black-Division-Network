@@ -36,8 +36,8 @@ strings in responses; requests may send strings or numbers.
 | `POST /api/service/trading/positions` | `{"agent","pair","side","size","entry_price","stop_price","target_price"?,"fee","reason"}` | 201 `{"id"}`; 422 when a field is invalid or the account is halted (then with `halted_until`) |
 | `PATCH /api/service/trading/positions/{id}` | move the stop: `{"stop_price","agent"?,"reason"?}`, or close: `{"exit_price","fee","reason","agent"?}`, never both | 200 `{"data":position + {"status","exit_price","pnl","close_reason","closed_at"}}`; already closed → 409 |
 | `POST /api/service/trading/equity` | `{"equity"}` | 201 `{"data":{"at","equity"}}` |
-| `POST /api/service/trading/halt` | `{"until":ISO in the future,"reason","agent"?}` | 200 `{"data":{"halted_until"}}` |
-| `POST /api/service/trading/snapshot` | `{"marks":{pair:price},"news"?:{"state":"quiet"\|"loud","since"?,"reason"?,"headlines"?:[{"title","url"?,"at"?}]},"risk"?:{"daily_loss_used","exposure"}}` | 200 `{"ok":true}`; kept for 10 minutes |
+| `POST /api/service/trading/halt` | `{"until":ISO in the future,"reason","agent"?,"reset_at"?}` | 200 `{"data":{"halted_until","ignored":bool}}` |
+| `POST /api/service/trading/snapshot` | `{"marks":{pair:price},"marks_at"?:ISO,"news"?:{"state":"quiet"\|"loud","since"?,"reason"?,"headlines"?:[{"title","url"?,"at"?}]},"risk"?:{"daily_loss_used","exposure"}}` | 200 `{"ok":true}`; kept for 10 minutes |
 
 - `position` = `{"id","pair","side","agent","size","entry_price","stop_price","target_price","fees","open_reason","opened_at"}`.
 - `pair` ∈ `BTC/EUR, ETH/EUR`; `side` ∈ `long, short`; `agent` is a slug such as `entry`. Sizes and prices are at least `0.00000001`.
@@ -46,6 +46,13 @@ strings in responses; requests may send strings or numbers.
 - Open: `cash -= fee`. Close: `gross = (exit - entry) × size` for a long, `(entry - exit) × size` for a short;
   `cash += gross - fee`; `pnl = gross - both fees`. Fees round up; cash and P&L round down.
 - A halt blocks new positions only. Stops and closes keep working.
+- `reset_at` on a halt is `account.reset_at` from the state the tick started with (`null` when the account was never
+  reset). If the account was reset since, the halt is ignored: `"ignored":true`, and nothing changes. Without the field
+  the halt always counts.
+- `marks_at` is the time of the oldest quote in `marks`. Without it, or when it lies in the future, the time of receipt
+  counts.
+- `day_start_equity` is the last equity point before midnight in Amsterdam, else the first point of today, else the
+  starting equity. Points from before the last reset never count. On the day of a reset it is the starting equity.
 - Ledger writes add an activity event: `trading.opened`, `trading.stop_moved`, `trading.closed` or `trading.halted`. The
   first three carry `position_id` in the payload, and `opened` and `stop_moved` also carry `stop_price`. Equity points and
   snapshots add none, except that a change of the news state adds `trading.news_loud` or `trading.news_quiet`.
@@ -116,6 +123,7 @@ Every role can read these. A role without the ability gets 403 on the writes.
                       "unrealised_pnl": "...", "fees": "...", "open_reason": "...", "opened_at": "..."}],
   "positions_closed": [{"...": "...", "exit_price": "...", "pnl": "...", "close_reason": "...", "closed_at": "..."}],
   "equity_curve": [{"at": "...", "equity": "..."}],
+  "marks_at": "...", "marks_stale": false,
   "news": {"state": "quiet", "since": "...", "headlines": [{"title": "...", "url": "...", "at": "..."}]},
   "risk": {"daily_loss_used": 0.012, "daily_loss_limit": 0.03, "exposure": 0.21, "exposure_cap": 0.5},
   "agents": [{"key": "trading.entry", "name": "Entry", "enabled": true, "locked": false}],
@@ -128,3 +136,7 @@ Every role can read these. A role without the ability gets 403 on the writes.
 - `positions_closed` holds the last 50 and `equity_curve` the last 7 days, both since the last reset.
 - Without a snapshot from the last 10 minutes, `mark_price` is the entry price and `news` and `risk` are `null`.
 - `unrealised_pnl` is before the fee to close.
+- `marks_at` is the time of the last known prices, also after the snapshot expired; `null` when there never were any.
+- `marks_stale` is `true` when a position is open and its price is missing or 10 minutes old or older. `equity`,
+  `pnl_today`, `pnl_total` and `unrealised_pnl` can then hide a loss, so a screen must show a warning with them. The
+  morning report uses the last stored equity point instead and says since when there is no current price.

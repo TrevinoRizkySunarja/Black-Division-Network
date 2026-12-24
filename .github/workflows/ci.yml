@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', coverage: none }
+        with: { php-version: '8.4', extensions: bcmath, coverage: none }
       # .env first: without it Laravel assumes production, and the secrets check stops `artisan package:discover`.
       - run: cp .env.example .env
       - run: composer install --no-interaction --prefer-dist --no-progress
@@ -70,7 +70,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
-        with: { php-version: '8.4', coverage: none }
+        with: { php-version: '8.4', extensions: bcmath, coverage: none }
       - uses: actions/setup-python@v7
         with: { python-version: '3.12' }
 

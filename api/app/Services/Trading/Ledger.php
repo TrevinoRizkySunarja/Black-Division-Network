@@ -38,6 +38,12 @@ class Ledger
     /** The last news state seen in a snapshot, kept without expiry so a change is logged exactly once. */
     public const NEWS_STATE_KEY = 'trading.news_state';
 
+    /** The time of the newest marks, kept without expiry so a stale price can say since when. */
+    public const MARKS_AT_KEY = 'trading.marks_at';
+
+    /** Tries per write when the database reports a deadlock. */
+    private const ATTEMPTS = 3;
+
     public const DAILY_LOSS_LIMIT = 0.03;
 
     public const EXPOSURE_CAP = 0.5;
@@ -102,7 +108,7 @@ class Ledger
                     'entry_price' => $position->entry_price, 'stop_price' => $position->stop_price, 'fee' => $fee]);
 
             return $position;
-        });
+        }, self::ATTEMPTS);
     }
 
     /** Stops only ever tighten (move towards the price). */
@@ -111,6 +117,7 @@ class Ledger
         $stop = Dec::of($stop, Dec::PRICE);
 
         return DB::transaction(function () use ($position, $stop, $agent, $reason) {
+            $this->lockedAccount();
             $position = PaperPosition::findOrFail($position->id);
             if ($position->status !== 'open') {
                 throw new PositionNotOpen;
@@ -133,7 +140,7 @@ class Ledger
                 ['position_id' => $position->id, 'pair' => $position->pair, 'stop_price' => $position->stop_price, 'reason' => $reason]);
 
             return $position;
-        });
+        }, self::ATTEMPTS);
     }
 
     public function close(PaperPosition $position, mixed $exit, mixed $fee, string $reason, ?string $agent = null): PaperPosition
@@ -147,7 +154,7 @@ class Ledger
                     'exit_price' => $position->exit_price, 'fees' => $position->fees, 'pnl' => $position->pnl, 'reason' => $reason]);
 
             return $position;
-        });
+        }, self::ATTEMPTS);
     }
 
     /**
@@ -157,10 +164,9 @@ class Ledger
      */
     public function reset(?User $by = null): PaperAccount
     {
-        $marks = $this->marks();
-
-        return DB::transaction(function () use ($marks, $by) {
+        return DB::transaction(function () use ($by) {
             $account = $this->lockedAccount();
+            $marks = $this->marks();
             $closed = [];
             foreach ($account->positions()->open()->orderBy('id')->get() as $position) {
                 $this->settle($position, $this->markFor($position, $marks), '0', 'reset');
@@ -180,13 +186,23 @@ class Ledger
                 ['closed_position_ids' => $closed, 'user_id' => $by?->id]);
 
             return $account;
-        });
+        }, self::ATTEMPTS);
     }
 
-    public function halt(CarbonInterface $until, string $reason, string $agent = 'risk'): PaperAccount
+    /**
+     * Stops new entries until a time. $tickReset is the reset_at the engine read at the start of its tick (null:
+     * never reset); when the account was reset since, the halt is about the old account and null is returned.
+     * false: the caller did not say, so the halt always counts.
+     */
+    public function halt(CarbonInterface $until, string $reason, string $agent = 'risk', CarbonInterface|null|false $tickReset = false): ?PaperAccount
     {
-        return DB::transaction(function () use ($until, $reason, $agent) {
+        return DB::transaction(function () use ($until, $reason, $agent, $tickReset) {
             $account = $this->lockedAccount();
+            // Whole seconds, as the column stores them.
+            if ($tickReset !== false && $tickReset?->getTimestamp() !== $account->reset_at?->getTimestamp()) {
+                return null;
+            }
+
             // Stored in UTC: Eloquent writes the wall-clock time and would drop an offset such as +01:00.
             $account->halted_until = CarbonImmutable::instance($until)->utc();
             $account->save();
@@ -196,7 +212,7 @@ class Ledger
                 ['until' => $account->halted_until->toJSON(), 'reason' => $reason]);
 
             return $account;
-        });
+        }, self::ATTEMPTS);
     }
 
     public function recordEquity(mixed $equity): PaperEquityPoint
@@ -236,9 +252,10 @@ class Ledger
     }
 
     /**
-     * Equity at the start of today (Europe/Amsterdam): the first point since midnight, else the last point
-     * before it, else the starting equity. Points before the last reset never count, and on the day of a
-     * reset the day starts at the starting equity: a tick that was running can still post its old equity.
+     * Equity at the start of today (Europe/Amsterdam): the last point before midnight, else the first point
+     * of today, else the starting equity. The point before midnight comes first, so a loss made while the
+     * engine was down still counts. Points before the last reset never count, and on the day of a reset the
+     * day starts at the starting equity: a tick that was running can still post its old equity.
      */
     public function dayStartEquity(PaperAccount $account): string
     {
@@ -248,20 +265,20 @@ class Ledger
             return (string) $account->starting_equity;
         }
 
-        $first = $account->equityPoints()->where('at', '>=', $dayStart)->orderBy('at')->orderBy('id')->first();
-        $before = $first ?? $account->equityPoints()
+        $point = $account->equityPoints()
             ->where('at', '<', $dayStart)
             ->when($reset, fn ($q) => $q->where('at', '>=', $reset))
-            ->orderByDesc('at')->orderByDesc('id')->first();
+            ->orderByDesc('at')->orderByDesc('id')->first()
+            ?? $account->equityPoints()->where('at', '>=', $dayStart)->orderBy('at')->orderBy('id')->first();
 
-        return $before?->equity ?? (string) $account->starting_equity;
+        return $point?->equity ?? (string) $account->starting_equity;
     }
 
     /**
      * Caches the engine's snapshot for 10 minutes. Only the validated fields are kept. A change of the news
      * state is logged once as trading.news_loud / trading.news_quiet.
      *
-     * @param  array{marks:array<string,mixed>, news?:array|null, risk?:array|null}  $data
+     * @param  array{marks:array<string,mixed>, marks_at?:string|null, news?:array|null, risk?:array|null}  $data
      */
     public function storeSnapshot(array $data): array
     {
@@ -286,6 +303,9 @@ class Ledger
             ],
         ];
 
+        // The time of the oldest quote, or of receipt. Never in the future, or a clock that runs ahead hides stale prices.
+        $marksAt = isset($data['marks_at']) ? CarbonImmutable::parse($data['marks_at'])->utc() : CarbonImmutable::now('UTC');
+        Cache::forever(self::MARKS_AT_KEY, $marksAt->min(CarbonImmutable::now('UTC'))->toJSON());
         Cache::put(self::SNAPSHOT_KEY, $snapshot, now()->addMinutes(self::SNAPSHOT_MINUTES));
 
         if ($snapshot['news'] !== null) {
@@ -306,9 +326,36 @@ class Ledger
         return $this->snapshot()['marks'] ?? [];
     }
 
+    /** The time of the last known marks, also after the snapshot expired; null when there never were any. */
+    public function marksAt(): ?CarbonImmutable
+    {
+        $at = Cache::get(self::MARKS_AT_KEY);
+
+        return $at === null ? null : CarbonImmutable::parse($at);
+    }
+
+    /**
+     * True when an open position has no mark from the last 10 minutes. Its price then falls back to the entry
+     * price or an old quote, so the equity can hide a loss and must not be shown without a warning.
+     */
+    public function marksStale(PaperAccount $account): bool
+    {
+        $pairs = $account->positions()->open()->distinct()->pluck('pair')->all();
+        if ($pairs === []) {
+            return false;
+        }
+
+        $at = $this->marksAt();
+
+        return $at === null
+            || $at->lessThanOrEqualTo(now()->subMinutes(self::SNAPSHOT_MINUTES))
+            || array_diff($pairs, array_keys($this->marks())) !== [];
+    }
+
     /** Closes a position at a price and books it. Throws PositionNotOpen when it was closed already. */
     protected function settle(PaperPosition $position, string $exit, string $fee, string $reason): PaperPosition
     {
+        $account = $this->lockedAccount();
         $position = PaperPosition::findOrFail($position->id);
         $gross = $this->gross($position, $exit);
         $pnl = $this->book(bcsub(bcsub($gross, $position->fees, Dec::WORK), $fee, Dec::WORK), Dec::FEE);
@@ -327,16 +374,19 @@ class Ledger
             throw new PositionNotOpen;
         }
 
-        $account = $this->lockedAccount();
         $account->cash = $this->book(bcadd($account->cash, bcsub($gross, $fee, Dec::WORK), Dec::WORK));
         $account->save();
 
         return $position->refresh();
     }
 
+    /**
+     * The first query of every write: one lock order, so a close and a reset cannot deadlock. Nothing is read
+     * before it, because MySQL would then keep showing the data from before the wait for the lock.
+     */
     protected function lockedAccount(): PaperAccount
     {
-        return PaperAccount::whereKey($this->account()->id)->lockForUpdate()->firstOrFail();
+        return PaperAccount::query()->orderBy('id')->lockForUpdate()->first() ?? $this->account();
     }
 
     /** Gross P&L at a price, unrounded. */

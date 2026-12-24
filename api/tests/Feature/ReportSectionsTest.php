@@ -8,8 +8,11 @@ use App\Models\PaperAccount;
 use App\Models\PaperEquityPoint;
 use App\Models\PaperPosition;
 use App\Models\Report;
+use App\Services\Reports\Sections\TradingSection;
 use App\Services\Trading\Ledger;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 
 function reportBody(): string
@@ -164,4 +167,55 @@ it('trading section counts only trades since the last reset', function () {
         ->not->toContain('Entry 1')
         ->toContain('P&L totaal: € -1,50');
     expect(PaperAccount::sole()->cash)->toBe('9998.50');
+});
+
+it('stale prices do not hide an open loss in the report', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 12:00:00', 'UTC')); // 13:00 in Amsterdam
+    reportTrade(['size' => '10', 'fee' => '12.5']); // cash 9987.50
+    app(Ledger::class)->storeSnapshot(['marks' => ['BTC/EUR' => 75]]); // -250
+    app(Ledger::class)->recordEquity('9737.50');
+    $this->travel(30)->minutes();
+
+    expect(reportBody())->toContain('Equity: € 9.737,50')
+        ->toContain('P&L totaal: € -262,50')
+        ->toContain('Geen actuele koers sinds 13:00')
+        ->not->toContain('9.987,50')
+        ->toEndWith('Papier, geen echt geld, geen advies');
+});
+
+it('stale prices from another day show the date too', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 12:00:00', 'UTC'));
+    reportTrade([]);
+    app(Ledger::class)->storeSnapshot(['marks' => ['BTC/EUR' => 75]]);
+    app(Ledger::class)->recordEquity('9974.75');
+    $this->travelTo(CarbonImmutable::parse('2026-12-23 06:00:00', 'UTC'));
+
+    expect(reportBody())->toContain('Geen actuele koers sinds 22-12 13:00');
+});
+
+it('without any price or equity point the report does not guess the equity', function () {
+    reportTrade([]);
+
+    expect(reportBody())->toContain('Equity: onbekend')->toContain('Nog geen koers ontvangen')->not->toContain('P&L');
+});
+
+it('fresh prices give no stale line', function () {
+    reportTrade([]);
+    app(Ledger::class)->storeSnapshot(['marks' => ['BTC/EUR' => 75]]);
+
+    expect(reportBody())->toContain('Equity: € 9.974,75')->not->toContain('koers');
+});
+
+it('one failing section does not stop the report', function () {
+    Exceptions::fake();
+    reportAgent('sales', 'opener', ['enabled' => false]);
+    $this->mock(TradingSection::class, function ($mock) {
+        $mock->shouldReceive('title')->andReturn('Trading (papier)');
+        $mock->shouldReceive('lines')->andThrow(new RuntimeException('kapot'));
+    });
+
+    expect(reportBody())->toStartWith("# Rapport\n- 3 chats")
+        ->toContain("## Trading (papier)\n\nDit onderdeel kon niet worden gemaakt.\n\nPapier, geen echt geld, geen advies")
+        ->toContain('Uitgeschakeld: Opener (Sales)');
+    Exceptions::assertReported(fn (RuntimeException $e) => $e->getMessage() === 'kapot');
 });

@@ -7,6 +7,7 @@ use App\Models\PaperPosition;
 use App\Services\Trading\Ledger;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 function paperToken(): array
 {
@@ -257,14 +258,14 @@ it('records an equity point', function () {
         ->and(PaperEquityPoint::sole()->at)->not->toBeNull();
 });
 
-it('day start equity is the first point since Amsterdam midnight', function () {
+it('day start equity is the last point before Amsterdam midnight', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-22 22:50:00', 'UTC')); // 23:50 in Amsterdam
     $this->postJson('/api/service/trading/equity', ['equity' => '9900'], paperToken());
     $this->travelTo(CarbonImmutable::parse('2026-12-22 23:05:00', 'UTC')); // 00:05 the next day
     $this->postJson('/api/service/trading/equity', ['equity' => '9950'], paperToken());
     $this->postJson('/api/service/trading/equity', ['equity' => '9990'], paperToken());
 
-    $this->getJson('/api/service/trading/state', paperToken())->assertJsonPath('account.day_start_equity', '9950.00');
+    $this->getJson('/api/service/trading/state', paperToken())->assertJsonPath('account.day_start_equity', '9900.00');
 });
 
 it('snapshot is cached', function () {
@@ -349,4 +350,120 @@ it('equity is cash plus unrealised at the marks, falling back to the entry price
     expect($ledger->equity(['BTC/EUR' => '105', 'ETH/EUR' => '48']))->toBe('10011.00')
         ->and($ledger->equity([]))->toBe('9999.00')
         ->and($ledger->equity(['BTC/EUR' => 95]))->toBe('9989.00');
+});
+
+it('day start equity keeps a loss from before an outage over midnight', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 20:00:00', 'UTC'));
+    $this->postJson('/api/service/trading/equity', ['equity' => '10000'], paperToken());
+    // The engine was down over midnight; its first point of the new day already has the loss in it.
+    $this->travelTo(CarbonImmutable::parse('2026-12-23 07:00:00', 'UTC'));
+    $this->postJson('/api/service/trading/equity', ['equity' => '9710'], paperToken());
+
+    $this->getJson('/api/service/trading/state', paperToken())->assertJsonPath('account.day_start_equity', '10000.00');
+});
+
+it('day start equity is the first point of today when there is none before midnight', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-23 07:00:00', 'UTC'));
+    $this->postJson('/api/service/trading/equity', ['equity' => '9950'], paperToken());
+    $this->postJson('/api/service/trading/equity', ['equity' => '9990'], paperToken());
+
+    $this->getJson('/api/service/trading/state', paperToken())->assertJsonPath('account.day_start_equity', '9950.00');
+});
+
+it('snapshot keeps the time of the oldest quote, never in the future', function () {
+    $this->freezeSecond();
+    $post = fn (array $extra) => $this->postJson('/api/service/trading/snapshot', ['marks' => ['BTC/EUR' => 100]] + $extra, paperToken());
+
+    $post(['marks_at' => now()->subMinutes(4)->setTimezone('Europe/Amsterdam')->toIso8601String()])->assertOk();
+    expect(app(Ledger::class)->marksAt()->equalTo(now()->subMinutes(4)))->toBeTrue();
+
+    $post([])->assertOk(); // without the field: the time of receipt
+    expect(app(Ledger::class)->marksAt()->equalTo(now()))->toBeTrue();
+
+    $post(['marks_at' => now()->addHour()->toIso8601String()])->assertOk(); // a clock that runs ahead
+    expect(app(Ledger::class)->marksAt()->equalTo(now()))->toBeTrue();
+
+    $post(['marks_at' => 'gisteren of zo'])->assertJsonValidationErrors('marks_at');
+});
+
+it('ignores a halt from a tick that started before a reset', function () {
+    $halt = fn (array $extra) => $this->postJson('/api/service/trading/halt',
+        ['until' => now()->addHours(5)->toIso8601String(), 'reason' => '3% dagverlies'] + $extra, paperToken())->assertOk();
+
+    // The engine read the state before the first reset ever: reset_at was null.
+    $before = $this->getJson('/api/service/trading/state', paperToken())->json('account.reset_at');
+    expect($before)->toBeNull();
+    app(Ledger::class)->reset();
+
+    $halt(['reset_at' => $before])->assertJsonPath('data.ignored', true)->assertJsonPath('data.halted_until', null);
+    $halt(['reset_at' => now()->subHour()->toIso8601String()])->assertJsonPath('data.ignored', true);
+    expect(PaperAccount::sole()->isHalted())->toBeFalse()
+        ->and(AgentEvent::where('type', 'trading.halted')->count())->toBe(0);
+
+    // The same reset as the account: a real halt.
+    $current = $this->getJson('/api/service/trading/state', paperToken())->json('account.reset_at');
+    $halt(['reset_at' => $current])->assertJsonPath('data.ignored', false);
+    expect(PaperAccount::sole()->isHalted())->toBeTrue();
+});
+
+it('a halt without reset_at always counts', function () {
+    app(Ledger::class)->reset();
+
+    $this->postJson('/api/service/trading/halt', ['until' => now()->addHour()->toIso8601String(), 'reason' => 'x'], paperToken())->assertOk();
+
+    expect(PaperAccount::sole()->isHalted())->toBeTrue();
+});
+
+it('every ledger write locks the account before it touches anything else', function () {
+    $ledger = app(Ledger::class);
+    $open = fn () => $ledger->open(['fee' => '0'] + paperOpen());
+    [$moved, $closed] = [$open(), $open()];
+
+    $writes = [
+        'open' => $open,
+        'moveStop' => fn () => $ledger->moveStop($moved, '99'),
+        'close' => fn () => $ledger->close($closed, '101', '0', 'doel'),
+        'halt' => fn () => $ledger->halt(now()->addHour(), 'x'),
+        'reset' => fn () => $ledger->reset(),
+    ];
+    foreach ($writes as $name => $write) {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $write();
+        DB::disableQueryLog();
+        // MySQL takes its snapshot at the first plain read, so nothing may be read before the lock.
+        expect(DB::getQueryLog()[0]['query'])->toBe('select * from "paper_accounts" order by "id" asc limit 1', $name);
+    }
+});
+
+it('ledger writes are retried up to 3 times on a deadlock', function () {
+    $ledger = app(Ledger::class);
+    $ledger->account();
+    $db = DB::partialMock();
+    $db->shouldReceive('transaction')->times(5)
+        ->withArgs(fn ($callback, $attempts = 1) => $attempts === 3)
+        ->andReturnUsing(fn ($callback) => $callback());
+
+    $first = $ledger->open(paperOpen());
+    $ledger->moveStop($first, '99');
+    $ledger->close($first, '101', '0', 'doel');
+    $ledger->halt(now()->addHour(), 'x');
+    $ledger->reset();
+});
+
+it('NOT NULL times are datetime columns, so MySQL never adds ON UPDATE', function () {
+    config(['database.default' => 'mysql']);
+    try {
+        $sql = collect(['create_paper_positions_table' => 'opened_at', 'create_paper_equity_points_table' => 'at'])
+            ->map(function (string $column, string $name) {
+                $migration = require glob(database_path("migrations/*_{$name}.php"))[0];
+                $create = DB::connection('mysql')->pretend(fn () => $migration->up())[0]['query'];
+
+                return preg_match("/`{$column}` (\w+)/", $create, $m) ? $m[1] : null;
+            });
+    } finally {
+        config(['database.default' => 'sqlite']);
+    }
+
+    expect($sql->values()->all())->toBe(['datetime', 'datetime']);
 });

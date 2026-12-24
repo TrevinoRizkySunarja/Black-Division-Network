@@ -82,6 +82,9 @@ class TradingController extends Controller
                 ->get()
                 ->map(fn ($point) => ['at' => $point->at->toJSON(), 'equity' => $point->equity])
                 ->all(),
+            // Stale: the equity and the open P&L above may hide a loss, so the screens must warn.
+            'marks_at' => $this->ledger->marksAt()?->toJSON(),
+            'marks_stale' => $this->ledger->marksStale($account),
             'news' => $snapshot['news'] ?? null,
             'risk' => isset($snapshot['risk']) ? [
                 'daily_loss_used' => $snapshot['risk']['daily_loss_used'],

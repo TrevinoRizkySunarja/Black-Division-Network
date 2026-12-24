@@ -2,6 +2,7 @@
 
 namespace App\Services\Reports;
 
+use App\Http\Controllers\Owner\TradingController;
 use App\Models\Action;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
@@ -13,6 +14,7 @@ use App\Services\Reports\Sections\CompanySection;
 use App\Services\Reports\Sections\ReportSection;
 use App\Services\Reports\Sections\TradingSection;
 use Carbon\CarbonImmutable;
+use Throwable;
 
 /**
  * The 07:00 one-page report: written by the Commander agent, with a plain fallback. Laravel then appends
@@ -55,7 +57,16 @@ class ReportService
     {
         $parts = [];
         foreach ($this->sections as $section) {
-            $lines = $section->lines($from, $to);
+            try {
+                $lines = $section->lines($from, $to);
+            } catch (Throwable $e) {
+                // One broken section must not cost the owner the whole report.
+                report($e);
+                $lines = ['Dit onderdeel kon niet worden gemaakt.'];
+                if ($section instanceof TradingSection) {
+                    array_push($lines, '', TradingController::DISCLAIMER);
+                }
+            }
             if ($lines !== []) {
                 $parts[] = "## {$section->title()}\n\n".implode("\n", $lines);
             }

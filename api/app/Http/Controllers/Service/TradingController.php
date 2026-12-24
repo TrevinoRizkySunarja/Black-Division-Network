@@ -76,10 +76,19 @@ class TradingController extends Controller
             'until' => ['required', 'date', 'after:now'],
             'reason' => ['required', 'string', 'max:500'],
             'agent' => ['nullable', 'string', 'max:50', 'regex:/^[a-z0-9_-]+$/'],
+            // account.reset_at from the state this tick started with; null there means "never reset".
+            'reset_at' => ['nullable', 'date'],
         ]);
-        $account = $this->ledger->halt(Carbon::parse($data['until']), $data['reason'], $data['agent'] ?? 'risk');
+        $tickReset = array_key_exists('reset_at', $data)
+            ? ($data['reset_at'] === null ? null : Carbon::parse($data['reset_at']))
+            : false;
+        $account = $this->ledger->halt(Carbon::parse($data['until']), $data['reason'], $data['agent'] ?? 'risk', $tickReset);
+        $current = $account ?? $this->ledger->account();
 
-        return response()->json(['data' => ['halted_until' => $account->halted_until->toJSON()]]);
+        return response()->json(['data' => [
+            'halted_until' => $current->isHalted() ? $current->halted_until->toJSON() : null,
+            'ignored' => $account === null,
+        ]]);
     }
 
     public function snapshot(Request $request): JsonResponse
@@ -87,6 +96,7 @@ class TradingController extends Controller
         $data = $request->validate([
             'marks' => ['required', 'array', 'min:1', 'array:'.implode(',', PaperPosition::PAIRS)],
             'marks.*' => ['required', 'numeric', 'min:'.PaperPosition::MIN_DECIMAL, 'max:1000000000'],
+            'marks_at' => ['nullable', 'date'], // time of the oldest quote
             'news' => ['nullable', 'array'],
             'news.state' => ['required_with:news', Rule::in(['quiet', 'loud'])],
             'news.since' => ['nullable', 'date'],

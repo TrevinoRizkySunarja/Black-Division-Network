@@ -134,7 +134,7 @@ it('trading lists closed positions with pnl and the equity curve', function () {
         ->assertJsonPath('account.cash', '10018.95');
 });
 
-it('pnl today counts from the first equity point since Amsterdam midnight', function () {
+it('pnl today counts from the last equity point before Amsterdam midnight', function () {
     $this->travelTo(CarbonImmutable::parse('2026-12-22 22:50:00', 'UTC')); // 23:50 in Amsterdam
     $account = app(Ledger::class)->account();
     PaperEquityPoint::create(['account_id' => $account->id, 'at' => now(), 'equity' => '9900']);
@@ -142,8 +142,8 @@ it('pnl today counts from the first equity point since Amsterdam midnight', func
     PaperEquityPoint::create(['account_id' => $account->id, 'at' => CarbonImmutable::parse('2026-12-22 23:05:00', 'UTC'), 'equity' => '9990']);
     $this->actingAs(deskUser('viewer'), 'sanctum');
 
-    // equity is 10000.00 (no positions): today +10.00 from 9990, total 0.00
-    $this->getJson('/api/trading')->assertJsonPath('account.pnl_today', '10.00')->assertJsonPath('account.pnl_total', '0.00');
+    // equity is 10000.00 (no positions): today +100.00 from 9900, total 0.00
+    $this->getJson('/api/trading')->assertJsonPath('account.pnl_today', '100.00')->assertJsonPath('account.pnl_total', '0.00');
 });
 
 it('shows halted_until only while the halt runs', function () {
@@ -247,4 +247,36 @@ it('an equity point of a tick that was running during the reset does not become 
     // Not a 500 euro profit out of nothing; the 3% halt counts from the same number.
     $this->getJson('/api/trading')->assertOk()->assertJsonPath('account.pnl_today', '0.00');
     $this->getJson('/api/service/trading/state', ['X-Service-Token' => 'test-service-token'])->assertJsonPath('account.day_start_equity', '10000.00');
+});
+
+it('flags prices older than 10 minutes while positions are open', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-22 12:00:00', 'UTC'));
+    $this->actingAs(deskUser('viewer'), 'sanctum');
+    $flags = fn () => $this->getJson('/api/trading')->assertOk()->json();
+
+    expect($flags())->toMatchArray(['marks_at' => null, 'marks_stale' => false]); // nothing open, nothing to price
+    deskOpen();
+    expect($flags())->toMatchArray(['marks_at' => null, 'marks_stale' => true]);
+
+    deskSnapshot(['BTC/EUR' => 75]);
+    expect($flags())->toMatchArray(['marks_at' => '2026-12-22T12:00:00.000000Z', 'marks_stale' => false]);
+
+    $this->travel(11)->minutes();
+    $stale = $flags();
+    expect($stale)->toMatchArray(['marks_at' => '2026-12-22T12:00:00.000000Z', 'marks_stale' => true])
+        ->and($stale['positions_open'][0]['mark_price'])->toBe('100.00000000');
+});
+
+it('flags a fresh snapshot with old quotes or without a price for an open pair', function () {
+    deskOpen();
+    $this->actingAs(deskUser('viewer'), 'sanctum');
+
+    app(Ledger::class)->storeSnapshot(['marks' => ['BTC/EUR' => 75], 'marks_at' => now()->subMinutes(12)->toIso8601String()]);
+    $this->getJson('/api/trading')->assertJsonPath('marks_stale', true)->assertJsonPath('positions_open.0.mark_price', '75.00000000');
+
+    app(Ledger::class)->storeSnapshot(['marks' => ['ETH/EUR' => 50]]);
+    $this->getJson('/api/trading')->assertJsonPath('marks_stale', true);
+
+    app(Ledger::class)->storeSnapshot(['marks' => ['BTC/EUR' => 75]]);
+    $this->getJson('/api/trading')->assertJsonPath('marks_stale', false);
 });

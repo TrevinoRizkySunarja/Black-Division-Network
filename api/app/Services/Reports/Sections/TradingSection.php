@@ -43,15 +43,23 @@ class TradingSection implements ReportSection
             return [];
         }
 
-        $equity = $this->ledger->equity($this->ledger->marks(), $account);
+        // Without a recent price the computed equity falls back to entry prices and hides an open loss, so the
+        // report uses the last equity point the engine stored.
+        $stale = $this->ledger->marksStale($account);
+        $lastPoint = $stale ? $account->equityPoints()->when($account->reset_at, fn ($q, $reset) => $q->where('at', '>=', $reset))
+            ->orderByDesc('at')->orderByDesc('id')->first() : null;
+        $equity = $stale ? $lastPoint?->equity : $this->ledger->equity($this->ledger->marks(), $account);
         $baseline = $resetInWindow ? (string) $account->starting_equity : $this->equityAt($account, $from, $to);
         // Fees paid: everything on the trades closed in the window, plus the open fee of new positions still open.
         $fees = $closed->concat($openedStillOpen)->reduce(fn (string $sum, PaperPosition $p) => bcadd($sum, (string) $p->fees, Dec::FEE), '0');
 
         return [
-            '- Equity: '.Dec::euro($equity),
-            '- P&L 24 uur: '.Dec::euro(bcsub($equity, $baseline, Dec::CASH), true),
-            '- P&L totaal: '.Dec::euro(bcsub($equity, (string) $account->starting_equity, Dec::CASH), true),
+            ...($equity === null ? ['- Equity: onbekend'] : [
+                '- Equity: '.Dec::euro($equity),
+                '- P&L 24 uur: '.Dec::euro(bcsub($equity, $baseline, Dec::CASH), true),
+                '- P&L totaal: '.Dec::euro(bcsub($equity, (string) $account->starting_equity, Dec::CASH), true),
+            ]),
+            ...($stale ? ['- '.$this->staleLine($this->ledger->marksAt() ?? $lastPoint?->at, $to)] : []),
             '- '.$this->tradesPerAgent($closed),
             "- Open posities: {$openCount}",
             '- Kosten (fees): '.Dec::euro($fees),
@@ -61,6 +69,17 @@ class TradingSection implements ReportSection
             '',
             TradingController::DISCLAIMER,
         ];
+    }
+
+    private function staleLine(mixed $since, CarbonImmutable $now): string
+    {
+        if ($since === null) {
+            return 'Nog geen koers ontvangen';
+        }
+
+        $format = $this->local($since, 'Y-m-d') === $this->local($now, 'Y-m-d') ? 'H:i' : 'd-m H:i';
+
+        return 'Geen actuele koers sinds '.$this->local($since, $format);
     }
 
     private function tradesPerAgent(Collection $closed): string

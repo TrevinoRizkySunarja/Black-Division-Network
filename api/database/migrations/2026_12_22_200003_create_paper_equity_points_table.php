@@ -12,7 +12,7 @@ return new class extends Migration
         Schema::create('paper_equity_points', function (Blueprint $table) {
             $table->id();
             $table->foreignId('account_id')->constrained('paper_accounts')->cascadeOnDelete();
-            $table->timestamp('at');
+            $table->dateTime('at'); // not timestamp: MySQL 5.7 and old MariaDB add ON UPDATE to it
             $table->decimal('equity', 14, 2);
 
             $table->index(['account_id', 'at']);

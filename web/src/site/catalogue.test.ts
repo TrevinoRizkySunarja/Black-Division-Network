@@ -28,11 +28,15 @@ describe('site catalogue', () => {
     expect(Object.keys(CATALOGUE)).toEqual(Object.keys(seeder))
   })
 
+  it('does not name the owner to visitors', () => {
+    expect(JSON.stringify(CATALOGUE)).not.toMatch(/trevino/i)
+  })
+
   it('has the same agents: slug, name, job, status and lock', () => {
     for (const [dept, agents] of Object.entries(seeder)) {
       expect(CATALOGUE[dept as keyof typeof CATALOGUE].map((a) => ({
         slug: a.key.slice(dept.length + 1), name: a.name, job: a.job, status: a.status, locked: String(a.locked),
-      }))).toEqual(agents)
+      }))).toEqual(agents.map((a) => ({ ...a, job: a.job!.replaceAll('Trevino', 'de eigenaar') })))
     }
   })
 

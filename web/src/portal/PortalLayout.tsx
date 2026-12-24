@@ -1,3 +1,4 @@
+import { Emblem } from '../site/Emblem'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ThemeToggle } from '../theme/ThemeToggle'
@@ -159,12 +160,7 @@ function Clock() {
   )
 }
 
-/** The brand mark: a tower split by the line of light from the headquarters. */
-export function Mark({ size = 22 }: { size?: number }) {
-  return (
-    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" className="shrink-0">
-      <path d="M3 21V8l7-5v18zM14 21V3l7 5v13z" fill="currentColor" />
-      <path d="M12 3v18" stroke="var(--bd-signal)" strokeWidth="1.5" />
-    </svg>
-  )
+/** The brand mark: the same emblem as the site. */
+export function Mark() {
+  return <Emblem className="size-6 shrink-0" />
 }

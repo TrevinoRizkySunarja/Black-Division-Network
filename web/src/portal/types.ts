@@ -84,6 +84,9 @@ export type Trading = {
   /** The lock fields are optional here: the contract leaves them out of this list, so the page falls back to the spec's locks. */
   agents: { key: string; name: string; enabled: boolean; locked?: boolean; locked_reason?: LockReason | null }[]
   disclaimer: string
+  /** Time of the last known prices; stale when an open position has no price from the last 10 minutes. */
+  marks_at?: string | null
+  marks_stale?: boolean
 }
 
 export const formatTime = (iso: string) =>

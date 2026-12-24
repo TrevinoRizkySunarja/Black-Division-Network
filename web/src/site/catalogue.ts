@@ -11,12 +11,12 @@ const ROWS: Record<DeptKey, Row[]> = {
   sales: [
     ['prospector', 'Prospector', 'needs_tool', 'Maakt uit openbare bronnen een lijst van lokale kleine bedrijven die passen bij AI-klantenservice.'],
     ['scorer', 'Scorer', 'ready', 'Geeft elke prospect een score op branche, een website zonder chat en reviews over slechte bereikbaarheid.'],
-    ['opener', 'Opener', 'ready', 'Schrijft de eerste e-mail aan een prospect, met een link naar de demo, als concept voor Trevino.'],
+    ['opener', 'Opener', 'ready', 'Schrijft de eerste e-mail aan een prospect, met een link naar de demo, als concept voor de eigenaar.'],
     ['demo', 'Demo', 'ready', 'Bouwt uit de openbare website van een prospect een demo-kennisbank, zodat de chatbot in de demo over dat bedrijf praat.'],
     ['logger', 'Logger', 'ready', 'Legt elk contact met een prospect of klant vast in het CRM, met datum, kanaal en een korte samenvatting.'],
   ],
   deals: [
-    ['scheduler', 'Scheduler', 'needs_tool', 'Plant de demo in de agenda op een tijd die past bij Trevino en de prospect.'],
+    ['scheduler', 'Scheduler', 'needs_tool', 'Plant de demo in de agenda op een tijd die past bij de eigenaar en de prospect.'],
     ['proposer', 'Proposer', 'ready', 'Schrijft na de demo het voorstel voor de prospect, met prijzen uitsluitend uit het prijsboek.'],
     ['follower', 'Follower', 'ready', 'Schrijft een opvolgmail na 3, 7 en 14 dagen zonder reactie van een prospect.'],
     ['contract', 'Contract', 'ready', 'Vult de overeenkomst en de verwerkersovereenkomst in vanuit de contractsjablonen zodra een prospect akkoord geeft.'],
@@ -24,7 +24,7 @@ const ROWS: Record<DeptKey, Row[]> = {
   ],
   marketing: [
     ['hook', 'Hook', 'ready', 'Schrijft korte openingszinnen voor posts op LinkedIn en Instagram.'],
-    ['caption', 'Caption', 'ready', 'Schrijft de volledige posttekst bij een gekozen hook, klaar voor goedkeuring door Trevino.'],
+    ['caption', 'Caption', 'ready', 'Schrijft de volledige posttekst bij een gekozen hook, klaar voor goedkeuring door de eigenaar.'],
     ['planner', 'Planner', 'ready', 'Plant welke post op welke dag op welk kanaal verschijnt.'],
     ['case', 'Case', 'ready', 'Maakt van voor- en nacijfers van een klant een casepost, alleen met toestemming van die klant.'],
     ['brandguard', 'Brand guard', 'ready', 'Controleert elke uitgaande tekst op de merkstem en op beloftes of cijfers zonder bron.'],
@@ -45,7 +45,7 @@ const ROWS: Record<DeptKey, Row[]> = {
   ],
   backoffice: [
     ['invoicer', 'Invoicer', 'ready', 'Maakt een conceptfactuur zodra een deal gewonnen is, met bedragen uit het voorstel en het prijsboek.'],
-    ['collector', 'Collector', 'ready', 'Schrijft een betalingsherinnering voor een factuur die over de vervaldatum is, als concept voor Trevino.'],
+    ['collector', 'Collector', 'ready', 'Schrijft een betalingsherinnering voor een factuur die over de vervaldatum is, als concept voor de eigenaar.'],
     ['budget', 'Budget', 'ready', 'Houdt de kosten bij, zoals modelgebruik en hosting, en meldt wanneer een post boven het budget komt.'],
     ['bookkeeper', 'Bookkeeper', 'needs_tool', 'Boekt transacties en facturen in de boekhouding zodra die gekoppeld is.'],
     ['archivist', 'Archivist', 'running', 'Verwijdert elke nacht persoonsgegevens die ouder zijn dan de bewaartermijn van 90 dagen, volgens de AVG.', 'locked'],

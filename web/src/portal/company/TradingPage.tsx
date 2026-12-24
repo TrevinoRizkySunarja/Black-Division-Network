@@ -81,6 +81,8 @@ export function TradingPage() {
     }
   }
 
+  const stale = data?.marks_stale ?? false
+  const old = stale ? ' (niet actueel)' : ''
   const agentName = (slug: string) => data?.agents.find((a) => slugOf(a.key) === slug)?.name ?? slug
 
   return (
@@ -100,10 +102,16 @@ export function TradingPage() {
             <Notice tone="warn">Risk heeft nieuwe posities gestopt tot {formatTime(data.account.halted_until)}. Stops en exits lopen door.</Notice>
           )}
 
+          {stale && (
+            <Notice tone="warn">
+              Geen actuele koers{data.marks_at ? ` sinds ${formatTime(data.marks_at)}` : ''}. De bedragen hieronder kunnen een verlies missen.
+            </Notice>
+          )}
+
           <div className="pt-cells grid-cols-2 lg:grid-cols-[minmax(0,1.8fr)_repeat(3,minmax(0,1fr))]">
-            <Tile id="equity" label="Equity" value={data.account.equity} format={eur} note={`start ${eur(data.account.starting_equity)}`} wide />
-            <Tile id="pnl_today" label="P&L vandaag" value={data.account.pnl_today} format={eurSigned} tone={pnlTone(data.account.pnl_today)} />
-            <Tile id="pnl_total" label="P&L sinds reset" value={data.account.pnl_total} format={eurSigned} tone={pnlTone(data.account.pnl_total)} />
+            <Tile id="equity" label={`Equity${old}`} value={data.account.equity} format={eur} note={`start ${eur(data.account.starting_equity)}`} wide />
+            <Tile id="pnl_today" label={`P&L vandaag${old}`} value={data.account.pnl_today} format={eurSigned} tone={stale ? '' : pnlTone(data.account.pnl_today)} />
+            <Tile id="pnl_total" label={`P&L sinds reset${old}`} value={data.account.pnl_total} format={eurSigned} tone={stale ? '' : pnlTone(data.account.pnl_total)} />
             <Tile id="cash" label="Cash" value={data.account.cash} format={eur} className="col-span-2 lg:col-span-1" />
           </div>
 
@@ -128,7 +136,7 @@ export function TradingPage() {
             {data.positions_open.length === 0 ? (
               <p className="pt-rows pt-empty">Geen open posities.</p>
             ) : (
-              <OpenTable positions={data.positions_open} agentName={agentName} />
+              <OpenTable positions={data.positions_open} agentName={agentName} stale={stale} />
             )}
           </div>
 
@@ -265,7 +273,7 @@ function Cell({ label, tone = '', plain = false, wide = false, children }: { lab
   return <td role="cell" data-label={label} className={`${plain ? '' : 'num'} ${RIGHT.has(label) ? 'right' : ''} ${wide ? 'wide' : ''} ${tone}`}>{children}</td>
 }
 
-function OpenTable({ positions, agentName }: { positions: OpenPosition[]; agentName: (slug: string) => string }) {
+function OpenTable({ positions, agentName, stale }: { positions: OpenPosition[]; agentName: (slug: string) => string; stale: boolean }) {
   return (
     <Positions label="Open posities" columns={OPEN}>
       {positions.map((p) => (
@@ -276,8 +284,8 @@ function OpenTable({ positions, agentName }: { positions: OpenPosition[]; agentN
           <Cell label="Grootte">{amount(p.size)}</Cell>
           <Cell label="Instap">{eur(p.entry_price)}</Cell>
           <Cell label="Stop">{eur(p.stop_price)}</Cell>
-          <Cell label="Koers">{eur(p.mark_price)}</Cell>
-          <Cell label="Nu, vóór sluitkosten" tone={pnlTone(p.unrealised_pnl)}>{eurSigned(p.unrealised_pnl)}</Cell>
+          <Cell label="Koers">{stale ? '–' : eur(p.mark_price)}</Cell>
+          <Cell label="Nu, vóór sluitkosten" tone={stale ? 'text-muted' : pnlTone(p.unrealised_pnl)}>{stale ? 'niet actueel' : eurSigned(p.unrealised_pnl)}</Cell>
           <Cell label="Reden" plain wide tone="text-soft">{p.open_reason}</Cell>
         </tr>
       ))}

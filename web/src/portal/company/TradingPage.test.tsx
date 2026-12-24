@@ -37,6 +37,23 @@ describe('TradingPage', () => {
     expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent(DISCLAIMER)
   })
 
+  it('warns when there is no current price and shows no result as if it were current', async () => {
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, marks_stale: true, marks_at: '2026-12-22T08:00:00Z' } }])
+    renderPage()
+    expect(await screen.findByText(/geen actuele koers sinds/i)).toHaveTextContent('09:00')
+    expect(screen.getByTestId('tile-equity')).toHaveTextContent('niet actueel')
+    expect(screen.getByTestId('tile-pnl_today')).toHaveTextContent('niet actueel')
+    expect(screen.getAllByText('niet actueel').length).toBeGreaterThanOrEqual(trading.positions_open.length)
+  })
+
+  it('shows no price warning with current prices or an older server', async () => {
+    mockFetch([VIEWER, { path: '/api/trading', body: trading }])
+    renderPage()
+    await screen.findByTestId('tile-equity')
+    expect(screen.queryByText(/geen actuele koers/i)).toBeNull()
+    expect(screen.queryByText(/niet actueel/i)).toBeNull()
+  })
+
   it('shows no daily loss on a day with a gain', async () => {
     mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, risk: { ...trading.risk!, daily_loss_used: -0.005 } } }])
     renderPage()

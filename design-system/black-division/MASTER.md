@@ -310,7 +310,7 @@ about 70 % fogged): night `#0E0E0C`, density 0.035; dawn `#3B342D`, density 0.02
 | Light | Night | Dawn |
 |---|---|---|
 | Hemisphere (sky / ground) | `#2B2A26` / `#0B0B0A`, 0.5 | `#5A5852` / `#2A241E`, 0.7 |
-| Key, directional | moon `#B9C0C6`, 0.8, high from the left (-8, 14, 6) | sun `#F0B27A`, 1.6, low from the east (12, 3, -4) |
+| Key, directional | moon `#B9C0C6`, 1.05, high from the left (-8, 14, 6) | sun `#F0B27A`, 1.6, low from the east (12, 3, -4) |
 | Rim, directional | `#ECE9E1`, 0.35, from behind | `#F3D9B5`, 0.5 |
 | Core point light | `#F3EEDF`, 0 → 6 with `coreFlow`, distance 10, decay 2 | same |
 

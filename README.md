@@ -131,12 +131,12 @@ app only hide what a role cannot use.
 
 ## Tests
 
-| Part | Command | Tests |
-|---|---|---|
-| API | `cd api; ./vendor/bin/pest` | 247 |
-| Agents | `cd agents; .venv\Scripts\pytest` | 52 |
-| Web | `cd web; npx vitest run` | 24 |
-| Mobile | `cd mobile; npx jest` | 7 |
+| Part | Command |
+|---|---|
+| API | `cd api; ./vendor/bin/pest` |
+| Agents | `cd agents; .venv\Scripts\pytest` |
+| Web | `cd web; npx vitest run` |
+| Mobile | `cd mobile; npx jest` |
 
 All tests run offline. No test calls the Claude API or sends mail. CI runs all four suites plus
 `composer audit`, `npm audit` and `pip-audit` on every push.

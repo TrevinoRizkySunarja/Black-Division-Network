@@ -55,7 +55,7 @@ export function PhoneBeat({ feed, approved = false }: { feed?: FilmFeed; approve
                 <svg aria-hidden="true" viewBox="0 0 16 16" className="size-[1em]" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 8.5 3.2 3.2L13 4.8" /></svg>
                 Goedgekeurd
               </span>
-              <span className="text-center text-[0.875em] text-soft">De e-mail is onderweg naar de klant.</span>
+              <span className="text-center text-[0.875em] text-soft">Nu pas mag de e-mail naar de klant.</span>
             </div>
           </div>
         </div>

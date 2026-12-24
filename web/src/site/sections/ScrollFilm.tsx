@@ -100,8 +100,8 @@ function FilmVersion({ titleAs, action, play }: VersionProps) {
             <span aria-hidden="true" className={`h-px bg-line-control ${wide ? 'w-24' : 'w-10'}`}>
               <span ref={line} className="block h-full origin-left bg-text" style={{ transform: 'scaleX(0)' }} />
             </span>
-            <a href="#na-de-film" className="pointer-events-auto py-2 text-sm text-soft underline-offset-4 hover:text-text hover:underline">Film overslaan</a>
-            <button type="button" onClick={() => play?.(false)} className="pointer-events-auto cursor-pointer py-2 text-sm text-soft underline-offset-4 hover:text-text hover:underline">Stilzetten</button>
+            <a href="#na-de-film" className="pointer-events-auto inline-flex min-h-11 items-center text-sm text-soft underline-offset-4 hover:text-text hover:underline">Film overslaan</a>
+            <button type="button" onClick={() => play?.(false)} className="pointer-events-auto cursor-pointer inline-flex min-h-11 items-center text-sm text-soft underline-offset-4 hover:text-text hover:underline">Stilzetten</button>
           </div>
         </div>
       </div>

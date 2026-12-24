@@ -9,13 +9,13 @@ import hmac
 import logging
 from collections.abc import AsyncIterator
 from dataclasses import asdict
-from datetime import date
+from datetime import UTC, date, datetime
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
 from .core.config import Settings, get_settings
-from .departments.trading.loop import desk_loop
+from .departments.trading.loop import LoopStatus, desk_loop
 from .departments.trading.loop import open_desk as open_trading_desk
 from .team import Team, build_team
 
@@ -39,11 +39,11 @@ class ReportIn(BaseModel):
     date: date
 
 
-async def run_trading_desk(settings: Settings, open_desk) -> None:
+async def run_trading_desk(settings: Settings, open_desk, status: LoopStatus) -> None:
     """The paper desk as a background task. Whatever goes wrong here stays out of the chat endpoints."""
     try:
         async with open_desk(settings) as desk:
-            await desk_loop(desk)
+            await desk_loop(desk, status=status)
     except Exception:
         log.exception("the paper trading desk stopped")
 
@@ -62,12 +62,14 @@ def create_app(team: Team | None = None, open_desk=open_trading_desk) -> FastAPI
 
     desk_settings = settings or team.commander.settings
     desk_task: asyncio.Task | None = None
+    desk_status = LoopStatus()
 
     @contextlib.asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         nonlocal desk_task
         if desk_settings.trading_enabled:
-            desk_task = asyncio.create_task(run_trading_desk(desk_settings, open_desk), name="trading-desk")
+            desk_status.started = datetime.now(UTC)
+            desk_task = asyncio.create_task(run_trading_desk(desk_settings, open_desk, desk_status), name="trading-desk")
         try:
             yield
         finally:
@@ -81,8 +83,11 @@ def create_app(team: Team | None = None, open_desk=open_trading_desk) -> FastAPI
 
     @app.get("/health")
     async def health() -> dict:
-        trading = "running" if desk_task is not None and not desk_task.done() else "off"
-        return {"status": "ok", "provider": team.provider_name, "trading": trading}
+        if desk_task is None or desk_task.done():
+            return {"status": "ok", "provider": team.provider_name, "trading": "off"}
+        last = desk_status.last_ok
+        return {"status": "ok", "provider": team.provider_name, "trading": desk_status.word(),
+                "trading_last_tick": last.isoformat() if last else None}
 
     @app.post("/v1/chat", dependencies=secured)
     async def chat(body: ChatIn) -> dict:

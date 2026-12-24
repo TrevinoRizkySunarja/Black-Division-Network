@@ -160,11 +160,13 @@ class LaravelClient:
     async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
         await self._post("/api/service/trading/halt", {"until": until.isoformat(), "reason": reason[:500], "agent": agent})
 
-    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None) -> None:
+    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None,
+                            marks_at: datetime | None = None) -> None:
         if news is not None:
             news = {**news, "headlines": [{**h, "url": _link(h.get("url"))} for h in news["headlines"]]}
         if risk is not None:
             risk = {k: _ratio(v) for k, v in risk.items()}
         await self._post("/api/service/trading/snapshot", {
             "marks": {pair: _decimal(price) for pair, price in marks.items()}, "news": news, "risk": risk,
+            **({"marks_at": marks_at.isoformat()} if marks_at else {}),
         })

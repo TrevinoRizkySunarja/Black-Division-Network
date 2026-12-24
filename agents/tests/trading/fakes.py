@@ -98,9 +98,9 @@ class FakeLedger:
         self.calls.append(("halt", until, reason, agent))
         self.halted = True
 
-    async def post_snapshot(self, marks: dict, news: dict | None, risk: dict | None) -> None:
+    async def post_snapshot(self, marks: dict, news: dict | None, risk: dict | None, marks_at: datetime | None = None) -> None:
         self.calls.append(("snapshot",))
-        self.snapshots.append({"marks": marks, "news": news, "risk": risk})
+        self.snapshots.append({"marks": marks, "news": news, "risk": risk, "marks_at": marks_at})
 
     async def post_event(self, agent: str, type: str, summary: str, payload: dict | None = None) -> None:
         self.events.append({"agent": agent, "type": type, "summary": summary, "payload": payload})
@@ -120,9 +120,10 @@ class FakeFeed:
         self.quotes = quotes
         self.failing: set[str] = set()
         self.failing_quotes: set[str] = set()
+        self.failing_candles: set[str] = set()
 
     async def ohlc(self, pair: str, interval: int = 1) -> list[Candle]:
-        if pair in self.failing:
+        if pair in self.failing or pair in self.failing_candles:
             raise FeedError("EService:Unavailable")
         return list(self.candles[pair])
 

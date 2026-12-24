@@ -111,3 +111,10 @@ def test_backtest_counts_loud_minutes_and_takes_the_spike_rule():
     loose = run(btc, FEE, spike=1000.0, spike_minutes=1)
     assert strict.minutes == loose.minutes == 120
     assert strict.loud_minutes >= 90 and loose.loud_minutes == 0
+
+
+async def test_the_replay_quotes_the_last_finished_minute_never_the_next():
+    rows = [Candle(BASE_TS + 60 * i, 100.0 + i, 100.0 + i, 100.0 + i, 100.0 + i, 1.0) for i in range(3)]
+    feed = backtest.ReplayFeed({"BTC/EUR": rows}, 0.0, lambda: at(BASE_TS + 125))  # two minutes are finished
+    assert (await feed.quote("BTC/EUR")).mid == 101.0
+    assert [c.close for c in await feed.ohlc("BTC/EUR")] == [100.0, 101.0]

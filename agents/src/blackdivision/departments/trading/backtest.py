@@ -175,7 +175,7 @@ class MemoryLedger:
     async def record_equity(self, equity: float) -> None:
         self._points.append((self._clock(), Decimal(f"{equity:.2f}")))
 
-    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None) -> None:
+    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None, marks_at: datetime | None = None) -> None:
         self.mark(marks)
         self.loud_minutes += bool(news and news["state"] == "loud")
 

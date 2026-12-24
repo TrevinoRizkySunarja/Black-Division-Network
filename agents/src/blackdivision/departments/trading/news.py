@@ -24,6 +24,7 @@ log = logging.getLogger(__name__)
 TERMS = ("hack", "exploit", "SEC", "ETF", "liquidation", "halt", "outage", "ban", "bankrupt", "delist")
 MAX_FEED_CHARS = 2_000_000
 MAX_HEADLINES = 1000
+MAX_TITLE_CHARS = 1000
 _SUFFIX = r"(?:s|es|ed|ing|ers?|ned|ning|cy)?"
 
 
@@ -48,7 +49,7 @@ def matches_term(title: str, terms: tuple[str, ...] = TERMS) -> bool:
 
 
 def _clean(text: str) -> str:
-    text = html.unescape(re.sub(r"<[^>]*>", " ", text))
+    text = html.unescape(re.sub(r"<[^>]*>", " ", text[:MAX_TITLE_CHARS]))  # the regex is slow on a huge title
     return re.sub(r"\s+", " ", text).strip()[:300]
 
 

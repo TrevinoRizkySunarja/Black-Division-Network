@@ -398,7 +398,7 @@ async def test_failing_snapshot_does_not_fail_the_tick():
     feed, now = market()
     ledger = FakeLedger(enabled=only())
 
-    async def broken(*_):
+    async def broken(*_, **__):
         raise httpx.ConnectError("down")
 
     ledger.post_snapshot = broken
@@ -531,3 +531,110 @@ async def test_no_profit_is_taken_while_the_candles_are_missing():
     down = False
     await d.tick()
     assert [(c[1], c[5]) for c in ledger.of("close")] == [(1, "exit")]
+
+
+# --- a missing minute may never make the result look better ---------------------------------------
+
+
+@pytest.mark.parametrize("missing", ["lagging", "failed"])
+async def test_no_break_even_while_a_minute_is_missing(missing):
+    """The price is at +1R now, but the last minute is unknown and crashed through the original stop."""
+    feed, now = market()
+    eth = feed.candles["ETH/EUR"]
+    ledger = FakeLedger(enabled=only(entry=False))
+    ledger.add(1, "ETH/EUR", "long", 1.0, 1990.0, 1980.0)
+    later = now + timedelta(minutes=1)
+    d = desk(ledger, feed, [now - timedelta(seconds=1), later, later + timedelta(minutes=1)])
+    feed.quotes["ETH/EUR"] = Quote(bid=1994.5, ask=1995.5)
+    await d.tick()
+    feed.quotes["ETH/EUR"] = ETH_Q  # +1R, one minute later
+    if missing == "failed":
+        feed.failing_candles = {"ETH/EUR"}
+    await d.tick()  # Kraken does not show the crashed minute yet
+    assert ledger.of("move") == []
+    feed.failing_candles = set()
+    crash = Candle(eth[-1].ts + 60, 1995.0, 2000.0, 1960.0, 2000.0, 1.0)
+    feed.candles["ETH/EUR"] = eth + [crash, Candle(crash.ts + 60, 2000.0, 2000.5, 1999.5, 2000.0, 1.0)]
+    await d.tick()
+    assert [(c[1], c[2]) for c in ledger.of("close")] == [(1, 1980.0)]
+
+
+async def test_no_profit_is_taken_while_the_last_minute_is_missing():
+    feed, now = market()
+    ledger = FakeLedger(enabled=only(entry=False))
+    ledger.add(1, "ETH/EUR", "long", 0.5, 1900.0, 1850.0)  # +2R at the mark
+    await desk(ledger, feed, now + timedelta(minutes=1)).tick()
+    assert ledger.of("close") == []
+
+
+async def test_snapshot_says_how_old_its_oldest_price_is():
+    feed, now = market()
+    clock = [now, now + timedelta(minutes=1)]
+    ledger = FakeLedger(enabled=only(entry=False))
+    d = desk(ledger, feed, clock)
+    await d.tick()
+    assert ledger.snapshots[-1]["marks_at"] == now
+    feed.failing = {"ETH/EUR"}
+    await d.tick()  # BTC is fresh, ETH still shows the price of a minute ago
+    assert ledger.snapshots[-1]["marks_at"] == now
+
+
+# --- rules that must not break unnoticed ------------------------------------------------------------
+
+
+class HackedGuard:
+    async def get_text(self, url: str) -> str:
+        return "<rss><channel><item><title>Exchange hacked</title></item></channel></rss>"
+
+
+@pytest.mark.parametrize("why", ["loud", "halted"])
+async def test_no_new_hedge_while_risk_says_stop(why):
+    feed, now = market()
+    ledger = FakeLedger(enabled=only(entry=False, hedge=True))
+    ledger.add(1, "BTC/EUR", "long", 45.0, feed.quotes["BTC/EUR"].mid, 1.0)  # far above the hedge trigger
+    ledger.halted = why == "halted"
+    news = NewsWatch(HackedGuard(), ["https://feed.test/rss"]) if why == "loud" else NewsWatch(None, [])
+    await Desk(ledger, feed, news, SETTINGS, clock=lambda: now).tick()
+    assert ledger.of("open") == []
+
+
+async def test_the_same_position_is_hedged_when_risk_allows_it():
+    feed, now = market()
+    ledger = FakeLedger(enabled=only(entry=False, hedge=True))
+    ledger.add(1, "BTC/EUR", "long", 45.0, feed.quotes["BTC/EUR"].mid, 1.0)
+    await desk(ledger, feed, now).tick()
+    assert [o[1] for o in ledger.of("open")] == ["hedge"]
+
+
+async def test_hedge_and_risk_use_the_correlation_from_the_settings():
+    d = Desk(FakeLedger(), FakeFeed({}, {}), NewsWatch(None, []), SETTINGS.model_copy(update={"trading_correlation": 0.55}))
+    assert (d.hedge.correlation, d.risk.correlation) == (0.55, 0.55)
+
+
+async def test_every_opened_scalp_counts_for_the_hour():
+    feed, now = market(scalper_dip())
+    ledger = FakeLedger(enabled=only(entry=False, scalper=True))
+    free = SETTINGS.model_copy(update={"trading_fee_rate": 0.0})
+    d = Desk(ledger, feed, NewsWatch(None, []), free, clock=lambda: now)
+    seen = []
+    propose = d.scalper.propose
+    d.scalper.propose = lambda *a: (seen.append(a[6]), propose(*a))[1]
+    result = await d.tick()
+    assert result.opened == 1
+    ledger.positions.clear()  # already closed again: only the desk's own count is left
+    d._scalp_bar.clear()
+    await d.tick()
+    assert seen[0] == 0 and seen[-1] >= 1
+
+
+async def test_prices_are_read_again_after_a_news_round():
+    class SlowGuard:
+        async def get_text(self, url: str) -> str:
+            last = feed.quotes["BTC/EUR"].ask
+            feed.quotes["BTC/EUR"] = Quote(bid=last + 0.03, ask=last + 0.05)  # the market moved meanwhile
+            return "<rss><channel><item><title>Calm day</title></item></channel></rss>"
+
+    feed, now = market()
+    ledger = FakeLedger(enabled=only())
+    await Desk(ledger, feed, NewsWatch(SlowGuard(), ["https://feed.test/rss"]), SETTINGS, clock=lambda: now).tick()
+    assert ledger.of("open")[0][4] == feed.quotes["BTC/EUR"].ask

@@ -151,6 +151,8 @@ async def test_trading_writes_match_the_contract():
         "news": {"state": "quiet", "since": "2026-12-22T10:00:00+00:00", "headlines": [{"title": "t", "url": None, "at": None}]},
         "risk": {"daily_loss_used": 0.0, "exposure": 0.21},
     }
+    await c.post_snapshot({"BTC/EUR": 90000.0}, None, None, marks_at=datetime(2026, 12, 22, 10, 0, tzinfo=UTC))
+    assert _body(snap)["marks_at"] == "2026-12-22T10:00:00+00:00"
 
 
 def test_trading_client_never_calls_a_non_service_path():

@@ -9,6 +9,7 @@ import asyncio
 import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
 import httpx
@@ -26,6 +27,18 @@ AFTER_CLOSE = timedelta(seconds=5)  # gives Kraken time to finish the candle
 MINUTE = timedelta(minutes=1)
 MAX_BACKOFF = 5  # minutes
 TICK_TIMEOUT = 120.0  # seconds
+FAILING_AFTER = timedelta(minutes=15)  # longer than two rounds of the longest back-off
+
+
+@dataclass
+class LoopStatus:
+    """What /health says about the desk. A loop that only fails is not "running"."""
+
+    started: datetime = field(default_factory=lambda: datetime.now(UTC))
+    last_ok: datetime | None = None
+
+    def word(self, now: datetime | None = None) -> str:
+        return "running" if (now or datetime.now(UTC)) - (self.last_ok or self.started) <= FAILING_AFTER else "failing"
 
 
 def next_tick(now: datetime) -> datetime:
@@ -39,15 +52,24 @@ async def desk_loop(
     clock: Callable[[], datetime] = lambda: datetime.now(UTC),
     sleep: Callable[[float], Awaitable[None]] = asyncio.sleep,
     tick_timeout: float = TICK_TIMEOUT,
+    status: LoopStatus | None = None,
 ) -> None:
     failures = 0
+    told: list[str] = []
     wait_until = next_tick(clock())
     while True:
         await sleep(max(0.0, (wait_until - clock()).total_seconds()))
         try:
             async with asyncio.timeout(tick_timeout):
-                await desk.tick()
+                result = await desk.tick()
             failures = 0
+            if status is not None:
+                status.last_ok = clock()
+            skipped = list(getattr(result, "skipped", []))
+            for reason in skipped:
+                if reason not in told:  # once, until it goes away
+                    log.info("trading: %s", reason)
+            told = skipped
         except Exception:  # not CancelledError: a shutdown still stops the loop at once
             failures += 1
             log.exception("trading tick failed (%d in a row)", failures)

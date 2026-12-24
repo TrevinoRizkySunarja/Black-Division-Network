@@ -6,7 +6,8 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from blackdivision.core.config import Settings
-from blackdivision.departments.trading.loop import desk_loop, next_tick, open_desk
+from blackdivision.departments.trading.engine import TickResult
+from blackdivision.departments.trading.loop import LoopStatus, desk_loop, next_tick, open_desk
 
 T = datetime(2026, 12, 22, 10, 0, 5, tzinfo=UTC)
 
@@ -106,3 +107,27 @@ async def test_the_live_desk_uses_the_spike_rule_from_the_settings():
         assert (desk._news.spike, desk._news.spike_window) == (4.0, timedelta(minutes=20))
         assert desk._news.window == timedelta(minutes=60)
     assert Settings(service_token="x" * 40).trading_spike_minutes == 30
+
+
+async def test_the_loop_remembers_its_last_good_tick_and_logs_why_things_were_skipped(caplog):
+    clock, status = Clock(T, 3), LoopStatus()
+
+    class Desk(FakeDesk):
+        async def tick(self):
+            await super().tick()
+            return TickResult(skipped=["entry BTC/EUR: Risk zegt nee, nieuws luid"])
+
+    desk = Desk(clock, failing=0)
+    caplog.set_level("INFO")
+    with pytest.raises(asyncio.CancelledError):
+        await desk_loop(desk, clock=clock, sleep=clock.sleep, status=status)
+    assert status.last_ok == desk.ticks[-1]
+    assert caplog.text.count("Risk zegt nee, nieuws luid") == 1  # said once, not every minute
+
+
+def test_a_desk_that_keeps_failing_is_not_called_running():
+    status = LoopStatus(started=T)
+    assert status.word(T + timedelta(minutes=5)) == "running"
+    assert status.word(T + timedelta(minutes=16)) == "failing"
+    status.last_ok = T + timedelta(minutes=16)
+    assert status.word(T + timedelta(minutes=20)) == "running"

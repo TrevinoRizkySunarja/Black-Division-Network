@@ -184,3 +184,12 @@ async def test_headline_window_is_not_shortened_by_the_spike_window():
     watch = NewsWatch(FakeGuard({FEED_A: _rss(("Exchange hacked", NOW))}), [FEED_A], spike_window=timedelta(minutes=15))
     await watch.poll(NOW)
     assert watch.is_loud(NOW + timedelta(minutes=59), _calm()) is True
+
+
+def test_a_hostile_title_cannot_hold_up_the_service():
+    import time
+
+    started = time.perf_counter()
+    items = parse_rss("<rss><channel><item><title>" + "&lt;" * 200_000 + "</title></item></channel></rss>")
+    assert time.perf_counter() - started < 0.3
+    assert len(items) == 1 and len(items[0]["title"]) <= 300

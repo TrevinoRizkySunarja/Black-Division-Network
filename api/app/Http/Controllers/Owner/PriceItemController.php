@@ -18,7 +18,7 @@ class PriceItemController extends Controller
 
     public function upsert(Request $request, string $key): JsonResponse
     {
-        $data = validator($request->all() + ['key' => $key], [
+        $data = validator(['key' => $key] + $request->all(), [
             'key' => ['required', 'regex:/^[a-z0-9_]{2,40}$/'],
             'name' => ['required', 'string', 'max:120'],
             'unit' => ['required', Rule::in(PriceItem::UNITS)],

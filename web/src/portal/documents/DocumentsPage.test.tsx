@@ -23,6 +23,7 @@ it('drafts a proposal from the price book', async () => {
   const user = userEvent.setup()
   const api = page([], DIRECTOR, [{ method: 'POST', path: '/api/clients/1/proposals', status: 201, body: { data: row() } }])
   const form = await screen.findByRole('form', { name: 'Nieuw voorstel' })
+  await screen.findByRole('option', { name: 'De Spaak' })
   await user.selectOptions(within(form).getByLabelText('Klant'), '1')
   await user.click(within(form).getByRole('checkbox', { name: /installatie/i }))
   await user.click(within(form).getByRole('button', { name: 'Maak voorstel' }))
@@ -69,4 +70,33 @@ it('puts a planned kickoff in the calendar', async () => {
   page([row({ ...AGREED, kickoff: { at: '2027-01-05T09:00:00Z', minutes: 30 } })], VIEWER)
   await user.click(await screen.findByRole('button', { name: 'Voeg toe aan agenda' }))
   expect(screen.getByRole('link', { name: /google agenda/i })).toHaveAttribute('href', expect.stringContaining('20270105T090000Z'))
+})
+
+it('keeps a subscription monthly when its price changes', async () => {
+  const user = userEvent.setup()
+  const api = page([], DIRECTOR, [{ method: 'PUT', path: '/api/prices/monthly', body: { data: {} } }])
+  const form = await screen.findByRole('form', { name: 'Prijsboek' })
+  await screen.findByRole('option', { name: 'De Spaak' })
+  await user.type(within(form).getByLabelText('Naam'), 'abonnement')
+  await user.type(within(form).getByLabelText('Bedrag (€)'), '89,50')
+  await user.click(within(form).getByRole('button', { name: 'Prijs opslaan' }))
+  expect(api.callsTo('/api/prices/monthly', 'PUT')[0].body).toMatchObject({ unit: 'month', cents: 8950 })
+})
+
+it('never overwrites another price that only looks alike', async () => {
+  const user = userEvent.setup()
+  const api = page([])
+  const form = await screen.findByRole('form', { name: 'Prijsboek' })
+  await screen.findByRole('option', { name: 'De Spaak' })
+  await user.type(within(form).getByLabelText('Naam'), 'Setup!')
+  await user.type(within(form).getByLabelText('Bedrag (€)'), '1')
+  await user.click(within(form).getByRole('button', { name: 'Prijs opslaan' }))
+  expect(await within(form).findByRole('alert')).toHaveTextContent(/te veel op een bestaande prijs/i)
+  expect(api.calls.filter((c) => c.method === 'PUT')).toHaveLength(0)
+})
+
+it('does not ask for client details as a viewer', async () => {
+  const api = page([row()], VIEWER)
+  await screen.findByText('De Spaak')
+  expect(api.callsTo('/api/clients')).toHaveLength(0)
 })

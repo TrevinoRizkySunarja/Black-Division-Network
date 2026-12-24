@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -50,6 +51,12 @@ class DocumentVersion extends Model
         if (! hash_equals($this->sha256, self::fingerprint($this->content))) {
             throw new LogicException("Document version {$this->id} does not match its fingerprint.");
         }
+    }
+
+    /** An offer is open until the end of its last day in the Netherlands, not in UTC. */
+    public function openUntil(): CarbonImmutable
+    {
+        return CarbonImmutable::parse($this->valid_until->toDateString(), config('blackdivision.timezone'))->endOfDay()->utc();
     }
 
     public function document(): BelongsTo

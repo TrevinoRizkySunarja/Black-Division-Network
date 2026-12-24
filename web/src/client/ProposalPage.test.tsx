@@ -80,3 +80,23 @@ it('offers the planned kickoff for the client calendar', async () => {
   expect(await screen.findByText(/5 januari om 10:00, 30 minuten/i)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Voeg toe aan agenda' })).toBeInTheDocument()
 })
+
+async function sendAgreement(...routes: Route[]) {
+  const user = userEvent.setup()
+  show(...routes)
+  await user.click(await screen.findByRole('button', { name: 'Akkoord geven' }))
+  await user.type(screen.getByLabelText('Je naam'), 'Jan de Vries')
+  await user.click(screen.getByRole('checkbox', { name: /namens/i }))
+  await user.click(screen.getByRole('button', { name: 'Bevestig akkoord' }))
+}
+
+it('finds the agreement back when only the answer got lost', async () => {
+  await sendAgreement({ ...sent, once: true }, { method: 'POST', path: '/api/public/document/agree', status: 502, body: {} },
+    open({ status: 'agreed', content, sha256: 'a'.repeat(64), agreed: { name: 'Jan de Vries', accepted_at: '2026-12-23T13:12:00Z' } }))
+  expect(await screen.findByRole('heading', { name: /dank je/i })).toBeInTheDocument()
+})
+
+it('does not claim to know when it cannot check', async () => {
+  await sendAgreement({ ...sent, once: true }, { method: 'POST', path: '/api/public/document/agree', status: 502, body: {} }, { path: '/api/public/document', status: 502, body: {} })
+  expect(await screen.findByRole('alert')).toHaveTextContent(/we weten niet zeker/i)
+})

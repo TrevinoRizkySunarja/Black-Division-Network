@@ -177,5 +177,6 @@ preg_match_all('/[\w.+-]+@[\w.-]+/', $json, $mails);
 if ($bad = array_filter($mails[0], fn ($m) => ! str_ends_with($m, '@example.test'))) {
     exit('Refused: address that is not made up: '.implode(', ', $bad)."\n");
 }
+$json = str_replace('Trevino', 'de eigenaar', $json);
 file_put_contents(dirname(__DIR__).'/web/src/demo/data.json', $json."\n");
 echo count($data).' responses, '.round(strlen($json) / 1024)." KB\n";

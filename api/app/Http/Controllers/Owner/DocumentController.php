@@ -23,11 +23,12 @@ class DocumentController extends Controller
         return response()->json($page);
     }
 
-    public function show(Document $document): JsonResponse
+    public function show(Request $request, Document $document): JsonResponse
     {
         return response()->json(['data' => $this->present($document) + [
             'content' => $document->currentVersion->content,
-            'log' => $document->log()->latest('id')->limit(50)->get(['type', 'summary', 'created_at']),
+            // Why a price differs is between director and owner.
+            'log' => $document->log()->when(! $request->user()->can('send-documents'), fn ($q) => $q->where('type', '!=', 'price.changed'))->latest('id')->limit(50)->get(['type', 'summary', 'created_at']),
         ]]);
     }
 

@@ -23,17 +23,17 @@ const format = (iso: string, options: Intl.DateTimeFormatOptions) => new Intl.Da
 /** Pick a moment for an introduction call and put it in your own calendar. */
 export function DemoPlanner({ now, onPick }: { now?: Date; onPick?: (label: string) => void }) {
   const days = useMemo(() => demoDays(now ?? new Date(), 5), [now])
-  const [day, setDay] = useState(days[0])
-  const [time, setTime] = useState(TIMES[0])
+  const [day, setDay] = useState<string>()
+  const [time, setTime] = useState<string>()
   const long = (iso: string) => format(iso, { weekday: 'long', day: 'numeric', month: 'long' })
 
-  function pick(nextDay: string, nextTime: string) {
+  function pick(nextDay?: string, nextTime?: string) {
     setDay(nextDay)
     setTime(nextTime)
-    onPick?.(`${long(nextDay)} om ${nextTime}`)
+    if (nextDay && nextTime) onPick?.(`${long(nextDay)} om ${nextTime}`)
   }
 
-  const start = amsterdam(day, time)
+  const start = day && time ? amsterdam(day, time) : null
   const chip = 'flex min-h-12 cursor-pointer flex-col items-center justify-center rounded-lg border border-line px-3 py-2 text-sm transition-colors has-checked:border-signal has-checked:bg-raised has-checked:text-signal has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-signal'
   return (
     <div className="space-y-5">
@@ -61,17 +61,17 @@ export function DemoPlanner({ now, onPick }: { now?: Date; onPick?: (label: stri
           ))}
         </div>
       </fieldset>
-      <p aria-live="polite" className="text-sm">Kennismaking van 30 minuten op {long(day)} om {time}.</p>
-      <AgendaButton
+      <p aria-live="polite" className="text-sm">{start ? `Kennismaking van 30 minuten op ${long(day!)} om ${time}.` : 'Kies een dag en een tijd voor een kennismaking van 30 minuten.'}</p>
+      {start && <AgendaButton
         event={{
-          uid: `kennismaking-${day}-${time.replace(':', '')}@black-division`,
+          uid: `kennismaking-${day}-${time!.replace(':', '')}@black-division`,
           title: `Kennismaking met ${brand}`,
           start,
           end: new Date(start.getTime() + 30 * 60_000),
           description: 'Voorgesteld moment voor een kennismaking van 30 minuten. De afspraak staat pas vast als wij hem bevestigen.',
           reminderMinutes: 30,
         }}
-      />
+      />}
       <p className="text-xs text-muted">Dit zet het moment in je eigen agenda. De afspraak staat pas vast als wij hem bevestigen.</p>
     </div>
   )

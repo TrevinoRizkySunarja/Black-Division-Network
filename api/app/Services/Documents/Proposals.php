@@ -42,10 +42,13 @@ class Proposals
             $this->move($document, ['draft'], 'sent', 'Dit voorstel is al verstuurd of ingetrokken.');
             $version = $document->currentVersion()->firstOrFail();
             $version->assertIntact();
+            if ($version->openUntil()->isPast()) {
+                throw new DocumentConflict('De einddatum van dit concept is voorbij. Maak een nieuwe versie.');
+            }
             $version->update(['state' => 'frozen', 'frozen_at' => now()]);
 
             $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-            DocumentLink::create(['version_id' => $version->id, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(self::LINK_DAYS)]);
+            DocumentLink::create(['version_id' => $version->id, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(self::LINK_DAYS)->max($version->openUntil())]);
             $this->log($document, 'sent', "Versie {$version->number} vastgezet en klaar om te delen", $by);
 
             return $token;
@@ -85,7 +88,8 @@ class Proposals
         return DocumentLink::with('version.document', 'version.acceptance')
             ->where('token_hash', hash('sha256', $token))
             ->whereNull('revoked_at')
-            ->where('expires_at', '>', now())
+            // After an agreement the client keeps access to what they agreed to.
+            ->where(fn ($q) => $q->where('expires_at', '>', now())->orWhereHas('version.acceptance'))
             ->first()?->version;
     }
 
@@ -102,7 +106,7 @@ class Proposals
             if ($version->state !== 'frozen') {
                 throw new DocumentConflict('Er is een nieuwere versie van dit voorstel.', 410);
             }
-            if ($version->valid_until->endOfDay()->isPast()) {
+            if ($version->openUntil()->isPast()) {
                 throw new DocumentConflict('Dit voorstel is verlopen. Vraag een nieuw voorstel aan.', 410);
             }
             if (! hash_equals($version->sha256, $input['sha256'])) {

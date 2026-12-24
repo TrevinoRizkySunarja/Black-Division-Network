@@ -21,7 +21,7 @@ it('moves every date along, so the demo never looks old', async () => {
 it('takes an approved action out of the inbox', async () => {
   const list = async () => ((await demoFetch('/api/actions?status=pending', 'GET')) as Paginated<Action>).data
   const [first, ...rest] = await list()
-  await demoFetch(`/api/actions/${first.id}/approve`, 'POST', { text: 'ok' })
+  expect(await demoFetch(`/api/actions/${first.id}/approve`, 'POST', { text: 'ok' })).toEqual({ message: expect.stringMatching(/niets verstuurd/i) })
   expect((await list()).map((a) => a.id)).toEqual(rest.map((a) => a.id))
 })
 

@@ -17,17 +17,24 @@ export function DocumentsPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [prices, setPrices] = useState<PriceItem[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [pages, setPages] = useState(1)
+  const [more, setMore] = useState(false)
 
   const load = useCallback(async () => {
     try {
-      const [d, c, p] = await Promise.all([apiFetch<Paginated<DocumentRow>>('/api/documents'), apiFetch<Paginated<Client>>('/api/clients'), apiFetch<{ data: PriceItem[] }>('/api/prices')])
-      setDocuments(d.data)
-      setClients(c.data)
+      const [d, c, p] = await Promise.all([
+        Promise.all(Array.from({ length: pages }, (_, i) => apiFetch<Paginated<DocumentRow>>(`/api/documents?page=${i + 1}`))),
+        manage ? apiFetch<Paginated<Client>>('/api/clients') : null,
+        apiFetch<{ data: PriceItem[] }>('/api/prices'),
+      ])
+      setDocuments(d.flatMap((page) => page.data))
+      setMore(d[0].last_page > pages)
+      setClients(c?.data ?? [])
       setPrices(p.data)
     } catch (e) {
       setError(problem(e))
     }
-  }, [])
+  }, [manage, pages])
   useEffect(() => {
     void load()
   }, [load])
@@ -43,6 +50,7 @@ export function DocumentsPage() {
         {documents === null && !error && <p className="text-muted">Laden…</p>}
         {documents?.length === 0 && <p className="p-card text-muted">Nog geen voorstellen.</p>}
         {documents?.map((d) => <DocumentCard key={d.uuid} document={d} manage={manage} onChange={load} />)}
+        {more && <button type="button" className="p-button-ghost min-h-11" onClick={() => setPages(pages + 1)}>Oudere voorstellen</button>}
       </div>
       {manage && (
         <aside className="space-y-6">
@@ -245,6 +253,10 @@ function PriceForm({ prices, onDone }: { prices: PriceItem[]; onDone: () => Prom
     const cents = Math.round(Number(form.euros.replace(',', '.')) * 100)
     const known = prices.find((p) => p.name.toLowerCase() === form.name.trim().toLowerCase())
     const key = known?.key ?? form.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 40)
+    if (!known && prices.some((p) => p.key === key)) {
+      setError('Deze naam lijkt te veel op een bestaande prijs. Kies een andere naam.')
+      return
+    }
     try {
       await apiFetch(`/api/prices/${key}`, { method: 'PUT', json: { name: form.name.trim(), unit: form.unit, cents, vat_bp: known?.vat_bp ?? 2100 } })
       setForm({ name: '', unit: 'once', euros: '' })
@@ -258,8 +270,12 @@ function PriceForm({ prices, onDone }: { prices: PriceItem[]; onDone: () => Prom
       <h2 className="font-semibold">Prijsboek</h2>
       <p className="text-xs text-muted">Bedragen excl. btw. Dezelfde naam past de bestaande prijs aan.</p>
       <label className="block text-sm">Naam
-        <input className="p-input mt-1 min-h-11" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required />
+        <input className="p-input mt-1 min-h-11" value={form.name} list="prijzen" onChange={(e) => {
+          const known = prices.find((p) => p.name.toLowerCase() === e.target.value.trim().toLowerCase())
+          setForm({ ...form, name: e.target.value, unit: known?.unit ?? form.unit })
+        }} required />
       </label>
+      <datalist id="prijzen">{prices.map((p) => <option key={p.key} value={p.name} />)}</datalist>
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-sm">Bedrag (€)
           <input className="p-input mt-1 min-h-11 font-mono" inputMode="decimal" pattern="\d+([.,]\d{1,2})?" value={form.euros} onChange={(e) => setForm({ ...form, euros: e.target.value })} required />

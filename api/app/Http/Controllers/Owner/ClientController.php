@@ -11,7 +11,7 @@ class ClientController extends Controller
 {
     public function index(): JsonResponse
     {
-        return response()->json(Client::withCount('documents')->orderBy('company')->paginate(50));
+        return response()->json(Client::withCount('documents')->orderBy('company')->paginate(500));
     }
 
     public function store(Request $request): JsonResponse

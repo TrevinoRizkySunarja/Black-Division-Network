@@ -131,7 +131,7 @@ Every role can read these. A role without the ability gets 403 on the writes.
 
 ## Proposals (module 4)
 
-Amounts are whole cents. Reading is open to every role; writing needs `send-documents` (director, owner).
+Amounts are whole cents. Reading is open to every role, except clients; those and all writing need `send-documents` (director, owner).
 
 | Endpoint | What it does |
 | --- | --- |

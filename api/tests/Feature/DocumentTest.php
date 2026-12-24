@@ -187,3 +187,52 @@ it('plans a kickoff after the agreement, for both sides', function () {
     $seen = $this->withHeaders(['X-Document-Token' => $token])->getJson('/api/public/document')->assertOk()->json('data.kickoff');
     expect(Illuminate\Support\Carbon::parse($seen['at'])->equalTo($when))->toBeTrue();
 });
+
+it('keeps the link of a client working after the agreement and past the kickoff', function () {
+    [$document, $token, $hash] = sentProposal($this);
+    agree($this, $token, $hash)->assertOk();
+    $this->travel(300)->days();
+    app('auth')->forgetGuards();
+    $this->withHeaders(['X-Document-Token' => $token])->getJson('/api/public/document')->assertOk()->assertJsonPath('data.status', 'agreed');
+});
+
+it('keeps the link open until the end of the last valid day, in Dutch time', function () {
+    $this->travelTo('2027-01-01 08:00:00');
+    $document = draftProposal($this, ['valid_days' => 30]);
+    $token = $this->actingAs($this->owner)->postJson("/api/documents/{$document->uuid}/send")->assertOk()->json('data.token');
+    $open = function () use ($token) {
+        app('auth')->forgetGuards();
+
+        return $this->withHeaders(['X-Document-Token' => $token])->getJson('/api/public/document');
+    };
+    $this->travelTo('2027-01-31 22:30:00'); // 23:30 in the Netherlands
+    $open()->assertOk();
+    agree($this, $token, $document->fresh()->currentVersion->sha256)->assertOk();
+});
+
+it('refuses an agreement right after midnight Dutch time', function () {
+    $this->travelTo('2027-01-01 08:00:00');
+    $document = draftProposal($this, ['valid_days' => 1]);
+    $token = $this->actingAs($this->owner)->postJson("/api/documents/{$document->uuid}/send")->assertOk()->json('data.token');
+    $this->travelTo('2027-01-02 23:30:00'); // 00:30 on 3 January in the Netherlands
+    agree($this, $token, $document->fresh()->currentVersion->sha256)->assertStatus(410);
+});
+
+it('does not send a draft whose end date has passed', function () {
+    $document = draftProposal($this, ['valid_days' => 1]);
+    $this->travel(4)->days();
+    $this->actingAs($this->owner)->postJson("/api/documents/{$document->uuid}/send")->assertConflict();
+    expect($document->fresh()->status)->toBe('draft');
+});
+
+it('keeps client details and internal reasons away from viewers and managers', function (string $role) {
+    $document = draftProposal($this, ['items' => [['key' => 'setup', 'cents' => 100, 'reason' => 'Vriendenprijs']]]);
+    $user = User::factory()->create(['role' => $role]);
+    $this->actingAs($user)->getJson('/api/clients')->assertForbidden();
+    expect($this->actingAs($user)->getJson("/api/documents/{$document->uuid}")->assertOk()->getContent())->not->toContain('Vriendenprijs');
+})->with(['viewer', 'manager']);
+
+it('takes the price key from the address, never from the body', function () {
+    $this->actingAs($this->owner)->putJson('/api/prices/setup', ['key' => 'zzz', 'name' => 'Installatie', 'unit' => 'once', 'cents' => 40000, 'vat_bp' => 2100])->assertOk();
+    expect(PriceItem::pluck('cents', 'key')->all())->toBe(['setup' => 40000, 'monthly' => 7900]);
+});

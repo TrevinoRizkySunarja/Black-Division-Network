@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ContactForm } from '../ContactForm'
 import { DemoPlanner } from '../DemoPlanner'
 
+const staticDemo = import.meta.env.VITE_STATIC_DEMO === '1'
+
 export function Contact({ onOpenChat }: { onOpenChat: () => void }) {
   const [preferred, setPreferred] = useState<string>()
   return (
@@ -14,7 +16,7 @@ export function Contact({ onOpenChat }: { onOpenChat: () => void }) {
           </p>
           <div className="mt-8 max-w-[30rem] border-t border-line pt-6">
             <h3 className="bd-heading text-[1.25rem]">Eerst zelf proberen?</h3>
-            <p className="mt-2 text-pretty text-soft">De chat op deze site draait op dezelfde agents. Stel een vraag, of vraag je geld terug en kijk wat er gebeurt.</p>
+            <p className="mt-2 text-pretty text-soft">{staticDemo ? 'Dit is een testversie: de chat antwoordt met voorbeeldteksten en het formulier verstuurt niets.' : 'De chat op deze site draait op dezelfde agents. Stel een vraag, of vraag je geld terug en kijk wat er gebeurt.'}</p>
             <button type="button" onClick={onOpenChat} className="p-button-ghost mt-4 h-11!">Open de chat</button>
           </div>
           <div className="mt-8 max-w-[30rem] border-t border-line pt-6">

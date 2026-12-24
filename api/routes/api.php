@@ -65,7 +65,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show']);
     Route::get('trading', [Owner\TradingController::class, 'show']);
     Route::get('prices', [Owner\PriceItemController::class, 'index']);
-    Route::get('clients', [Owner\ClientController::class, 'index']);
     Route::get('documents', [Owner\DocumentController::class, 'index']);
     Route::get('documents/{document}', [Owner\DocumentController::class, 'show']);
 
@@ -90,6 +89,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // Prices, clients and proposals: what a client gets to see is decided by director and owner.
     Route::middleware('can:send-documents')->group(function () {
         Route::put('prices/{key}', [Owner\PriceItemController::class, 'upsert']);
+        Route::get('clients', [Owner\ClientController::class, 'index']);
         Route::post('clients', [Owner\ClientController::class, 'store']);
         Route::put('clients/{client}', [Owner\ClientController::class, 'update']);
         Route::post('clients/{client}/proposals', [Owner\DocumentController::class, 'store']);

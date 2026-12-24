@@ -39,7 +39,16 @@ export function ProposalPage() {
       setJustAgreed(true)
       window.scrollTo?.({ top: 0 })
     } catch (err) {
-      setError(err instanceof ApiError && err.status !== 500 ? err.message : 'Er ging iets mis. Je akkoord is nog niet vastgelegd.')
+      if (err instanceof ApiError && err.status < 500) setError(err.message)
+      else if (err instanceof ApiError && err.status === 503) setError(err.message)
+      else {
+        // The answer got lost, but the agreement may have arrived: look before saying anything.
+        const now = await apiFetch<{ data: Opened }>('/api/public/document', { headers: { 'X-Document-Token': token } }).catch(() => null)
+        if (now?.data.agreed) {
+          setOpened(now.data)
+          setJustAgreed(true)
+        } else setError(now ? 'Je akkoord is niet aangekomen. Probeer het nog eens.' : 'We weten niet zeker of je akkoord is aangekomen. Open deze pagina straks opnieuw, dan zie je het hier.')
+      }
     } finally {
       setBusy(false)
     }

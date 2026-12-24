@@ -78,7 +78,7 @@ function chat(message: string) {
   const known = best && best.score > 0 && best.score >= question.length / 3
   return known
     ? { conversation_id: ++asked, status: 'answered', reply: best.k.body, show_handoff_form: false }
-    : { conversation_id: ++asked, status: 'handoff', reply: 'Dat weet ik niet zeker, dus dat laat ik liever aan een medewerker over.', show_handoff_form: false }
+    : { conversation_id: ++asked, status: 'handoff', reply: 'Dat weet ik niet zeker. In de echte versie neemt een medewerker het nu over. Dit is een testversie, dus er kijkt niemand mee.', show_handoff_form: false }
 }
 
 export async function demoFetch(url: string, method: string, body?: unknown, now = new Date()): Promise<unknown> {
@@ -102,7 +102,7 @@ export async function demoFetch(url: string, method: string, body?: unknown, now
     const pending = store['/api/actions?status=pending'] as { data: Row[]; total: number }
     pending.data = pending.data.filter((a) => a.id !== Number(decision[1]))
     pending.total = pending.data.length
-    return { id: Number(decision[1]), status: decision[2] === 'approve' ? 'done' : 'rejected' }
+    return { message: decision[2] === 'approve' ? 'Goedgekeurd in de testversie. Er is niets verstuurd.' : 'Afgewezen in de testversie.' }
   }
   const agent = path.match(/^\/api\/agents\/([^/]+)$/)
   if (agent && method === 'PATCH') return fresh(structuredClone(setAgent(decodeURIComponent(agent[1]), input)), now)

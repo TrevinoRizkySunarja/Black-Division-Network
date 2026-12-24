@@ -83,4 +83,8 @@ export type Trading = {
   risk: { daily_loss_used: number; daily_loss_limit: number; exposure: number; exposure_cap: number } | null
   agents: { key: string; name: string; enabled: boolean }[]
   disclaimer: string
+  /** Time of the last live price; null when there never was one. Older servers send neither field. */
+  marks_at?: string | null
+  /** True: a price is an old quote or the entry price, so equity and open results are not current. */
+  marks_stale?: boolean
 }

@@ -5,12 +5,16 @@ import Svg, { Polyline } from 'react-native-svg'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { mono, radius, space, useTheme } from '../lib/theme'
-import { amount, clock, euro, pct, stamp } from './format'
+import { amount, clock, euro, pct, since, stamp } from './format'
 import { PaperBanner } from './PaperBanner'
 import type { ClosedPosition, OpenPosition, Trading } from './types'
-import { Button, Card, Label, Row, ScreenScroll, Section, Status, styles, Tile, Title, Txt, type Tone } from './ui'
+import { Button, Card, Label, Notice, Row, ScreenScroll, Section, Status, styles, Tile, Title, type Tone, Txt } from './ui'
 
-const REFRESH_MS = 30_000
+let REFRESH_MS = 30_000
+/** Tests shorten the refresh interval; the app keeps 30 s. */
+export function setTradingRefresh(ms: number) {
+  REFRESH_MS = ms
+}
 
 const tone = (value: string): Tone => (Number(value) > 0 ? 'ok' : Number(value) < 0 ? 'danger' : 'text')
 
@@ -53,25 +57,28 @@ function Meter({ text, used, limit }: { text: string; used: number; limit: numbe
 
 const sideLabel = (side: string) => (side === 'short' ? 'short (gesimuleerd)' : side)
 
-/** Pair, side and agent on the left, the money on the right. */
-function PositionHead({ p, agent, label, value }: { p: OpenPosition | ClosedPosition; agent: string; label: string; value: string }) {
+/** Pair, side and agent on the left, the money on the right (null: there is no current amount). */
+function PositionHead({ p, agent, label, value }: { p: OpenPosition | ClosedPosition; agent: string; label: string; value: string | null }) {
+  const shown = value === null ? 'niet actueel' : euro(value)
   return (
     <View style={styles.split}>
       <Txt style={{ fontWeight: '600', flexShrink: 1 }}>{`${p.pair} · ${sideLabel(p.side)} · ${agent}`}</Txt>
-      <View accessible accessibilityLabel={`${label}: ${euro(value)}`}>
-        <Txt tone={tone(value)} style={{ ...mono, fontWeight: '600' }}>{euro(value)}</Txt>
+      <View accessible accessibilityLabel={`${label}: ${shown}`}>
+        <Txt tone={value === null ? 'muted' : tone(value)} style={{ ...mono, fontWeight: '600' }}>{shown}</Txt>
       </View>
     </View>
   )
 }
 
-function OpenCard({ p, agent }: { p: OpenPosition; agent: string }) {
+function OpenCard({ p, agent, stale }: { p: OpenPosition; agent: string; stale: boolean }) {
+  // Without a live price the mark is an old quote or the entry price, so there is no price or open result to show.
+  const mark = stale ? '' : ` · koers ${euro(p.mark_price)}`
   const target = p.target_price ? ` · doel ${euro(p.target_price)}` : ''
   return (
     <Card>
-      <PositionHead p={p} agent={agent} label="Ongerealiseerd" value={p.unrealised_pnl} />
+      <PositionHead p={p} agent={agent} label="Ongerealiseerd" value={stale ? null : p.unrealised_pnl} />
       <Txt kind="small" tone="muted" style={mono}>
-        {`Grootte ${amount(p.size)} · instap ${euro(p.entry_price)} · stop ${euro(p.stop_price)} · koers ${euro(p.mark_price)}${target}`}
+        {`Grootte ${amount(p.size)} · instap ${euro(p.entry_price)} · stop ${euro(p.stop_price)}${mark}${target}`}
       </Txt>
       <Txt tone="soft">{p.open_reason}</Txt>
       <Txt kind="small" tone="muted">{`Geopend ${stamp(p.opened_at)} · kosten ${euro(p.fees)}`}</Txt>
@@ -120,6 +127,9 @@ export function TradingScreen() {
 
   const names = Object.fromEntries((data?.agents ?? []).map((a) => [a.key.split('.').pop() ?? a.key, a.name]))
   const agentName = (slug: string) => names[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1)
+  const stale = data?.marks_stale === true
+  const current = (label: string) => (stale ? `${label} (niet actueel)` : label)
+  const toneNow = (value: string): Tone => (stale ? 'muted' : tone(value))
   const halted = data?.account.halted_until && new Date(data.account.halted_until).getTime() > Date.now() ? data.account.halted_until : null
 
   return (
@@ -134,15 +144,16 @@ export function TradingScreen() {
       <Label>BTC en ETH in euro</Label>
       <Title>Trading</Title>
       {loading && !data && <Txt tone="muted">Laden…</Txt>}
-      {error && <Txt tone="danger">Kon de trading desk niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {error && <Notice>Kon de trading desk niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
       {data && (
         <>
-          {halted && <Txt tone="warn" style={{ fontWeight: '600' }}>{`Risk heeft nieuwe trades gestopt tot ${stamp(halted)}.`}</Txt>}
+          {halted && <Notice tone="warn">{`Risk heeft nieuwe trades gestopt tot ${stamp(halted)}.`}</Notice>}
+          {stale && <Notice tone="warn">{`Geen actuele koers${data.marks_at ? ` sinds ${since(data.marks_at)}` : ''}`}</Notice>}
           <View style={styles.wrap}>
-            <Tile label="Equity" value={euro(data.account.equity)} note={`Start ${euro(data.account.starting_equity)}`} />
+            <Tile label={current('Equity')} value={euro(data.account.equity)} tone={stale ? 'muted' : 'text'} note={`Start ${euro(data.account.starting_equity)}`} />
             <Tile label="Cash" value={euro(data.account.cash)} />
-            <Tile label="Resultaat vandaag" value={euro(data.account.pnl_today)} tone={tone(data.account.pnl_today)} />
-            <Tile label="Resultaat sinds reset" value={euro(data.account.pnl_total)} tone={tone(data.account.pnl_total)} />
+            <Tile label={current('Resultaat vandaag')} value={euro(data.account.pnl_today)} tone={toneNow(data.account.pnl_today)} />
+            <Tile label={current('Resultaat sinds reset')} value={euro(data.account.pnl_total)} tone={toneNow(data.account.pnl_total)} />
           </View>
           <EquityCurve points={data.equity_curve} />
 
@@ -182,7 +193,7 @@ export function TradingScreen() {
           <Section>{`Open posities · ${data.positions_open.length}`}</Section>
           {data.positions_open.length === 0 && <Txt tone="muted">Geen open posities.</Txt>}
           {data.positions_open.map((p) => (
-            <OpenCard key={p.id} p={p} agent={agentName(p.agent)} />
+            <OpenCard key={p.id} p={p} agent={agentName(p.agent)} stale={stale} />
           ))}
 
           <Section>Handelslog</Section>

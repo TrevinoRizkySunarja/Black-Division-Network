@@ -32,6 +32,11 @@ export function clock(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : `${two(d.getHours())}:${two(d.getMinutes())}`
 }
 
+/** "14:05" today, "22-12 14:05" on any other day. */
+export function since(iso: string): string {
+  return new Date(iso).toDateString() === new Date().toDateString() ? clock(iso) : stamp(iso)
+}
+
 /** Local date and time "22-12 14:05". */
 export function stamp(iso: string): string {
   const d = new Date(iso)

@@ -5,7 +5,7 @@ import { ApiError, api } from '../lib/api'
 import { decisionHaptic } from '../lib/haptics'
 import { space } from '../lib/theme'
 import type { Action } from './types'
-import { Button, Card, Field, Label, Status, Txt } from './ui'
+import { Button, Card, Field, Label, Notice, Status, Txt } from './ui'
 
 const typeLabel = { chat_handoff: 'Chat overgedragen', email_reply: 'Contactformulier', kb_suggestion: 'Nieuwe FAQ' } as const
 
@@ -42,7 +42,7 @@ export function ActionItem({ action, onDone, canApprove }: { action: Action; onD
       {action.payload.to && <Txt tone="muted">Aan: {action.payload.to}</Txt>}
       {action.reason && <Status tone="warn">{reasonLabel(action.reason)}</Status>}
       <Field accessibilityLabel="Antwoord" editable={canApprove} placeholder={action.type === 'kb_suggestion' ? action.payload.hint : undefined} multiline value={text} onChangeText={setText} />
-      {error && <Txt tone="danger">{error}</Txt>}
+      {error && <Notice>{error}</Notice>}
       {!canApprove ? (
         <Txt kind="small" tone="muted">Alleen lezen: je rol mag niet goedkeuren of afwijzen.</Txt>
       ) : rejecting ? (

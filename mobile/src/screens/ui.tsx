@@ -28,6 +28,15 @@ export function Txt({ kind = 'body', tone = 'text', style, ...rest }: TxtProps) 
   return <Text style={[typeScale[kind], { color: c[tone] }, style]} {...rest} />
 }
 
+/** An error, warning or outcome that appears while the screen is open: screen readers announce it. */
+export function Notice({ tone = 'danger', children }: { tone?: 'danger' | 'warn' | 'ok'; children: ReactNode }) {
+  return (
+    <Txt tone={tone} accessibilityLiveRegion="polite">
+      {children}
+    </Txt>
+  )
+}
+
 /** The one big title of a screen. The navigation header stays empty, so it is never printed twice. */
 export function Title({ children }: { children: ReactNode }) {
   return (

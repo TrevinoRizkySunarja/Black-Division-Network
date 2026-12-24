@@ -6,7 +6,7 @@ import { useAuth } from '../lib/auth'
 import { hitSize, space, useTheme } from '../lib/theme'
 import { ActionItem } from './ActionItem'
 import type { Action, Paginated } from './types'
-import { ListHead, Refresh, Screen, Tap, Txt, useListStyle } from './ui'
+import { ListHead, Notice, Refresh, Screen, Tap, Txt, useListStyle } from './ui'
 
 const NAV = [
   { href: '/report', label: 'Rapport' },
@@ -71,7 +71,7 @@ export function InboxScreen() {
         contentContainerStyle={listStyle}
         keyboardShouldPersistTaps="handled"
         refreshControl={<Refresh refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}
-        ListHeaderComponent={<ListHead label="Goedkeuren" title="Inbox">{notice && <Txt tone="ok">{notice}</Txt>}</ListHead>}
+        ListHeaderComponent={<ListHead label="Goedkeuren" title="Inbox">{notice && <Notice tone="ok">{notice}</Notice>}</ListHead>}
         ListEmptyComponent={actions === null ? undefined : <Txt tone="muted">Niets te keuren.</Txt>}
         renderItem={({ item }) => (
           <ActionItem

@@ -4,7 +4,7 @@ import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { space } from '../lib/theme'
 import { ACTION_LABEL, ACTION_STATUS, type Form, FORM_STATUS_TONE, type FormStatus, formLabel, statusLabel } from './formMeta'
-import { Button, Card, Label, ScreenScroll, Section, Status, styles, Title, Txt } from './ui'
+import { Button, Card, Label, Notice, ScreenScroll, Section, Status, styles, Title, Txt } from './ui'
 
 const statuses: FormStatus[] = ['in_progress', 'answered', 'closed', 'spam']
 
@@ -50,7 +50,7 @@ export function FormDetailScreen({ id }: { id: string }) {
   return (
     <ScreenScroll>
       {loading && <Txt tone="muted">Laden…</Txt>}
-      {error && <Txt tone="danger">{error}</Txt>}
+      {error && <Notice>{error}</Notice>}
       {form && (
         <>
           <Label>{`${formLabel[form.form]} · #${form.id}`}</Label>

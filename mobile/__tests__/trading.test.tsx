@@ -92,6 +92,46 @@ describe('TradingScreen', () => {
     expect(screen.queryByText(/Dagverlies -/)).toBeNull()
   })
 
+  it('without a current price it says since when, and marks what depends on it', async () => {
+    const at = new Date()
+    at.setHours(9, 7, 0, 0)
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, marks_at: at.toISOString(), marks_stale: true } }])
+    await renderApp(<TradingScreen />)
+
+    const notice = await screen.findByText('Geen actuele koers sinds 09:07')
+    expect(notice.props.accessibilityLiveRegion).toBe('polite')
+    expect(screen.getByLabelText('Equity (niet actueel): € 10.123,45')).toBeTruthy()
+    expect(screen.getByLabelText('Resultaat vandaag (niet actueel): € 23,45')).toBeTruthy()
+    expect(screen.getByLabelText('Resultaat sinds reset (niet actueel): € -12,30')).toBeTruthy()
+    // Cash does not depend on a price.
+    expect(screen.getByLabelText('Cash: € 9.990,50')).toBeTruthy()
+    // The API falls back to the entry price, so neither that price nor the result on it may look live.
+    expect(screen.queryByText(/koers €/)).toBeNull()
+    expect(screen.getByText('Grootte 0,05 · instap € 61.000,00 · stop € 60.100,00')).toBeTruthy()
+    expect(screen.queryByLabelText(/^Ongerealiseerd: €/)).toBeNull()
+    expect(screen.getAllByLabelText('Ongerealiseerd: niet actueel')).toHaveLength(2)
+  })
+
+  it('names the day too when the last price is not from today, and no time when there never was one', async () => {
+    const old = new Date(Date.now() - 3 * 24 * 3_600_000)
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, marks_at: old.toISOString(), marks_stale: true } }])
+    const first = await renderApp(<TradingScreen />)
+    expect(await screen.findByText(/^Geen actuele koers sinds \d\d-\d\d \d\d:\d\d$/)).toBeTruthy()
+    await first.unmount()
+
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, marks_at: null, marks_stale: true } }])
+    await renderApp(<TradingScreen />)
+    expect(await screen.findByText('Geen actuele koers')).toBeTruthy()
+  })
+
+  it.each([['fresh', { marks_at: '2026-12-22T09:00:00Z', marks_stale: false }], ['older server', {}]])('shows live figures as usual (%s)', async (_name, marks) => {
+    mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, ...marks } }])
+    await renderApp(<TradingScreen />)
+    expect(await screen.findByLabelText('Equity: € 10.123,45')).toBeTruthy()
+    expect(screen.queryByText(/geen actuele koers/i)).toBeNull()
+    expect(screen.getByLabelText('Ongerealiseerd: € 25,00')).toBeTruthy()
+  })
+
   it('shows the trade log with both reasons and the result after fees', async () => {
     mockFetch([VIEWER, { path: '/api/trading', body: trading }])
     await renderApp(<TradingScreen />)

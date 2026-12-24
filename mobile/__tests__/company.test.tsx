@@ -216,6 +216,42 @@ describe('DepartmentScreen', () => {
     expect(screen.getByRole('switch', { name: 'Entry aan/uit' }).props.value).toBe(true)
   })
 
+  it('after a time-out it shows what the server really did', async () => {
+    mockFetch([
+      meRoute('director'),
+      { path: '/api/departments/trading', body: tradingDept },
+      { method: 'PATCH', path: '/api/agents/trading.entry', status: 504, body: {} },
+    ])
+    await renderApp(<DepartmentScreen departmentKey="trading" />)
+    const sw = await screen.findByRole('switch', { name: 'Entry aan/uit' })
+
+    // The switch went through on the server, only the answer got lost.
+    const api = mockFetch([
+      { path: '/api/departments/trading', body: { ...tradingDept, agents: [{ ...tradingDept.agents[0], enabled: false }, tradingDept.agents[1]] } },
+      { method: 'PATCH', path: '/api/agents/trading.entry', status: 504, body: {} },
+    ])
+    await fireEvent(sw, 'valueChange', false)
+
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Entry aan/uit' }).props.value).toBe(false))
+    expect(api.callsTo('/api/departments/trading')).toHaveLength(1)
+    expect(screen.queryByText(/lukte niet/)).toBeNull()
+  })
+
+  it('says it is unsure when the real state cannot be loaded either', async () => {
+    mockFetch([meRoute('director'), { path: '/api/departments/trading', body: tradingDept }])
+    await renderApp(<DepartmentScreen departmentKey="trading" />)
+    const sw = await screen.findByRole('switch', { name: 'Entry aan/uit' })
+    mockFetch([
+      { path: '/api/departments/trading', status: 500, body: {} },
+      { method: 'PATCH', path: '/api/agents/trading.entry', status: 504, body: {} },
+    ])
+    await fireEvent(sw, 'valueChange', false)
+
+    const notice = await screen.findByText('Onbekend of Entry is omgezet. Trek omlaag om de stand op te halen.')
+    expect(notice.props.accessibilityLiveRegion).toBe('polite')
+    expect(screen.queryByText(/omzetten lukte niet/)).toBeNull()
+  })
+
   it('opens an agent on press', async () => {
     mockFetch([meRoute('viewer'), { path: '/api/departments/trading', body: tradingDept }])
     await renderApp(<DepartmentScreen departmentKey="trading" />)

@@ -6,7 +6,7 @@ import { AGENT_STATUS, lockLabel, STATUS_TONE, statusColor, toolName } from './c
 import { stamp } from './format'
 import { PaperBanner } from './PaperBanner'
 import type { AgentDetail } from './types'
-import { Card, Label, Reveal, Row, ScreenScroll, Section, Status, Title, Txt } from './ui'
+import { Card, Label, Notice, Reveal, Row, ScreenScroll, Section, Status, Title, Txt } from './ui'
 
 const inline = (text: string) => text.replace(/\*\*(.+?)\*\*/g, '$1').replace(/`(.+?)`/g, '$1')
 
@@ -69,7 +69,7 @@ export function AgentScreen({ agentKey }: { agentKey: string }) {
     >
       <Label>Agent</Label>
       {loading && !data && <Txt tone="muted">Laden…</Txt>}
-      {error && <Txt tone="danger">Kon de agent niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {error && <Notice>Kon de agent niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
       {a && data && (
         <>
           <Title>{a.name}</Title>

@@ -65,6 +65,19 @@ describe('InboxScreen', () => {
     expect(await screen.findByText(/al afgehandeld/i)).toBeTruthy()
   })
 
+  it('announces the outcome and errors to screen readers', async () => {
+    mockFetch([OWNER, { path: '/api/actions', body: list }, { method: 'POST', path: '/api/actions/5/approve', status: 500, body: {} }])
+    const first = await renderApp(<InboxScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: /goedkeuren/i }))
+    expect((await screen.findByText('Dat lukte niet.')).props.accessibilityLiveRegion).toBe('polite')
+    await first.unmount()
+
+    mockFetch([OWNER, { path: '/api/actions', body: list }, { method: 'POST', path: '/api/actions/5/approve', status: 409, body: {} }])
+    await renderApp(<InboxScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: /goedkeuren/i }))
+    expect((await screen.findByText(/al afgehandeld/i)).props.accessibilityLiveRegion).toBe('polite')
+  })
+
   it('a 401 clears the stored token', async () => {
     mockFetch([{ path: '/api/actions', status: 401, body: { message: 'Unauthenticated.' } }])
     await renderApp(<InboxScreen />)

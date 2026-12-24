@@ -4,7 +4,7 @@ import { FlatList, View } from 'react-native'
 import { api } from '../lib/api'
 import { hitSize, radius, space, useTheme } from '../lib/theme'
 import { type Form, FORM_STATUS_TONE, formLabel, statusLabel } from './formMeta'
-import { CardLink, ListHead, Refresh, Screen, Status, styles, Tap, Txt, useListStyle } from './ui'
+import { CardLink, ListHead, Notice, Refresh, Screen, Status, styles, Tap, Txt, useListStyle } from './ui'
 
 type Counts = { new: number; in_progress: number; mine: number; unassigned: number }
 type Response = { data: Form[]; counts: Counts }
@@ -86,7 +86,7 @@ export function FormsScreen() {
               })}
             </View>
             {loading && <Txt tone="muted">Laden…</Txt>}
-            {error && <Txt tone="danger">Kon de formulieren niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+            {error && <Notice>Kon de formulieren niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
           </ListHead>
         }
         ListEmptyComponent={!loading && !error ? <Txt tone="muted">Geen formulieren hier.</Txt> : undefined}

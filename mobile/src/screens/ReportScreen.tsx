@@ -3,7 +3,7 @@ import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { space } from '../lib/theme'
 import type { Paginated, Report } from './types'
-import { Button, Card, Label, ScreenScroll, Title, Txt } from './ui'
+import { Button, Card, Label, Notice, ScreenScroll, Title, Txt } from './ui'
 
 // The server waits up to 45 s for the agents (BD_AGENTS_TIMEOUT); the app gives it a little longer.
 const REPORT_TIMEOUT_MS = 60_000
@@ -39,7 +39,7 @@ export function ReportScreen() {
       <Label>Elke ochtend 07:00</Label>
       <Title>Rapport</Title>
       {canGenerate && <Button title={busy ? 'Bezig…' : 'Nu genereren'} onPress={generate} disabled={busy} />}
-      {error && <Txt tone="danger">{error}</Txt>}
+      {error && <Notice>{error}</Notice>}
       <Card>
         {report ? (
           <>

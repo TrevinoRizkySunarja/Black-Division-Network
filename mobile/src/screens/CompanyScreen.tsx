@@ -7,7 +7,7 @@ import { mono, radius, space, useTheme } from '../lib/theme'
 import { CompanyMap } from './CompanyMap'
 import { AGENT_STATUS, AGENT_STATUSES, KNOWLEDGE, STATUS_TONE, TOOL_STATUS, statusColor } from './companyMeta'
 import type { Company, DepartmentSummary, ToolStatus } from './types'
-import { Card, CardLink, Label, Reveal, ScreenScroll, Section, Status, styles, Title, Txt, type Tone } from './ui'
+import { Card, CardLink, Label, Notice, Reveal, ScreenScroll, Section, Status, styles, Title, type Tone, Txt } from './ui'
 
 const TOOL_TONE: Record<ToolStatus, Tone> = { connected: 'ok', internal: 'soft', not_connected: 'muted' }
 
@@ -75,7 +75,7 @@ export function CompanyScreen() {
       <Label>Kaart</Label>
       <Title>Bedrijf</Title>
       {loading && !data && <Txt tone="muted">Laden…</Txt>}
-      {error && <Txt tone="danger">Kon het bedrijf niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {error && <Notice>Kon het bedrijf niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
       {data && (
         <>
           <Reveal>

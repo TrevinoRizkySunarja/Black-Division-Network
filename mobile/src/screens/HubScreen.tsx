@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import { api } from '../lib/api'
 import { space, useTheme } from '../lib/theme'
-import { Card, Label, ScreenScroll, Section, styles, Tile, Title, Txt } from './ui'
+import { Card, Label, Notice, ScreenScroll, Section, styles, Tile, Title, Txt } from './ui'
 
 type Rate = number | null
 type Stats = {
@@ -79,7 +79,7 @@ export function HubScreen() {
       <Label>Vandaag</Label>
       <Title>Hub</Title>
       {loading && <Txt tone="muted">Laden…</Txt>}
-      {error && <Txt tone="danger">Kon de cijfers niet laden. Trek omlaag om opnieuw te proberen.</Txt>}
+      {error && <Notice>Kon de cijfers niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
       {t && stats && (
         <>
           <View style={styles.wrap}>

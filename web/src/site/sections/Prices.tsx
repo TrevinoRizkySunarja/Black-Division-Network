@@ -21,7 +21,7 @@ export function Prices() {
         <div className="grid gap-x-16 gap-y-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end">
           <h2 id="prijzen-kop" className="bd-display text-display">Wat het kost.</h2>
           <p className="max-w-[36rem] text-lead leading-normal text-pretty text-soft">
-            Deze prijzen zijn indicatief. Na een gratis kennismaking krijg je een vaste prijs voor de inrichting en een vast bedrag per maand.
+            Deze prijzen zijn indicatief en inclusief btw. Na een gratis kennismaking krijg je een vaste prijs voor de inrichting en een vast bedrag per maand.
           </p>
         </div>
 
@@ -34,7 +34,7 @@ export function Prices() {
             {PRICES.map(({ name, when, price, what }) => (
               <tr key={name}>
                 <th scope="row"><span className="bd-heading block text-[1.375rem]">{name}</span> <span className="text-muted">{when}</span></th>
-                <td className="site-price"><span className="bd-num text-num-xl whitespace-nowrap">{price}</span> <span className="block text-[0.9375rem] text-muted">indicatief</span></td>
+                <td className="site-price"><span className="bd-num text-num-xl whitespace-nowrap">{price}</span> <span className="block text-[0.9375rem] text-muted">indicatief, inclusief btw</span></td>
                 <td className="text-pretty text-soft">{what}</td>
               </tr>
             ))}

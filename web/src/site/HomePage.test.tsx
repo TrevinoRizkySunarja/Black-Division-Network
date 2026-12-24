@@ -37,8 +37,8 @@ describe('HomePage', () => {
   it('shows the prices as indicative ranges', () => {
     open()
     const [, setup, monthly] = within(screen.getByRole('table', { name: 'Indicatieve prijzen' })).getAllByRole('row')
-    expect(setup).toHaveTextContent(/€\s250\s–\s€\s500\s*indicatief/)
-    expect(monthly).toHaveTextContent(/per maand.*€\s49\s–\s€\s99\s*indicatief/)
+    expect(setup).toHaveTextContent(/€\s250\s–\s€\s500\s*indicatief, inclusief btw/)
+    expect(monthly).toHaveTextContent(/per maand.*€\s49\s–\s€\s99\s*indicatief, inclusief btw/)
   })
 
   it('says which agents run, and that trading is paper and not for sale', () => {

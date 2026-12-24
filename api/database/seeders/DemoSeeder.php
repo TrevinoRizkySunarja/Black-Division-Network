@@ -33,7 +33,7 @@ class DemoSeeder extends Seeder
             ['faq', 'Goedkeuring van antwoorden', 'Er gaat geen e-mail naar een klant zonder dat jij of je team het antwoord hebt goedgekeurd. Goedkeuren kan in het portaal of in de app op je telefoon.'],
             ['faq', 'Ochtendrapport', 'Elke ochtend krijg je een rapport van één pagina met wat er de afgelopen nacht is binnengekomen en wat er nog op jouw goedkeuring wacht.'],
             ['faq', 'Rollen in het team', 'Je kunt teamleden toevoegen met een rol: kijker, manager, directie of eigenaar. Alleen managers en hoger mogen antwoorden goedkeuren.'],
-            ['pricing', 'Prijzen', 'De inrichting kost eenmalig € 250 tot € 500 en het abonnement kost € 49 tot € 99 per maand. Deze prijzen zijn indicatief: na een gratis kennismaking krijg je een vaste prijs voor de inrichting en een vast bedrag per maand.'],
+            ['pricing', 'Prijzen', 'De inrichting kost eenmalig € 250 tot € 500 en het abonnement kost € 49 tot € 99 per maand. Deze prijzen zijn indicatief en inclusief btw: na een gratis kennismaking krijg je een vaste prijs voor de inrichting en een vast bedrag per maand.'],
             ['policy', 'Privacy', 'Gegevens uit de chat en het contactformulier gebruiken we alleen om je vraag te beantwoorden. We verwijderen ze na 90 dagen.'],
             ['brand_voice', 'Toon', 'We schrijven kort, zakelijk en eerlijk. We beloven nooit iets wat niet in de kennisbank staat.'],
             ['sop', 'Contact', 'Stel je vraag in de chat of vul het contactformulier in. We reageren binnen 1 werkdag per e-mail.'],

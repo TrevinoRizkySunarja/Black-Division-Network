@@ -9,7 +9,7 @@ it('lets the chat answer what it costs, with the same indicative prices as the w
     $site = file_get_contents(base_path('../web/src/site/sections/Prices.tsx'));
 
     // The chat finds entries by their words, so the visitor's own word has to be in it.
-    expect($prices->title.' '.$prices->body)->toContain('kost')->toContain('indicatief');
+    expect($prices->title.' '.$prices->body)->toContain('kost')->toContain('indicatief')->toContain('inclusief btw');
     foreach (['250', '500', '49', '99'] as $amount) {
         expect($site)->toContain($amount)->and($prices->body)->toContain("€ {$amount}");
     }

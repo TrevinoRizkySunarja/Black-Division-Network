@@ -34,8 +34,8 @@ Prices and numbers marked *(to test)* are assumptions to check with the first fi
 
 ## Revenue streams
 
-- One-time setup: €250 to €500 *(to test)*.
-- Monthly subscription: €49 to €99, including hosting, updates and the monthly check *(to test)*.
+- One-time setup: €250 to €500 including VAT *(to test)*.
+- Monthly subscription: €49 to €99 including VAT, including hosting, updates and the monthly check *(to test)*.
 - Extra modules later (form inbox, Excel exports, more departments) as add-ons.
 
 ## Key resources

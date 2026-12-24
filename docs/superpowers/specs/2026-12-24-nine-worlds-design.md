@@ -191,7 +191,8 @@ Studio output, per world key:
   the others say "Prijs na kennismaking".
 - Static build (`VITE_STATIC_DEMO=1`): nothing claims to be sent or live.
 - E-mail address: shown on the contact beat and in the footer, put together in the browser, from the build variable
-  `VITE_CONTACT_EMAIL` (set as a variable in the Pages workflow), so the address is not in the source files.
+  `VITE_CONTACT_EMAIL`, which the Pages workflow sets. Trevino knows the address is public this way. A build
+  without the variable shows only the form.
 
 ## Anti-goals
 

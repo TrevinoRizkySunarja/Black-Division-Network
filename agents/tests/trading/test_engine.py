@@ -638,3 +638,20 @@ async def test_prices_are_read_again_after_a_news_round():
     ledger = FakeLedger(enabled=only())
     await Desk(ledger, feed, NewsWatch(SlowGuard(), ["https://feed.test/rss"]), SETTINGS, clock=lambda: now).tick()
     assert ledger.of("open")[0][4] == feed.quotes["BTC/EUR"].ask
+
+
+@pytest.mark.parametrize("reset_at", [None, "2026-12-22T09:00:00Z"])
+async def test_a_halt_names_the_reset_it_was_decided_on(reset_at):
+    """The account can be reset halfway a tick; Laravel then ignores a halt that belongs to the old account."""
+
+    class ResetMidway(FakeLedger):
+        async def close_position(self, *args, **kwargs):
+            await super().close_position(*args, **kwargs)
+            self.reset_at = "2026-12-22T10:00:00Z"
+
+    feed, now = market()
+    ledger = ResetMidway(cash=9600.0, enabled=only(entry=False))
+    ledger.reset_at = reset_at
+    ledger.add(1, "ETH/EUR", "long", 0.1, 2000.0, 1999.6)  # its stop is hit in this tick
+    await desk(ledger, feed, now).tick()
+    assert len(ledger.of("halt")) == 1 and ledger.halt_reset_at == reset_at

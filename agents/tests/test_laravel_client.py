@@ -141,7 +141,7 @@ async def test_trading_writes_match_the_contract():
 
     halt = respx.post(f"{BASE}/api/service/trading/halt").mock(return_value=httpx.Response(200, json={"data": {}}))
     await c.halt(datetime(2026, 12, 22, 23, 0, tzinfo=UTC), "dagverlies 3%")
-    assert _body(halt) == {"until": "2026-12-22T23:00:00+00:00", "reason": "dagverlies 3%", "agent": "risk"}
+    assert _body(halt) == {"until": "2026-12-22T23:00:00+00:00", "reason": "dagverlies 3%", "agent": "risk", "reset_at": None}
 
     snap = respx.post(f"{BASE}/api/service/trading/snapshot").mock(return_value=httpx.Response(200, json={"ok": True}))
     news = {"state": "quiet", "since": "2026-12-22T10:00:00+00:00", "headlines": [{"title": "t", "url": "", "at": None}]}

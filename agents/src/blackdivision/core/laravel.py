@@ -157,8 +157,10 @@ class LaravelClient:
     async def record_equity(self, equity: float) -> None:
         await self._post("/api/service/trading/equity", {"equity": f"{equity:.2f}"})
 
-    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
-        await self._post("/api/service/trading/halt", {"until": until.isoformat(), "reason": reason[:500], "agent": agent})
+    async def halt(self, until: datetime, reason: str, agent: str = "risk", reset_at: str | None = None) -> None:
+        """`reset_at` as read from the state: Laravel ignores a halt that was decided before a later reset."""
+        await self._post("/api/service/trading/halt", {"until": until.isoformat(), "reason": reason[:500], "agent": agent,
+                                                       "reset_at": reset_at})
 
     async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None,
                             marks_at: datetime | None = None) -> None:

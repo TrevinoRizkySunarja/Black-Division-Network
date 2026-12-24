@@ -17,6 +17,7 @@ class FakeLedger:
         self.cash = cash
         self.day_start = day_start
         self.halted = False
+        self.reset_at: str | None = None
         self.positions: dict[int, dict] = {}
         self.registry = {slug: True for slug in TRADING} if enabled is None else dict(enabled)
         self.calls: list[tuple] = []
@@ -47,7 +48,7 @@ class FakeLedger:
         return {
             "account": {"id": 1, "currency": "EUR", "starting_equity": "10000.00", "cash": f"{self.cash:.2f}",
                         "day_start_equity": f"{self.day_start:.2f}", "halted": self.halted,
-                        "halted_until": None, "reset_at": None},
+                        "halted_until": None, "reset_at": self.reset_at},
             "positions_open": [dict(p) for p in sorted(self.positions.values(), key=lambda p: p["id"])],
         }
 
@@ -94,8 +95,9 @@ class FakeLedger:
         self.calls.append(("equity", equity))
         self.equity_points.append(equity)
 
-    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
+    async def halt(self, until: datetime, reason: str, agent: str = "risk", reset_at: str | None = None) -> None:
         self.calls.append(("halt", until, reason, agent))
+        self.halt_reset_at = reset_at
         self.halted = True
 
     async def post_snapshot(self, marks: dict, news: dict | None, risk: dict | None, marks_at: datetime | None = None) -> None:

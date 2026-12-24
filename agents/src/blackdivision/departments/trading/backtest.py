@@ -168,7 +168,7 @@ class MemoryLedger:
             raise PositionRejected("a stop may only move towards the price")
         p["stop_price"] = new
 
-    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
+    async def halt(self, until: datetime, reason: str, agent: str = "risk", reset_at: str | None = None) -> None:
         self._halted_until = until
         self.events.append(f"{self._clock():%H:%M} UTC gestopt voor vandaag: {reason}")
 

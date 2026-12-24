@@ -102,6 +102,7 @@ class Desk:
         self._news_polled_at: datetime | None = None
         self._news_down = False
         self._equity_bucket: int | None = None
+        self._reset_at: str | None = None
 
     async def tick(self) -> TickResult:
         now = self._clock()
@@ -130,7 +131,7 @@ class Desk:
         # 3. The daily loss limit.
         if self.risk.must_halt(state) and not state.halted:
             used = f"{self.risk.daily_loss_used(state) * 100:.1f}".replace(".", ",")
-            await self._laravel.halt(next_day_start(now), f"dagverlies {used}% (grens 3%)", agent="risk")
+            await self._laravel.halt(next_day_start(now), f"dagverlies {used}% (grens 3%)", agent="risk", reset_at=self._reset_at)
             state.halted = True
 
         # 4. News: quiet or loud.
@@ -222,6 +223,8 @@ class Desk:
     async def _load(self, enabled: dict[str, bool], market: _Market, before: DeskState | None = None) -> DeskState:
         body = await self._laravel.trading_state()
         account = body["account"]
+        if before is None:  # the state this tick started from
+            self._reset_at = account.get("reset_at")
         positions = [self._position(raw) for raw in body["positions_open"]]
         await self._learn(positions)
         marks = {pair: q.mid for pair, q in self._quotes.items()}

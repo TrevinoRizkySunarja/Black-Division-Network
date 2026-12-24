@@ -1,8 +1,9 @@
 """News: is the tape quiet or loud? It describes, it does not predict.
 
-Loud for 60 minutes after either
-- a headline (from the configured public RSS feeds) with a high-impact term, or
-- a 1-minute BTC candle whose range is above 3x the median range of the 60 candles before it.
+Loud
+- for 60 minutes after a headline (from the configured public RSS feeds) with a high-impact term, and
+- for 30 minutes (settings) after a 1-minute BTC candle whose range is above 3x the median range of the 60
+  candles before it.
 Otherwise quiet. Risk blocks new entries while it is loud; exits and stops keep running.
 """
 
@@ -23,6 +24,7 @@ log = logging.getLogger(__name__)
 TERMS = ("hack", "exploit", "SEC", "ETF", "liquidation", "halt", "outage", "ban", "bankrupt", "delist")
 MAX_FEED_CHARS = 2_000_000
 MAX_HEADLINES = 1000
+MAX_TITLE_CHARS = 1000
 _SUFFIX = r"(?:s|es|ed|ing|ers?|ned|ning|cy)?"
 
 
@@ -47,7 +49,7 @@ def matches_term(title: str, terms: tuple[str, ...] = TERMS) -> bool:
 
 
 def _clean(text: str) -> str:
-    text = html.unescape(re.sub(r"<[^>]*>", " ", text))
+    text = html.unescape(re.sub(r"<[^>]*>", " ", text[:MAX_TITLE_CHARS]))  # the regex is slow on a huge title
     return re.sub(r"\s+", " ", text).strip()[:300]
 
 
@@ -81,12 +83,14 @@ def parse_rss(text: str) -> list[dict]:
 
 class NewsWatch:
     def __init__(self, guard, feeds: list[str], terms: tuple[str, ...] = TERMS, window: timedelta = timedelta(minutes=60),
-                 spike: float = 3.0, median_window: int = 60, min_history: int = 20) -> None:
+                 spike: float = 3.0, spike_window: timedelta | None = None, median_window: int = 60,
+                 min_history: int = 20) -> None:
         self._guard = guard
         self.feeds = list(feeds)
         self.terms = terms
         self.window = window
         self.spike = spike
+        self.spike_window = window if spike_window is None else spike_window
         self.median_window = median_window
         self.min_history = min_history
         self._headlines: dict[str, dict] = {}
@@ -121,8 +125,8 @@ class NewsWatch:
         return max(hits, key=lambda h: h["at"]) if hits else None
 
     def spike_at(self, now: datetime, btc_candles: list[Candle]) -> int | None:
-        """Open time of the newest range spike in the last 60 minutes, if any."""
-        cutoff = now.timestamp() - self.window.total_seconds()
+        """Open time of the newest range spike inside the spike window, if any."""
+        cutoff = now.timestamp() - self.spike_window.total_seconds()
         ranges = [c.high - c.low for c in btc_candles]
         for i in range(len(btc_candles) - 1, -1, -1):
             if btc_candles[i].ts < cutoff:

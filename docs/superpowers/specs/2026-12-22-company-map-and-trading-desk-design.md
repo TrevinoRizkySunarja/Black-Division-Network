@@ -194,7 +194,8 @@ page show what happened.
   tested.
 - `news.py`
   - Reads two public RSS feeds every 5 minutes (configurable; default CoinDesk and Cointelegraph).
-  - The tape is **loud** when, within the last 60 minutes, either:
+  - The tape is **loud** when, within the last 60 minutes (30 for a price jump since 2026-12-24, see
+    `docs/trading-rule-study.md`), either:
     - a headline contains a high-impact term (hack, exploit, SEC, ETF, liquidation, halt, outage, ban,
       bankrupt, delist); or
     - the 1-minute range of BTC exceeds 3× its 60-minute median.

@@ -32,7 +32,8 @@ export function ChatWidget({ widgetKey, defaultOpen = false, className = 'right-
           <header className="flex items-center justify-between bg-[var(--w-primary)] px-4 py-3 text-white">
             <div>
               <p className="font-semibold">{title}</p>
-              <p className="text-xs opacity-90">Meestal direct antwoord. Lastige vragen gaan naar een collega.</p>
+              {/* Required by the EU AI Act, art. 50(1): keep this in every version of the widget. */}
+              <p className="text-xs opacity-90">Je praat met een AI-assistent. Lastige vragen gaan naar een collega.</p>
             </div>
             <button type="button" aria-label="Chat sluiten" onClick={() => setOpen(false)} className="rounded p-1 hover:bg-[var(--w-card)]/15">✕</button>
           </header>

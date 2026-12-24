@@ -146,3 +146,9 @@ def test_amsterdam_fallback_rule_matches_tzdata():
     while t < datetime(2030, 1, 1, tzinfo=UTC):
         assert desk_state._eu_offset(t) == t.astimezone(ams).utcoffset()
         t += timedelta(hours=7)
+
+
+def test_rejects_a_size_that_is_not_positive():
+    for size in (0.0, -1.0):
+        allowed, why = Risk().allows(state(), Proposal("entry", "BTC/EUR", "long", size, 95.0, None, "r"), Quote(99.9, 100.1))
+        assert not allowed and "niet positief" in why

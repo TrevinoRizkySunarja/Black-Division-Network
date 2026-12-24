@@ -27,6 +27,12 @@ describe('ChatWidget', () => {
     await waitFor(() => expect(colour()).toBe('#C2410C'))
   })
 
+  it('says that you are talking to an AI before anything is typed', () => {
+    mockFetch([{ path: '/api/widget/config', body: config }])
+    setup()
+    expect(screen.getByText(/je praat met een ai-assistent/i)).toBeInTheDocument()
+  })
+
   it('disables send for blank input', async () => {
     mockFetch([{ path: '/api/widget/config', body: config }])
     const user = setup()

@@ -26,8 +26,9 @@ export function ActionCard({ action, onDone, canApprove }: Props) {
     setError(null)
     try {
       const json = kind === 'reject' ? { reason } : isFaq ? { text, title } : { text }
-      await apiFetch(`/api/actions/${action.id}/${kind}`, { method: 'POST', json })
-      onDone(kind === 'reject' ? 'Afgewezen.' : isFaq ? 'Toegevoegd aan de kennisbank.' : 'Goedgekeurd en verstuurd.')
+      // Only the static demo sends a message of its own, because nothing really goes out there.
+      const res = await apiFetch<{ message?: string } | null>(`/api/actions/${action.id}/${kind}`, { method: 'POST', json })
+      onDone(res?.message ?? (kind === 'reject' ? 'Afgewezen.' : isFaq ? 'Toegevoegd aan de kennisbank.' : 'Goedgekeurd en verstuurd.'))
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         onDone('Al afgehandeld (bijvoorbeeld op je telefoon).')

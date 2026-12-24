@@ -158,3 +158,38 @@ async def test_state_names_the_real_cause_of_loud_news():
     assert unrelated.state(NOW, spike)["reason"] == "Koerssprong op BTC/EUR"
     assert (await _watch(("Exchange hack drains wallet", NOW))).state(NOW, spike)["reason"] == "Exchange hack drains wallet"
     assert unrelated.state(NOW, calm)["reason"] is None
+
+
+async def test_a_price_jump_can_have_its_own_shorter_window():
+    """A headline keeps the tape loud for an hour; a price jump for `spike_window`."""
+    watch = NewsWatch(FakeGuard({}), [], spike=5.0, spike_window=timedelta(minutes=15))
+    candles = _calm()
+    last = candles[-1]
+    candles[-1] = Candle(last.ts, 100, 104, 98, 101, 1)  # range 6 vs a median near 1.1: above 5x
+    later = candles + [Candle(last.ts + 60 * (i + 1), 101, 101.6, 100.5, 101, 1) for i in range(20)]
+    assert watch.is_loud(NOW, candles) is True
+    assert watch.is_loud(NOW + timedelta(minutes=13), later[:-7]) is True
+    assert watch.is_loud(NOW + timedelta(minutes=16), later) is False
+
+
+async def test_a_jump_below_the_factor_stays_quiet():
+    candles = _calm()
+    last = candles[-1]
+    candles[-1] = Candle(last.ts, 100, 102.2, 97.8, 101, 1)  # 4x the median
+    assert NewsWatch(FakeGuard({}), [], spike=3.0).is_loud(NOW, candles) is True
+    assert NewsWatch(FakeGuard({}), [], spike=5.0).is_loud(NOW, candles) is False
+
+
+async def test_headline_window_is_not_shortened_by_the_spike_window():
+    watch = NewsWatch(FakeGuard({FEED_A: _rss(("Exchange hacked", NOW))}), [FEED_A], spike_window=timedelta(minutes=15))
+    await watch.poll(NOW)
+    assert watch.is_loud(NOW + timedelta(minutes=59), _calm()) is True
+
+
+def test_a_hostile_title_cannot_hold_up_the_service():
+    import time
+
+    started = time.perf_counter()
+    items = parse_rss("<rss><channel><item><title>" + "&lt;" * 200_000 + "</title></item></channel></rss>")
+    assert time.perf_counter() - started < 0.3
+    assert len(items) == 1 and len(items[0]["title"]) <= 300

@@ -59,6 +59,8 @@ class BacktestResult:
     assumptions: list[str]
     log: list[Trade] = field(default_factory=list)
     events: list[str] = field(default_factory=list)  # halts and signals the scalper let go because of costs
+    minutes: int = 0  # simulated minutes
+    loud_minutes: int = 0  # of which no new position was allowed because of the tape
 
 
 def _fee4(value: float) -> Decimal:
@@ -87,6 +89,7 @@ class MemoryLedger:
         self._points: list[tuple[datetime, Decimal]] = []
         self._halted_until: datetime | None = None
         self._last_id = 0
+        self.loud_minutes = 0
 
     # --- bookkeeping ---
 
@@ -165,15 +168,16 @@ class MemoryLedger:
             raise PositionRejected("a stop may only move towards the price")
         p["stop_price"] = new
 
-    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
+    async def halt(self, until: datetime, reason: str, agent: str = "risk", reset_at: str | None = None) -> None:
         self._halted_until = until
         self.events.append(f"{self._clock():%H:%M} UTC gestopt voor vandaag: {reason}")
 
     async def record_equity(self, equity: float) -> None:
         self._points.append((self._clock(), Decimal(f"{equity:.2f}")))
 
-    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None) -> None:
+    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None, marks_at: datetime | None = None) -> None:
         self.mark(marks)
+        self.loud_minutes += bool(news and news["state"] == "loud")
 
     async def post_event(self, agent: str, type: str, summary: str, payload: dict | None = None) -> None:
         self.events.append(f"{self._clock():%H:%M} UTC {agent}: {summary}")
@@ -222,7 +226,7 @@ def assumptions(pairs: list[str], fee_rate: float, spread: float) -> list[str]:
 
 
 async def simulate(candles1: dict[str, list[Candle]] | list[Candle], fee_rate: float, spread: float = 0.0005,
-                   correlation: float = 0.8) -> BacktestResult:
+                   correlation: float = 0.8, spike: float = 3.0, spike_minutes: int = 60) -> BacktestResult:
     series = candles1 if isinstance(candles1, dict) else {"BTC/EUR": candles1}
     pairs = list(series)
     now = datetime.fromtimestamp(0, UTC)
@@ -234,9 +238,11 @@ async def simulate(candles1: dict[str, list[Candle]] | list[Candle], fee_rate: f
     feed = ReplayFeed(series, spread, clock)
     settings = SimpleNamespace(trading_pairs=pairs, trading_fee_rate=fee_rate, trading_correlation=correlation,
                                trading_news_interval=300)
-    desk = Desk(ledger, feed, NewsWatch(None, []), settings, clock=clock)
+    news = NewsWatch(None, [], spike=spike, spike_window=timedelta(minutes=spike_minutes))
+    desk = Desk(ledger, feed, news, settings, clock=clock)
 
-    for ts in sorted({c.ts for rows in series.values() for c in rows}):
+    stamps = sorted({c.ts for rows in series.values() for c in rows})
+    for ts in stamps:
         now = datetime.fromtimestamp(ts, UTC) + timedelta(seconds=65)  # live: five seconds after the close
         await desk.tick()
 
@@ -252,13 +258,15 @@ async def simulate(candles1: dict[str, list[Candle]] | list[Candle], fee_rate: f
         assumptions=assumptions(pairs, fee_rate, spread),
         log=ledger.log,
         events=ledger.events,
+        minutes=len(stamps),
+        loud_minutes=ledger.loud_minutes,
     )
 
 
 def run(candles1: dict[str, list[Candle]] | list[Candle], fee_rate: float, spread: float = 0.0005,
-        correlation: float = 0.8) -> BacktestResult:
+        correlation: float = 0.8, spike: float = 3.0, spike_minutes: int = 60) -> BacktestResult:
     """`candles1`: 1-minute candles per pair; a plain list counts as BTC/EUR."""
-    return asyncio.run(simulate(candles1, fee_rate, spread, correlation))
+    return asyncio.run(simulate(candles1, fee_rate, spread, correlation, spike, spike_minutes))
 
 
 async def fetch_history(pairs: list[str]) -> dict[str, list[Candle]]:
@@ -311,7 +319,8 @@ def main(argv: list[str] | None = None) -> int:
     except FeedError as exc:
         print(f"Geen koersdata van Kraken: {exc}", file=sys.stderr)
         return 1
-    print(report(run(candles, args.fee, args.spread, settings.trading_correlation), candles))
+    result = run(candles, args.fee, args.spread, settings.trading_correlation, settings.trading_spike_factor, settings.trading_spike_minutes)
+    print(report(result, candles))
     return 0
 
 

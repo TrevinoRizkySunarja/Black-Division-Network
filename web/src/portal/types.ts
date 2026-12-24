@@ -1,5 +1,5 @@
 export type Paginated<T> = { data: T[]; total: number; current_page: number; last_page: number }
-export type Ability = 'approve-actions' | 'manage-knowledge' | 'generate-reports' | 'manage-users' | 'manage-forms' | 'export-data' | 'manage-agents'
+export type Ability = 'approve-actions' | 'manage-knowledge' | 'generate-reports' | 'manage-users' | 'manage-forms' | 'export-data' | 'manage-agents' | 'send-documents'
 export type Role = 'viewer' | 'manager' | 'director' | 'owner'
 export type User = { id: number; name: string; email: string; role: Role; abilities: Ability[] }
 

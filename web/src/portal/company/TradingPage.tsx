@@ -277,7 +277,7 @@ function OpenTable({ positions, agentName }: { positions: OpenPosition[]; agentN
           <Cell label="Instap">{eur(p.entry_price)}</Cell>
           <Cell label="Stop">{eur(p.stop_price)}</Cell>
           <Cell label="Koers">{eur(p.mark_price)}</Cell>
-          <Cell label="Ongerealiseerd" tone={pnlTone(p.unrealised_pnl)}>{eurSigned(p.unrealised_pnl)}</Cell>
+          <Cell label="Nu, vóór sluitkosten" tone={pnlTone(p.unrealised_pnl)}>{eurSigned(p.unrealised_pnl)}</Cell>
           <Cell label="Reden" plain wide tone="text-soft">{p.open_reason}</Cell>
         </tr>
       ))}

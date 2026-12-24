@@ -157,14 +157,18 @@ class LaravelClient:
     async def record_equity(self, equity: float) -> None:
         await self._post("/api/service/trading/equity", {"equity": f"{equity:.2f}"})
 
-    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
-        await self._post("/api/service/trading/halt", {"until": until.isoformat(), "reason": reason[:500], "agent": agent})
+    async def halt(self, until: datetime, reason: str, agent: str = "risk", reset_at: str | None = None) -> None:
+        """`reset_at` as read from the state: Laravel ignores a halt that was decided before a later reset."""
+        await self._post("/api/service/trading/halt", {"until": until.isoformat(), "reason": reason[:500], "agent": agent,
+                                                       "reset_at": reset_at})
 
-    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None) -> None:
+    async def post_snapshot(self, marks: dict[str, float], news: dict | None, risk: dict | None,
+                            marks_at: datetime | None = None) -> None:
         if news is not None:
             news = {**news, "headlines": [{**h, "url": _link(h.get("url"))} for h in news["headlines"]]}
         if risk is not None:
             risk = {k: _ratio(v) for k, v in risk.items()}
         await self._post("/api/service/trading/snapshot", {
             "marks": {pair: _decimal(price) for pair, price in marks.items()}, "news": news, "risk": risk,
+            **({"marks_at": marks_at.isoformat()} if marks_at else {}),
         })

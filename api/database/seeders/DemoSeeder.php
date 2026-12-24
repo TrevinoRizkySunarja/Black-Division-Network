@@ -21,6 +21,12 @@ class DemoSeeder extends Seeder
             ['name' => 'Demo Owner', 'password' => Hash::make('password'), 'role' => 'owner'],
         );
 
+        // Your own local login, from api/.env (never in the repo). DatabaseSeeder skips this seeder in production.
+        ['email' => $email, 'password' => $password] = config('blackdivision.local_owner');
+        if ($email && $password && ! app()->isProduction()) {
+            User::updateOrCreate(['email' => $email], ['name' => 'Eigenaar', 'password' => Hash::make($password), 'role' => 'owner']);
+        }
+
         $entries = [
             ['faq', 'Wat doet Black Division', 'Black Division bouwt en beheert AI-klantenservice voor kleine bedrijven. Een team van drie AI-agents beantwoordt vragen in de chat op je website, vat het contactformulier samen en zet antwoorden klaar die jij goedkeurt.'],
             ['faq', 'Hoe werkt de chatbot', 'De chatbot antwoordt alleen met informatie uit jouw eigen kennisbank, zoals je prijzen, openingstijden en voorwaarden. Weet de chatbot iets niet zeker, dan neemt een medewerker het gesprek over.'],

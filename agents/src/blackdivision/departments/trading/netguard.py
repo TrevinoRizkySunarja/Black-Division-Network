@@ -47,11 +47,15 @@ class GuardedClient:
         target = httpx.URL(url, params=params) if params else httpx.URL(url)
         if not self.allowed(target):
             raise BlockedHost(f"{target.scheme}://{target.host}{target.path} is not on the trading allowlist")
-        response = await self._client.get(target, follow_redirects=False)
-        response.raise_for_status()
-        if len(response.content) > MAX_BYTES:
-            raise httpx.HTTPError(f"response from {target.host} is too large")
-        return response
+        async with self._client.stream("GET", target, follow_redirects=False) as response:
+            response.raise_for_status()
+            body = bytearray()
+            async for chunk in response.aiter_bytes():
+                body += chunk
+                if len(body) > MAX_BYTES:  # stop reading: a hostile feed must not fill the memory
+                    raise httpx.HTTPError(f"response from {target.host} is too large")
+        headers = {"Content-Type": response.headers.get("Content-Type", "")}
+        return httpx.Response(response.status_code, content=bytes(body), headers=headers)
 
     async def get_json(self, url: str, params: dict | None = None) -> dict:
         return (await self._get(url, params)).json()

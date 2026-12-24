@@ -39,6 +39,7 @@ from .scalper import COST_NOTE, Scalper
 log = logging.getLogger(__name__)
 
 STALE_AFTER = timedelta(minutes=3)
+MINUTE_MISSING = 60  # seconds since the newest candle closed: from here on a finished minute is missing
 EQUITY_EVERY = 300  # seconds
 NEWS_PAIR = "BTC/EUR"  # the range-spike rule looks at BTC
 WIDER = (5, 60, 1440)  # Kraken intervals (minutes) to look back further than 720 one-minute candles
@@ -89,6 +90,7 @@ class Desk:
 
         # Memory between ticks. Everything about money lives in Laravel; losing this only costs a re-read.
         self._quotes: dict[str, Quote] = {}  # last known, for stops and marks during an outage
+        self._quoted_at: dict[str, datetime] = {}
         self._candles: dict[str, list[Candle]] = {}  # last known, for the news spike rule
         self._outage: set[str] = set()
         self._initial_stop: dict[int, float | None] = {}
@@ -100,6 +102,7 @@ class Desk:
         self._news_polled_at: datetime | None = None
         self._news_down = False
         self._equity_bucket: int | None = None
+        self._reset_at: str | None = None
 
     async def tick(self) -> TickResult:
         now = self._clock()
@@ -112,7 +115,9 @@ class Desk:
         # 1. Risk protects every open position, whoever opened it and whether or not that agent is on.
         stops, unverified = await self._stops(state, market, result)
         state = await self._close(stops, state, market, done, result)
-        done |= unverified
+        # A minute nobody has seen may have crashed through the stop. Until it is there, no stop moves to
+        # break-even and no profit is taken: judging that minute by a raised stop would flatter the result.
+        done |= unverified | {p.id for p in state.positions if self._minute_missing(p.pair, market, now)}
         exits: list[Close] = []
         if enabled.get("exit"):
             # Profit is only taken at a price of this minute, once every candle was checked for the stop.
@@ -126,7 +131,7 @@ class Desk:
         # 3. The daily loss limit.
         if self.risk.must_halt(state) and not state.halted:
             used = f"{self.risk.daily_loss_used(state) * 100:.1f}".replace(".", ",")
-            await self._laravel.halt(next_day_start(now), f"dagverlies {used}% (grens 3%)", agent="risk")
+            await self._laravel.halt(next_day_start(now), f"dagverlies {used}% (grens 3%)", agent="risk", reset_at=self._reset_at)
             state.halted = True
 
         # 4. News: quiet or loud.
@@ -152,6 +157,11 @@ class Desk:
         await self._record(now, state, news, result)
         return result
 
+    @staticmethod
+    def _minute_missing(pair: str, market: _Market, now: datetime) -> bool:
+        candles = market.candles.get(pair)
+        return not candles or now.timestamp() - (candles[-1].ts + 60) >= MINUTE_MISSING
+
     # --- market data ------------------------------------------------------------------------------
 
     async def _fetch(self, now: datetime, result: TickResult) -> _Market:
@@ -170,6 +180,7 @@ class Desk:
                 problem = str(exc)
             try:
                 market.quotes[pair] = self._quotes[pair] = await self._feed.quote(pair)
+                self._quoted_at[pair] = now
             except FeedError as exc:
                 problem = problem or str(exc)
 
@@ -212,6 +223,8 @@ class Desk:
     async def _load(self, enabled: dict[str, bool], market: _Market, before: DeskState | None = None) -> DeskState:
         body = await self._laravel.trading_state()
         account = body["account"]
+        if before is None:  # the state this tick started from
+            self._reset_at = account.get("reset_at")
         positions = [self._position(raw) for raw in body["positions_open"]]
         await self._learn(positions)
         marks = {pair: q.mid for pair, q in self._quotes.items()}
@@ -412,6 +425,10 @@ class Desk:
 
     # --- the books ----------------------------------------------------------------------------------
 
+    def _oldest_mark(self, marks: dict[str, float]) -> datetime:
+        """The time of the oldest price in the snapshot, so an outage never shows an old price as current."""
+        return min(self._quoted_at.get(pair) or datetime.fromtimestamp(self._candles[pair][-1].ts + 60, UTC) for pair in marks)
+
     async def _record(self, now: datetime, state: DeskState, news: dict, result: TickResult) -> None:
         bucket = int(now.timestamp()) // EQUITY_EVERY
         if bucket != self._equity_bucket:
@@ -425,7 +442,7 @@ class Desk:
             return  # nothing known yet; Laravel falls back to the entry prices
         risk = {"daily_loss_used": self.risk.daily_loss_used(state), "exposure": self.risk.exposure(state)}
         try:
-            await self._laravel.post_snapshot(state.marks, news, risk)
+            await self._laravel.post_snapshot(state.marks, news, risk, marks_at=self._oldest_mark(state.marks))
         except httpx.HTTPError as exc:
             log.warning("snapshot not stored: %s", exc)
             result.skipped.append("snapshot niet opgeslagen")

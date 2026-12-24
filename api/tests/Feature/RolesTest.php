@@ -36,9 +36,9 @@ it('me returns the role and the abilities', function () {
         ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms']);
 
     $this->actingAs(userWithRole('director'), 'sanctum')->getJson('/api/me')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents', 'send-documents']);
     $this->actingAs(userWithRole('owner'), 'sanctum')->getJson('/api/me')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents', 'send-documents']);
 });
 
 it('viewer can read but not act', function () {

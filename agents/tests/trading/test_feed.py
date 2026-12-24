@@ -191,3 +191,20 @@ def test_trading_settings_defaults():
     assert s.trading_rss_feeds == ["https://www.coindesk.com/arc/outboundfeeds/rss/", "https://cointelegraph.com/rss"]
     assert s.trading_correlation == 0.8
     assert s.trading_backtest_spread == 0.0005
+
+
+async def test_guard_stops_reading_a_body_that_is_too_large(monkeypatch):
+    monkeypatch.setattr(netguard, "MAX_BYTES", 1000)
+    sent = 0
+
+    class Endless(httpx.AsyncByteStream):
+        async def __aiter__(self):
+            nonlocal sent
+            for _ in range(1000):
+                sent += 100
+                yield b"x" * 100
+
+    guard, _ = _guard(lambda request: httpx.Response(200, stream=Endless()))
+    with pytest.raises(httpx.HTTPError):
+        await guard.get_text(RSS)
+    assert sent <= 1200

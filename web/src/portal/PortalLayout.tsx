@@ -8,6 +8,8 @@ import { usePageTransition } from './usePageTransition'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
 
+const staticDemo = import.meta.env.VITE_STATIC_DEMO === '1'
+
 type Section = { to: string; label: string; icon: IconName }
 /** On a phone these four are the tab bar; the rest opens with Meer. */
 const MAIN: Section[] = [
@@ -19,6 +21,7 @@ const MAIN: Section[] = [
 const CUSTOMERS: Section[] = [
   { to: '/portal/conversations', label: 'Gesprekken', icon: 'conversations' },
   { to: '/portal/forms', label: 'Formulieren', icon: 'forms' },
+  { to: '/portal/documents', label: 'Voorstellen', icon: 'documents' },
   { to: '/portal/knowledge', label: 'Kennisbank', icon: 'knowledge' },
 ]
 const RECORDS: Section[] = [
@@ -131,6 +134,7 @@ export function PortalLayout() {
           <ThemeToggle className="pt-theme" />
         </header>
         <main id="inhoud" tabIndex={-1} className="pt-main">
+          {staticDemo && <p role="note" className="mb-6 rounded-md border border-line bg-raised px-3 py-2 text-sm">Testversie met voorbeeldgegevens. Er wordt niets verstuurd of opgeslagen.</p>}
           <div key={pageKey} className={className}>{page}</div>
         </main>
       </div>

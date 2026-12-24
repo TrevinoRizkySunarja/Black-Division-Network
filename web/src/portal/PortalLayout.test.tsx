@@ -63,7 +63,7 @@ describe('PortalLayout navigation', () => {
     await screen.findByRole('link', { name: 'Team' })
     const nav = screen.getByRole('navigation', { name: 'Hoofdmenu' })
     const names = within(nav).getAllByRole('link').map((l) => l.textContent)
-    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Trading', 'Gesprekken', 'Formulieren', 'Kennisbank', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
+    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Trading', 'Gesprekken', 'Formulieren', 'Voorstellen', 'Kennisbank', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
     expect(within(nav).getAllByRole('button', { name: 'Uitloggen' })).toHaveLength(1)
   })
 

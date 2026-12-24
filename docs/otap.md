@@ -151,6 +151,9 @@ Deploy:
 - [ ] `php artisan config:cache` and `php artisan route:cache`
 - [ ] The scheduler runs (`php artisan schedule:work`, or cron every minute with `schedule:run`).
 - [ ] A queue worker runs (`php artisan queue:work`).
+- [ ] The agents service runs with exactly ONE worker (`uvicorn ... --workers 1`, the default). Every extra worker
+      starts its own trading desk and doubles every paper trade. `/health` shows `trading: running` and a recent
+      `trading_last_tick`.
 - [ ] The agents service is running and `/health` answers.
 
 After the release:

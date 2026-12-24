@@ -1,12 +1,14 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { apiFetch, fieldErrors } from '../lib/api'
+import { ApiError, apiFetch, fieldErrors } from '../lib/api'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
 
-export function ContactForm() {
+/** `preferred`: a moment picked in the DemoPlanner, sent along with the message. */
+export function ContactForm({ preferred }: { preferred?: string } = {}) {
   const [form, setForm] = useState({ name: '', email: '', message: '' })
   const [consent, setConsent] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [notice, setNotice] = useState<string | null>(null)
   const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle')
   const element = useRef<HTMLFormElement>(null)
 
@@ -31,9 +33,10 @@ export function ContactForm() {
     setState('sending')
     setErrors({})
     try {
-      await apiFetch('/api/contact', { method: 'POST', json: { ...form, consent: true } })
+      await apiFetch('/api/contact', { method: 'POST', json: { ...form, message: preferred ? `${form.message}\n\nVoorkeur voor een kennismaking: ${preferred}` : form.message, consent: true } })
       setState('sent')
     } catch (error) {
+      setNotice(error instanceof ApiError && error.status === 503 ? error.message : null)
       setState('failed')
       refuse(fieldErrors(error))
     }
@@ -76,6 +79,7 @@ export function ContactForm() {
         {field('email', 'E-mail', { type: 'email', autoComplete: 'email', maxLength: 190, spellCheck: false })}
       </div>
       {field('message', 'Bericht')}
+      {preferred && <p className="text-[0.9375rem] text-soft">Je voorkeur sturen we mee: {preferred}.</p>}
       <div>
         <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
           <input
@@ -94,7 +98,7 @@ export function ContactForm() {
         {errors.consent && <p id="contact-consent-fout" className="mt-1 text-[0.9375rem] text-danger">{errors.consent}</p>}
       </div>
       {state === 'failed' && Object.keys(errors).length === 0 && (
-        <p role="alert" className="text-danger">Versturen lukte niet. Controleer je verbinding en probeer het nog eens. Je tekst staat er nog.</p>
+        <p role="alert" className="text-danger">{notice ?? 'Versturen lukte niet. Controleer je verbinding en probeer het nog eens. Je tekst staat er nog.'}</p>
       )}
       <button type="submit" className="p-button h-12! justify-self-start px-6!" disabled={state === 'sending'}>{state === 'sending' ? 'Bezig…' : 'Versturen'}</button>
     </form>

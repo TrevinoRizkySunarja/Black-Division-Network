@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Storyboard: van voorstel tot kickoff</title>
+<style>
+:root{--ink:#0a0b0c;--panel:#121415;--line:#2a2e31;--text:#e9e9e4;--muted:#9a9f97;--signal:#a9c96a;--paper:#f3f1ea;--pink:#17191a}
+*{box-sizing:border-box}body{margin:0;background:var(--ink);color:var(--text);font:16px/1.5 "IBM Plex Sans",system-ui,sans-serif}
+header,section{max-width:1240px;margin:auto;padding:48px 24px 0}h1{font-size:clamp(32px,5vw,56px);line-height:1.05;margin:0 0 12px;letter-spacing:-.02em}h2{font-size:28px;margin:0 0 4px}
+p.lead{max-width:62ch;color:var(--muted);margin:0}
+.rail{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(250px,1fr);gap:20px;overflow-x:auto;padding:24px 0 32px;scroll-snap-type:x proximity}
+figure{margin:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:12px}
+.phone{background:var(--panel);border:1px solid var(--line);border-radius:26px;padding:18px 16px;min-height:390px;display:flex;flex-direction:column;gap:10px;font-size:14px}
+.client .phone{background:var(--paper);color:var(--pink);border-color:#d8d4c7}.phone b{font-size:17px;line-height:1.25}.phone small{color:var(--muted)}.client .phone small{color:#5f625b}
+.price{font:600 24px/1.2 "IBM Plex Mono",ui-monospace,monospace}.row{border-top:1px solid color-mix(in srgb,currentColor 18%,transparent);padding-top:8px}
+.btn{margin-top:auto;background:var(--signal);color:#10130a;border-radius:10px;padding:13px;text-align:center;font-weight:600}.btn+.alt,.alt{border:1px solid color-mix(in srgb,currentColor 30%,transparent);border-radius:10px;padding:11px;text-align:center}
+.client .btn{background:#2f4a12;color:#fff}.btn~.btn{margin-top:0}.box{border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:8px;padding:10px}
+figcaption{font-size:14px;color:var(--muted)}figcaption strong{display:block;color:var(--text)}
+table{border-collapse:collapse;width:100%;margin:20px 0 64px;font-size:15px}td,th{text-align:left;padding:12px 12px 12px 0;border-top:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:500}
+@media(max-width:600px){.rail{grid-auto-columns:82%}header,section{padding:32px 16px 0}td,th{display:block;padding:6px 0;border:0}tr{display:block;border-top:1px solid var(--line);padding:10px 0}thead{display:none}}
+</style></head><body>
+<header><h1>Van voorstel tot kickoff</h1><p class="lead">Storyboard voor module 4. Namen, data en bedragen zijn verzonnen voorbeelden. Donker is jouw telefoon, licht is de telefoon van de klant.</p></header>
+<section><h2>Jij</h2><p class="lead">Van gewonnen gesprek tot kickoff.</p><div class="rail">
+<figure><div class="phone"><small>Klant</small><b>Fietsenzaak De Spaak</b><div class="row">Kennismaking gehad</div><div class="row">Pakket: chat en formulieren</div><div class="btn">Maak voorstel</div></div><figcaption><strong>1. Na het gesprek</strong>Proposer zet het voorstel klaar uit het prijsboek.</figcaption></figure>
+<figure><div class="phone"><small>Inbox</small><b>Voorstel voor De Spaak</b><span class="price">€ 350</span><small>eenmalig</small><span class="price">€ 79</span><small>per maand</small><div class="btn">Bekijk voorstel</div></div><figcaption><strong>2. In je inbox</strong>De bedragen staan er direct op. Ontbreekt er iets, dan staat dat hier.</figcaption></figure>
+<figure><div class="phone"><b>Controleer het voorstel</b><div class="row">Aan: jan@example.test</div><div class="row">Prijzen uit het prijsboek</div><div class="row">Geldig tot 6 januari</div><div class="btn">Versturen</div><div class="alt">Aanpassen</div><div class="alt">Afwijzen</div></div><figcaption><strong>3. Nakijken</strong>Je ziet precies de pagina die Jan krijgt.</figcaption></figure>
+<figure><div class="phone"><b>Versturen naar Jan?</b><span class="price">€ 350 + € 79 p/m</span><p>Daarna kun je deze versie niet meer aanpassen. Een wijziging wordt een nieuwe versie.</p><div class="btn">Ja, verstuur</div><div class="alt">Annuleer</div></div><figcaption><strong>4. Eén bewuste tik extra</strong>Voorkomt een verkeerde prijs bij een klant.</figcaption></figure>
+<figure><div class="phone"><small>Melding</small><b>Jan is akkoord</b><div class="row">23 december, 14:12</div><div class="row">Versie 1, € 350 + € 79 p/m</div><div class="btn">Plan de kickoff</div><div class="alt">Download PDF</div></div><figcaption><strong>5. Akkoord</strong>Vastgelegd: wie, wanneer en welke versie.</figcaption></figure>
+<figure><div class="phone"><b>Kickoff</b><div class="row">Dinsdag 5 januari</div><div class="row">10:00 tot 10:30</div><div class="btn">Stuur naar Jan</div><div class="alt">Voeg toe aan agenda</div></div><figcaption><strong>6. Kickoff</strong>In jouw agenda en in die van Jan.</figcaption></figure>
+</div></section>
+<section class="client"><h2>De klant</h2><p class="lead">Jan, in zijn winkel, tussen twee klanten door.</p><div class="rail">
+<figure><div class="phone"><small>E-mail</small><b>Er staat een voorstel voor je klaar</b><p>Hoi Jan, zoals besproken. Je kunt het op je telefoon lezen.</p><div class="btn">Bekijk je voorstel</div></div><figcaption><strong>1. Het bericht</strong>Geen account, geen wachtwoord.</figcaption></figure>
+<figure><div class="phone"><b>Een chat die je klanten antwoord geeft</b><span class="price">€ 350</span><small>eenmalig, excl. btw</small><span class="price">€ 79</span><small>per maand, excl. btw</small><div class="btn">Akkoord geven</div><div class="alt">Vraag een wijziging</div><div class="alt">Download PDF</div></div><figcaption><strong>2. Het voorstel</strong>Prijs en looptijd op het eerste scherm.</figcaption></figure>
+<figure><div class="phone"><b>Je gaat akkoord met</b><div class="row">€ 350 eenmalig en € 79 per maand</div><div class="box">Naam: Jan de Vries</div><div>☑ Ik ga akkoord namens Fietsenzaak De Spaak</div><div class="btn">Bevestig akkoord</div></div><figcaption><strong>3. Bevestigen</strong>Dubbel tikken telt als één keer.</figcaption></figure>
+<figure><div class="phone"><b>Dank je, Jan</b><p>Je akkoord is ontvangen op 23 december om 14:12.</p><p>Je krijgt nog de overeenkomst om te tekenen.</p><div class="btn">Download je kopie</div></div><figcaption><strong>4. Duidelijk wat er nog komt</strong>Zo denkt Jan niet dat hij al klaar is.</figcaption></figure>
+<figure><div class="phone"><b>Twee documenten</b><div class="row">Overeenkomst, in vijf regels uitgelegd</div><div>☐ Akkoord met de overeenkomst</div><div class="row">Afspraken over klantgegevens</div><div>☐ Akkoord met de verwerkersovereenkomst</div><div class="btn">Teken beide</div></div><figcaption><strong>5. Tekenen</strong>Elk document een eigen vinkje. Pas na controle door een jurist.</figcaption></figure>
+<figure><div class="phone"><b>Kickoff</b><span class="price">di 5 jan, 10:00</span><p>30 minuten, telefonisch.</p><div class="btn">Voeg toe aan agenda</div><div class="alt">Ander moment vragen</div></div><figcaption><strong>6. In de agenda</strong>De telefoon opent zijn eigen agenda.</figcaption></figure>
+</div></section>
+<section><h2>Als het misgaat</h2><table><thead><tr><th>Wat er gebeurt</th><th>Wat het scherm zegt</th><th>Wat jij kunt doen</th></tr></thead><tbody>
+<tr><td>Verkeerde prijs verstuurd</td><td>"Dit voorstel is ingetrokken. Je krijgt een nieuwe versie."</td><td>Intrekken, nieuwe versie maken</td></tr>
+<tr><td>Link verlopen</td><td>"Dit voorstel is verlopen op 6 januari."</td><td>Prijs nakijken, opnieuw versturen</td></tr>
+<tr><td>Klant wil iets anders</td><td>"We bekijken je vraag." De akkoordknop wacht.</td><td>Nieuwe versie, of zo laten met een antwoord</td></tr>
+<tr><td>Oude versie geopend</td><td>"Er is een nieuwere versie."</td><td>Niets, alleen de nieuwste kan akkoord krijgen</td></tr>
+<tr><td>Twee keer getikt of verbinding weg</td><td>"Al akkoord op 23 december door Jan."</td><td>Niets, er is één akkoord</td></tr>
+</tbody></table></section></body></html>

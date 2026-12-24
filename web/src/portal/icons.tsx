@@ -6,6 +6,7 @@ const PATHS = {
   trading: 'M4 20h16M5 15l4-5 4 3 6-8M15 5h4v4',
   conversations: 'M4 5h16v11H10l-4 4v-4H4z',
   forms: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5',
+  documents: 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',
   knowledge: 'M12 6c-2-1.5-5-2-8-2v14c3 0 6 .5 8 2 2-1.5 5-2 8-2V4c-3 0-6 .5-8 2zM12 6v14',
   reports: 'M5 4h14v16H5zM9 16v-4M12 16V8M15 16v-6',
   activity: 'M3 12h4l3-7 4 14 3-7h4',

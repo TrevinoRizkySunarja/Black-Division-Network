@@ -51,7 +51,6 @@ export function HomePage() {
           <Never />
           <Prices />
           <Questions />
-          {/* When site/AgendaButton.tsx is there: <Contact onOpenChat={openChat} agenda={<AgendaButton />} /> */}
           <Contact onOpenChat={openChat} />
         </div>
       </main>

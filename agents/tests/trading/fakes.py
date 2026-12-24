@@ -17,6 +17,7 @@ class FakeLedger:
         self.cash = cash
         self.day_start = day_start
         self.halted = False
+        self.reset_at: str | None = None
         self.positions: dict[int, dict] = {}
         self.registry = {slug: True for slug in TRADING} if enabled is None else dict(enabled)
         self.calls: list[tuple] = []
@@ -47,7 +48,7 @@ class FakeLedger:
         return {
             "account": {"id": 1, "currency": "EUR", "starting_equity": "10000.00", "cash": f"{self.cash:.2f}",
                         "day_start_equity": f"{self.day_start:.2f}", "halted": self.halted,
-                        "halted_until": None, "reset_at": None},
+                        "halted_until": None, "reset_at": self.reset_at},
             "positions_open": [dict(p) for p in sorted(self.positions.values(), key=lambda p: p["id"])],
         }
 
@@ -94,13 +95,14 @@ class FakeLedger:
         self.calls.append(("equity", equity))
         self.equity_points.append(equity)
 
-    async def halt(self, until: datetime, reason: str, agent: str = "risk") -> None:
+    async def halt(self, until: datetime, reason: str, agent: str = "risk", reset_at: str | None = None) -> None:
         self.calls.append(("halt", until, reason, agent))
+        self.halt_reset_at = reset_at
         self.halted = True
 
-    async def post_snapshot(self, marks: dict, news: dict | None, risk: dict | None) -> None:
+    async def post_snapshot(self, marks: dict, news: dict | None, risk: dict | None, marks_at: datetime | None = None) -> None:
         self.calls.append(("snapshot",))
-        self.snapshots.append({"marks": marks, "news": news, "risk": risk})
+        self.snapshots.append({"marks": marks, "news": news, "risk": risk, "marks_at": marks_at})
 
     async def post_event(self, agent: str, type: str, summary: str, payload: dict | None = None) -> None:
         self.events.append({"agent": agent, "type": type, "summary": summary, "payload": payload})
@@ -120,9 +122,10 @@ class FakeFeed:
         self.quotes = quotes
         self.failing: set[str] = set()
         self.failing_quotes: set[str] = set()
+        self.failing_candles: set[str] = set()
 
     async def ohlc(self, pair: str, interval: int = 1) -> list[Candle]:
-        if pair in self.failing:
+        if pair in self.failing or pair in self.failing_candles:
             raise FeedError("EService:Unavailable")
         return list(self.candles[pair])
 

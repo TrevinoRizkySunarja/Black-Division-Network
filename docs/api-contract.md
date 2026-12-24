@@ -140,3 +140,20 @@ Every role can read these. A role without the ability gets 403 on the writes.
 - `marks_stale` is `true` when a position is open and its price is missing or 10 minutes old or older. `equity`,
   `pnl_today`, `pnl_total` and `unrealised_pnl` can then hide a loss, so a screen must show a warning with them. The
   morning report uses the last stored equity point instead and says since when there is no current price.
+
+## Proposals (module 4)
+
+Amounts are whole cents. Reading is open to every role, except clients; those and all writing need `send-documents` (director, owner).
+
+| Endpoint | What it does |
+| --- | --- |
+| `GET /api/prices`, `PUT /api/prices/{key}` | The price book: `{name, unit: once\|month, cents, vat_bp: 0\|900\|2100, is_active?}` |
+| `GET /api/clients`, `POST /api/clients`, `PUT /api/clients/{id}` | `{company, contact_name, email, address?, postcode?, city?, kvk?, notes?}` |
+| `POST /api/clients/{id}/proposals` | Draft: `{items: [{key, quantity?, cents?, reason?}], intro?, valid_days}`. An amount that differs from the price book needs a `reason`. |
+| `GET /api/documents`, `GET /api/documents/{uuid}` | List, and one with content and log |
+| `POST /api/documents/{uuid}/send` | Freezes the content and returns `{data: {token}}` once. Nothing is mailed. The link is `{site}/d#{token}`. 409 when it was already sent. |
+| `POST /api/documents/{uuid}/versions` | A change: a new draft version. 409 after an agreement. |
+| `POST /api/documents/{uuid}/withdraw` | Every link stops working. 409 after an agreement. |
+| `PUT /api/documents/{uuid}/kickoff` | `{at, minutes}`, only after an agreement. The client sees it as `kickoff` on their page. |
+| `GET /api/public/document` | For the client, token in the `X-Document-Token` header: `{status, content, sha256, agreed}`. Every bad link gives the same 404. |
+| `POST /api/public/document/agree` | `{name, company, sha256, confirm}`. Repeating it returns the first agreement. 409 other content, 410 expired or replaced. |

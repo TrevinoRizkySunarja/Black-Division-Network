@@ -142,5 +142,6 @@ Amounts are whole cents. Reading is open to every role; writing needs `send-docu
 | `POST /api/documents/{uuid}/send` | Freezes the content and returns `{data: {token}}` once. Nothing is mailed. The link is `{site}/d#{token}`. 409 when it was already sent. |
 | `POST /api/documents/{uuid}/versions` | A change: a new draft version. 409 after an agreement. |
 | `POST /api/documents/{uuid}/withdraw` | Every link stops working. 409 after an agreement. |
+| `PUT /api/documents/{uuid}/kickoff` | `{at, minutes}`, only after an agreement. The client sees it as `kickoff` on their page. |
 | `GET /api/public/document` | For the client, token in the `X-Document-Token` header: `{status, content, sha256, agreed}`. Every bad link gives the same 404. |
 | `POST /api/public/document/agree` | `{name, company, sha256, confirm}`. Repeating it returns the first agreement. 409 other content, 410 expired or replaced. |

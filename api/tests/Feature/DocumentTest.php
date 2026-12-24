@@ -171,3 +171,19 @@ it('survives the 90 day clean-up', function () {
     $this->artisan('blackdivision:prune')->assertSuccessful();
     expect(DocumentAcceptance::count())->toBe(1)->and($document->log()->count())->toBeGreaterThanOrEqual(3);
 });
+
+it('plans a kickoff after the agreement, for both sides', function () {
+    [$document, $token, $hash] = sentProposal($this);
+    $when = now()->addDays(5)->setTime(9, 0)->toIso8601ZuluString('millisecond');
+    $plan = fn (array $data) => $this->actingAs($this->owner)->putJson("/api/documents/{$document->uuid}/kickoff", $data);
+    $plan(['at' => $when, 'minutes' => 30])->assertConflict();
+
+    agree($this, $token, $hash)->assertOk();
+    $plan(['at' => $when, 'minutes' => 30])->assertOk()->assertJsonPath('data.kickoff.minutes', 30);
+    $plan(['at' => now()->subDay()->toIso8601ZuluString('millisecond'), 'minutes' => 30])->assertUnprocessable();
+    $this->actingAs(User::factory()->create(['role' => 'manager']))->putJson("/api/documents/{$document->uuid}/kickoff", ['at' => $when, 'minutes' => 30])->assertForbidden();
+
+    app('auth')->forgetGuards();
+    $seen = $this->withHeaders(['X-Document-Token' => $token])->getJson('/api/public/document')->assertOk()->json('data.kickoff');
+    expect(Illuminate\Support\Carbon::parse($seen['at'])->equalTo($when))->toBeTrue();
+});

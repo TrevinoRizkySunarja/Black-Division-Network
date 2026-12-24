@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
-import { euro, longDate, moment, type Client, type DocumentRow, type DocumentStatus, type PriceItem } from '../../lib/documents'
+import { amsterdam } from '../../lib/ics'
+import { AgendaButton } from '../../site/AgendaButton'
+import { euro, kickoffEvent, longDate, moment, type Client, type DocumentRow, type DocumentStatus, type PriceItem } from '../../lib/documents'
 import { useAuth } from '../auth'
 import type { Paginated } from '../types'
 
@@ -109,6 +111,7 @@ function DocumentCard({ document: d, manage, onChange }: { document: DocumentRow
           </div>
         </div>
       )}
+      {d.status === 'agreed' && <KickoffPlan document={d} manage={manage} onChange={onChange} />}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {manage && !asking && (d.status === 'draft' || d.status === 'sent') && (
         <div className="flex flex-wrap gap-2">
@@ -117,6 +120,41 @@ function DocumentCard({ document: d, manage, onChange }: { document: DocumentRow
         </div>
       )}
     </article>
+  )
+}
+
+function KickoffPlan({ document: d, manage, onChange }: { document: DocumentRow; manage: boolean; onChange: () => Promise<void> }) {
+  const [day, setDay] = useState('')
+  const [time, setTime] = useState('10:00')
+  const [error, setError] = useState<string | null>(null)
+  async function plan(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    try {
+      await apiFetch(`/api/documents/${d.uuid}/kickoff`, { method: 'PUT', json: { at: amsterdam(day, time).toISOString(), minutes: 30 } })
+      setDay('')
+      await onChange()
+    } catch (err) {
+      setError(problem(err))
+    }
+  }
+  return (
+    <div className="space-y-3 border-t border-line pt-3">
+      {d.kickoff && (
+        <>
+          <p className="text-sm">Kickoff: {moment(d.kickoff.at)}, {d.kickoff.minutes} minuten. De klant ziet dit op zijn eigen pagina.</p>
+          <AgendaButton event={kickoffEvent(d.uuid, d.client.company, d.kickoff)} />
+        </>
+      )}
+      {manage && (
+        <form onSubmit={plan} aria-label={`Kickoff plannen met ${d.client.company}`} className="flex flex-wrap items-end gap-2">
+          <label className="text-sm">Dag<input type="date" className="p-input mt-1 min-h-11" value={day} onChange={(e) => setDay(e.target.value)} required /></label>
+          <label className="text-sm">Tijd<input type="time" className="p-input mt-1 min-h-11" value={time} onChange={(e) => setTime(e.target.value)} required /></label>
+          <button type="submit" className="p-button-ghost min-h-11">{d.kickoff ? 'Verplaats kickoff' : 'Plan kickoff'}</button>
+        </form>
+      )}
+      {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
   )
 }
 

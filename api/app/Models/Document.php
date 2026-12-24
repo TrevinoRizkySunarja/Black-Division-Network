@@ -8,7 +8,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Document extends Model
 {
-    protected $fillable = ['uuid', 'client_id', 'kind', 'status', 'current_version_id'];
+    protected $fillable = ['uuid', 'client_id', 'kind', 'status', 'current_version_id', 'kickoff_at', 'kickoff_minutes'];
+
+    protected function casts(): array
+    {
+        return ['kickoff_at' => 'datetime', 'kickoff_minutes' => 'integer'];
+    }
+
+    /** @return array{at: \Illuminate\Support\Carbon, minutes: int}|null */
+    public function kickoff(): ?array
+    {
+        return $this->kickoff_at ? ['at' => $this->kickoff_at, 'minutes' => $this->kickoff_minutes] : null;
+    }
 
     public function getRouteKeyName(): string
     {

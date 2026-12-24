@@ -28,6 +28,7 @@ class DocumentController extends Controller
             'content' => $version->content,
             'sha256' => $version->sha256,
             'agreed' => $version->acceptance?->only(['name', 'accepted_at']),
+            'kickoff' => $version->document->kickoff(),
         ]]);
     }
 

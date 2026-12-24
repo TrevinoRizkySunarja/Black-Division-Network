@@ -52,3 +52,21 @@ it('is read-only for a viewer', async () => {
   expect(screen.queryByRole('form', { name: 'Nieuw voorstel' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Klaarzetten voor klant' })).not.toBeInTheDocument()
 })
+
+const AGREED = { status: 'agreed', agreed: { name: 'Jan de Vries', company: 'De Spaak', accepted_at: '2026-12-23T13:12:00Z' } }
+
+it('plans the kickoff in Dutch time', async () => {
+  const user = userEvent.setup()
+  const api = page([row(AGREED)], DIRECTOR, [{ method: 'PUT', path: '/api/documents/u1/kickoff', body: { data: row() } }])
+  const form = await screen.findByRole('form', { name: /kickoff plannen met de spaak/i })
+  await user.type(within(form).getByLabelText('Dag'), '2027-07-05')
+  await user.click(within(form).getByRole('button', { name: 'Plan kickoff' }))
+  expect(api.callsTo('/api/documents/u1/kickoff', 'PUT')[0].body).toEqual({ at: '2027-07-05T08:00:00.000Z', minutes: 30 })
+})
+
+it('puts a planned kickoff in the calendar', async () => {
+  const user = userEvent.setup()
+  page([row({ ...AGREED, kickoff: { at: '2027-01-05T09:00:00Z', minutes: 30 } })], VIEWER)
+  await user.click(await screen.findByRole('button', { name: 'Voeg toe aan agenda' }))
+  expect(screen.getByRole('link', { name: /google agenda/i })).toHaveAttribute('href', expect.stringContaining('20270105T090000Z'))
+})

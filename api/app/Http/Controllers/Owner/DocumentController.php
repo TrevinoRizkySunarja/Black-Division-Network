@@ -7,6 +7,7 @@ use App\Http\Requests\ProposalRequest;
 use App\Models\Client;
 use App\Models\Document;
 use App\Services\Documents\Proposals;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -53,6 +54,17 @@ class DocumentController extends Controller
         return response()->json(['data' => $this->present($document->fresh())]);
     }
 
+    public function kickoff(Request $request, Document $document): JsonResponse
+    {
+        $data = $request->validate([
+            'at' => ['required', 'date_format:Y-m-d\TH:i:sP,Y-m-d\TH:i:s.v\Z', 'after:now', 'before:+1 year'],
+            'minutes' => ['required', 'integer', 'min:10', 'max:240'],
+        ]);
+        $this->proposals->planKickoff($document, CarbonImmutable::parse($data['at']), $data['minutes'], $request->user());
+
+        return response()->json(['data' => $this->present($document->fresh())]);
+    }
+
     private function present(Document $document): array
     {
         $version = $document->currentVersion;
@@ -66,6 +78,7 @@ class DocumentController extends Controller
             'totals' => $version->content['totals'],
             'valid_until' => $version->valid_until->toDateString(),
             'agreed' => $version->acceptance?->only(['name', 'company', 'accepted_at']),
+            'kickoff' => $document->kickoff(),
             'created_at' => $document->created_at,
         ];
     }

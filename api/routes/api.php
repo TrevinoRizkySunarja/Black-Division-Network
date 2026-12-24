@@ -95,6 +95,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('clients/{client}/proposals', [Owner\DocumentController::class, 'store']);
         Route::post('documents/{document}/versions', [Owner\DocumentController::class, 'revise']);
         Route::post('documents/{document}/send', [Owner\DocumentController::class, 'send']);
+        Route::put('documents/{document}/kickoff', [Owner\DocumentController::class, 'kickoff']);
         Route::post('documents/{document}/withdraw', [Owner\DocumentController::class, 'withdraw']);
     });
     Route::middleware('can:manage-users')->group(function () {

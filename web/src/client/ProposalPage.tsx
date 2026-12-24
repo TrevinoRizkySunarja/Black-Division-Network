@@ -1,9 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { ApiError, apiFetch } from '../lib/api'
-import { euro, longDate, moment, type DocumentStatus, type ProposalContent } from '../lib/documents'
+import { AgendaButton } from '../site/AgendaButton'
+import { euro, kickoffEvent, longDate, moment, type DocumentStatus, type Kickoff, type ProposalContent } from '../lib/documents'
 
 type Agreed = { name: string; accepted_at: string }
-type Opened = { status: DocumentStatus | 'superseded'; content?: ProposalContent; sha256?: string; agreed?: Agreed | null }
+type Opened = { status: DocumentStatus | 'superseded'; content?: ProposalContent; sha256?: string; agreed?: Agreed | null; kickoff?: Kickoff | null }
 
 /** What a client opens from their message, usually on a phone. The secret is the part after "#": a browser
  * never sends that to a server, so it stays out of logs; we pass it on in a header. */
@@ -67,6 +68,13 @@ export function ProposalPage() {
               </header>
             )}
 
+            {opened.kickoff && (
+              <section className="p-card mb-8 space-y-3" aria-labelledby="kickoff">
+                <h2 id="kickoff" className="text-lg font-semibold">Kickoff</h2>
+                <p>{moment(opened.kickoff.at)}, {opened.kickoff.minutes} minuten</p>
+                <AgendaButton event={kickoffEvent((opened.sha256 ?? '').slice(0, 16), c.supplier, opened.kickoff)} />
+              </section>
+            )}
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line">
               {([['once', 'Eenmalig'], ['month', 'Per maand']] as const).filter(([k]) => c.lines.some((l) => l.unit === k)).map(([k, label]) => (
                 <div key={k} className="bg-panel p-5 only:col-span-2">

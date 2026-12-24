@@ -9,6 +9,7 @@ use App\Models\DocumentLink;
 use App\Models\DocumentVersion;
 use App\Models\PriceItem;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -119,6 +120,18 @@ class Proposals
             $this->log($document, 'agreed', "Akkoord van {$input['name']} op versie {$version->number}");
 
             return $acceptance;
+        });
+    }
+
+    /** Plans (or moves) the first meeting. Only after an agreement; both sides see it on their page. */
+    public function planKickoff(Document $document, CarbonInterface $at, int $minutes, User $by): void
+    {
+        DB::transaction(function () use ($document, $at, $minutes, $by) {
+            $values = ['kickoff_at' => $at->utc(), 'kickoff_minutes' => $minutes, 'updated_at' => now()];
+            if (Document::whereKey($document->id)->where('status', 'agreed')->update($values) !== 1) {
+                throw new DocumentConflict('Een kickoff plan je pas na het akkoord.');
+            }
+            $this->log($document, 'kickoff', 'Kickoff op '.$at->tz(config('blackdivision.timezone'))->format('d-m-Y H:i'), $by);
         });
     }
 

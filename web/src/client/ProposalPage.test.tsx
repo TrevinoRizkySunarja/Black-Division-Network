@@ -74,3 +74,9 @@ it('shows why agreeing was refused', async () => {
   await user.click(screen.getByRole('button', { name: 'Bevestig akkoord' }))
   expect(await screen.findByRole('alert')).toHaveTextContent(/verlopen/i)
 })
+
+it('offers the planned kickoff for the client calendar', async () => {
+  show(open({ status: 'agreed', content, sha256: 'a'.repeat(64), agreed: { name: 'Jan', accepted_at: '2026-12-23T13:12:00Z' }, kickoff: { at: '2027-01-05T09:00:00Z', minutes: 30 } }))
+  expect(await screen.findByText(/5 januari om 10:00, 30 minuten/i)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Voeg toe aan agenda' })).toBeInTheDocument()
+})

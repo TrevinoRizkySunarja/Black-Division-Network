@@ -60,22 +60,23 @@ export function FormDetail({ id, onChanged }: Props) {
   const options = item?.assigned_to && !assignees.some((a) => a.id === item.assigned_to!.id) ? [...assignees, item.assigned_to] : assignees
 
   return (
-    <section aria-label="Details" className="p-card space-y-4">
+    <section aria-label="Details" className="p-card grid gap-5">
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {!item && !error && <p className="text-muted">Laden…</p>}
       {item && (
         <>
           <header>
-            <p className="font-semibold">{item.name} <span className="font-normal text-muted">· {item.email}</span></p>
-            <p className="mt-1 font-mono text-xs text-muted">{formatTime(item.created_at)} · {item.form === 'handoff' ? 'Chat' : 'Contact'}</p>
+            <h2 className="text-xl font-semibold break-words">{item.name}</h2>
+            <p className="mt-0.5 text-sm break-all text-soft">{item.email}</p>
+            <p className="pt-meta mt-1.5">{formatTime(item.created_at)} · {item.form === 'handoff' ? 'Chat' : 'Contact'}</p>
           </header>
-          <p className="text-sm whitespace-pre-wrap">{item.message}</p>
+          <p className="border-t border-line pt-4 break-words whitespace-pre-wrap">{item.message}</p>
           {item.conversation_id !== null && (
-            <Link className="inline-block text-sm text-signal underline" to={`/portal/conversations/${item.conversation_id}`}>Bekijk gesprek</Link>
+            <Link className="p-button-ghost justify-self-start" to={`/portal/conversations/${item.conversation_id}`}>Bekijk gesprek</Link>
           )}
           {item.actions && item.actions.length > 0 && (
             <div>
-              <p className="p-label">Gekoppelde acties</p>
+              <h3 className="pt-cap">Gekoppelde acties</h3>
               <ul className="mt-1 space-y-1 text-sm">
                 {item.actions.map((a) => (
                   <li key={a.id}>{ACTION_LABEL[a.type] ?? a.type} <span className="text-muted">· {ACTION_STATUS[a.status] ?? a.status}</span></li>
@@ -85,16 +86,16 @@ export function FormDetail({ id, onChanged }: Props) {
           )}
           {canManage ? (
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="block">
-                <span className="p-label">Status</span>
-                <select className="p-input mt-1 w-full" value={item.status} disabled={saving} onChange={(e) => void patch({ status: e.target.value as FormStatus })}>
+              <label className="pt-field">
+                <span>Status</span>
+                <select className="p-input" value={item.status} disabled={saving} onChange={(e) => void patch({ status: e.target.value as FormStatus })}>
                   {(Object.keys(STATUS_LABEL) as FormStatus[]).map((s) => <option key={s} value={s}>{STATUS_LABEL[s]}</option>)}
                 </select>
               </label>
-              <label className="block">
-                <span className="p-label">Toegewezen aan</span>
+              <label className="pt-field">
+                <span>Toegewezen aan</span>
                 <select
-                  className="p-input mt-1 w-full"
+                  className="p-input"
                   value={item.assigned_to?.id ?? ''}
                   disabled={saving}
                   onChange={(e) => void patch({ assigned_to: e.target.value === '' ? null : Number(e.target.value) })}
@@ -109,8 +110,8 @@ export function FormDetail({ id, onChanged }: Props) {
             </div>
           ) : (
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
-              <div><dt className="p-label">Status</dt><dd>{STATUS_LABEL[item.status]}</dd></div>
-              <div><dt className="p-label">Toegewezen aan</dt><dd>{item.assigned_to?.name ?? 'Niemand'}</dd></div>
+              <div><dt className="pt-cap">Status</dt><dd>{STATUS_LABEL[item.status]}</dd></div>
+              <div><dt className="pt-cap">Toegewezen aan</dt><dd>{item.assigned_to?.name ?? 'Niemand'}</dd></div>
             </dl>
           )}
         </>

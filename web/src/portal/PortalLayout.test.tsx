@@ -1,0 +1,161 @@
+import { act, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { Link, MemoryRouter, Route, Routes, useSearchParams } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { OWNER, VIEWER, renderWithAuth } from '../test/auth'
+import { mockFetch } from '../test/fetch'
+import { PortalLayout } from './PortalLayout'
+
+function Hub() {
+  const [, setParams] = useSearchParams()
+  return (
+    <>
+      <p>pagina hub</p>
+      <button type="button" onClick={() => setParams({ a: '1' })}>zelfde pagina</button>
+      <Link to="/portal/agents/sales.opener">naar agent</Link>
+    </>
+  )
+}
+
+const renderAt = (path = '/portal/hub') =>
+  renderWithAuth(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/portal" element={<PortalLayout />}>
+          <Route index element={<p>pagina inbox</p>} />
+          <Route path="hub" element={<Hub />} />
+          <Route path="reports" element={<p>pagina rapporten</p>} />
+          <Route path="agents/:key" element={<p>pagina agent</p>} />
+        </Route>
+      </Routes>
+    </MemoryRouter>,
+  )
+
+const setMedia = (reduced: boolean) =>
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: reduced && query.includes('reduce'), addEventListener() {}, removeEventListener() {} }))
+
+/** Stands in for the View Transitions API: like the browser, it runs the update later, not at once. */
+function stubTransitions() {
+  const updates: (() => void)[] = []
+  const start = vi.fn((update: () => void) => {
+    updates.push(update)
+    return { ready: Promise.resolve(), finished: Promise.resolve(), updateCallbackDone: Promise.resolve(), skipTransition: vi.fn() }
+  })
+  Object.assign(document, { startViewTransition: start })
+  return { start, flush: () => act(() => updates.splice(0).forEach((u) => u())) }
+}
+
+beforeEach(() => {
+  setMedia(false)
+  vi.stubGlobal('scrollTo', vi.fn())
+})
+afterEach(() => {
+  Reflect.deleteProperty(document, 'startViewTransition')
+  vi.unstubAllGlobals()
+})
+
+describe('PortalLayout navigation', () => {
+  it('has every section once, also the ones behind Meer', async () => {
+    mockFetch([OWNER])
+    renderAt()
+
+    await screen.findByRole('link', { name: 'Team' })
+    const nav = screen.getByRole('navigation', { name: 'Hoofdmenu' })
+    const names = within(nav).getAllByRole('link').map((l) => l.textContent)
+    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Trading', 'Gesprekken', 'Formulieren', 'Voorstellen', 'Kennisbank', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
+    expect(within(nav).getAllByRole('button', { name: 'Uitloggen' })).toHaveLength(1)
+  })
+
+  it('opens and closes the rest of the menu, and Escape gives the focus back', async () => {
+    mockFetch([VIEWER])
+    const user = userEvent.setup()
+    renderAt()
+
+    const more = await screen.findByRole('button', { name: 'Meer' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await user.click(more)
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    await user.tab()
+    await user.keyboard('{Escape}')
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    expect(more).toHaveFocus()
+
+    await user.click(more)
+    await user.click(screen.getByRole('link', { name: 'Rapporten' }))
+    expect(await screen.findByText('pagina rapporten')).toBeInTheDocument()
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('marks the current section, and Bedrijf on an agent page', async () => {
+    mockFetch([VIEWER])
+    renderAt('/portal/agents/sales.opener')
+
+    expect(await screen.findByRole('link', { name: 'Bedrijf' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Inbox' })).not.toHaveAttribute('aria-current')
+    expect(document.title).toMatch(/^Bedrijf/)
+  })
+})
+
+describe('page transitions', () => {
+  it('swaps the page at once where the browser has no View Transitions', async () => {
+    mockFetch([VIEWER])
+    const user = userEvent.setup()
+    renderAt()
+
+    await user.click(await screen.findByRole('link', { name: 'Rapporten' }))
+    expect(screen.getByText('pagina rapporten').parentElement).toHaveClass('bd-page-in')
+    expect(screen.queryByText('pagina hub')).not.toBeInTheDocument()
+  })
+
+  it('swaps the page inside a View Transition where supported', async () => {
+    mockFetch([VIEWER])
+    const view = stubTransitions()
+    const user = userEvent.setup()
+    renderAt()
+
+    await user.click(await screen.findByRole('link', { name: 'naar agent' }))
+    expect(view.start).toHaveBeenCalledTimes(1)
+    expect(document.documentElement.dataset.nav).toBe('in')
+    expect(screen.getByText('pagina hub')).toBeInTheDocument()
+
+    view.flush()
+    expect(screen.getByText('pagina agent')).toBeInTheDocument()
+    expect(screen.queryByText('pagina hub')).not.toBeInTheDocument()
+  })
+
+  it('ends on the last page when two navigations follow each other quickly', async () => {
+    mockFetch([VIEWER])
+    const view = stubTransitions()
+    const user = userEvent.setup()
+    renderAt()
+
+    await user.click(await screen.findByRole('link', { name: 'Rapporten' }))
+    await user.click(screen.getByRole('link', { name: 'Inbox' }))
+    view.flush()
+    expect(screen.getByText('pagina inbox')).toBeInTheDocument()
+    expect(screen.queryByText('pagina rapporten')).not.toBeInTheDocument()
+  })
+
+  it('leaves the page alone when only the query changes', async () => {
+    mockFetch([VIEWER])
+    const view = stubTransitions()
+    const user = userEvent.setup()
+    renderAt()
+
+    await user.click(await screen.findByRole('button', { name: 'zelfde pagina' }))
+    expect(view.start).not.toHaveBeenCalled()
+    expect(screen.getByText('pagina hub')).toBeInTheDocument()
+  })
+
+  it('has no transition under reduced motion', async () => {
+    setMedia(true)
+    mockFetch([VIEWER])
+    const view = stubTransitions()
+    const user = userEvent.setup()
+    renderAt()
+
+    await user.click(await screen.findByRole('link', { name: 'Rapporten' }))
+    await waitFor(() => expect(screen.getByText('pagina rapporten')).toBeInTheDocument())
+    expect(view.start).not.toHaveBeenCalled()
+  })
+})

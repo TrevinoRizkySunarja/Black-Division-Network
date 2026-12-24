@@ -12,10 +12,10 @@ import { Card, Label, Reveal, ScreenScroll, Status, styles, Tap, Title, Txt } fr
 type Props = { agent: AgentSummary; manage: boolean; busy: boolean; onToggle: (a: AgentSummary, next: boolean) => void }
 
 function AgentCard({ agent, manage, busy, onToggle }: Props) {
-  const { c } = useTheme()
+  const { c, mode } = useTheme()
   // Android keeps an explicit track colour on a disabled switch, so a locked one gets its own greys.
   const track = agent.locked ? { true: c.lineStrong, false: c.line } : { true: c.signal, false: c.lineStrong }
-  const thumb = agent.locked ? c.faint : agent.enabled ? c.onSignal : c.muted
+  const thumb = agent.locked ? c.faint : agent.enabled ? (mode === 'dark' ? c.text : c.onSignal) : c.muted
   return (
     <Card>
       {/* The card body opens the agent; the switch below is its own control so screen readers reach both. */}

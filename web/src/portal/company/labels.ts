@@ -1,20 +1,13 @@
 import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
 import type { AgentStatus, KnowledgeKind, LockReason, ToolStatus } from '../types'
+import type { Tone } from '../ui'
 
 export const DISCLAIMER = 'Papier, geen echt geld, geen advies'
 
 export const STATUS_LABEL: Record<AgentStatus, string> = { running: 'draait', ready: 'workflow klaar', needs_tool: 'wacht op tool' }
-export const STATUS_STYLE: Record<AgentStatus, string> = {
-  running: 'border-ok/50 text-ok',
-  ready: 'border-line text-muted',
-  needs_tool: 'border-warn/50 text-warn',
-}
+export const STATUS_TONE: Record<AgentStatus, Tone> = { running: 'ok', ready: 'soft', needs_tool: 'warn' }
 export const TOOL_LABEL: Record<ToolStatus, string> = { connected: 'gekoppeld', internal: 'eigen bouw', not_connected: 'niet gekoppeld' }
-export const TOOL_STYLE: Record<ToolStatus, string> = {
-  connected: 'border-ok/50 text-ok',
-  internal: 'border-signal/50 text-signal',
-  not_connected: 'border-dashed border-line text-muted',
-}
+export const TOOL_TONE: Record<ToolStatus, Tone> = { connected: 'ok', internal: 'soft', not_connected: 'muted' }
 
 /** Public kinds first: the website chat reads only those (faq, pricing, policy). */
 export const KNOWLEDGE: { kind: KnowledgeKind; label: string; public: boolean }[] = [

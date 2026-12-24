@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/api'
 import { useAuth } from './auth'
 import { Markdown } from './Markdown'
 import type { Paginated, Report } from './types'
+import { PageHeader } from './ui'
 
 export function ReportsPage() {
   const canGenerate = useAuth().can('generate-reports')
@@ -31,18 +32,19 @@ export function ReportsPage() {
   }
 
   return (
-    <section className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div><p className="p-label">Elke ochtend 07:00</p><h1 className="mt-1 text-3xl font-bold">Rapporten</h1></div>
+    <section>
+      <PageHeader label="Elke ochtend 07:00" title="Rapporten">
         {canGenerate && <button type="button" className="p-button" disabled={busy} onClick={generate}>{busy ? 'Bezig…' : 'Nu genereren'}</button>}
-      </header>
-      <div className="grid gap-6 md:grid-cols-[200px_1fr]">
-        <nav className="flex gap-2 overflow-x-auto md:flex-col">
+      </PageHeader>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[11rem_minmax(0,1fr)]">
+        <nav aria-label="Rapporten per dag" className="-mx-1 flex gap-2 overflow-x-auto p-1 lg:max-h-[70svh] lg:flex-col lg:overflow-y-auto">
           {reports.map((r) => (
-            <button key={r.id} type="button" onClick={() => setSelected(r)} className={`rounded-md px-3 py-2 text-left font-mono text-sm ${selected?.id === r.id ? 'bg-raised text-signal' : 'text-muted hover:bg-panel'}`}>{r.date}</button>
+            <button key={r.id} type="button" onClick={() => setSelected(r)} aria-current={selected?.id === r.id} className="pt-chip bd-num shrink-0">{r.date}</button>
           ))}
         </nav>
-        <article className="p-card min-h-48">{selected ? <Markdown source={selected.body} /> : <p className="text-muted">Nog geen rapport. Klik op "Nu genereren".</p>}</article>
+        <article className="p-card pt-key min-h-48 self-start sm:p-8!">
+          {selected ? <div key={selected.id} className="bd-page-in"><Markdown source={selected.body} /></div> : <p className="text-soft">Nog geen rapport.{canGenerate && ' Klik op “Nu genereren”.'}</p>}
+        </article>
       </div>
     </section>
   )

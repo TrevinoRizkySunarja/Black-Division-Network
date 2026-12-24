@@ -36,7 +36,7 @@ export function LoginScreen() {
         <Txt kind="display" accessibilityRole="header">{BRAND}</Txt>
         <Txt tone="soft" style={{ marginBottom: space.md }}>Beperkte toegang. Alleen voor bevoegde operators.</Txt>
         <Field accessibilityLabel="E-mail" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="E-mail" />
-        <Field accessibilityLabel="Wachtwoord" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" placeholder="Wachtwoord" />
+        <Field accessibilityLabel="Wachtwoord" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" placeholder="Wachtwoord" returnKeyType="go" onSubmitEditing={() => { if (!busy && email && password) void submit() }} />
         {error && <Txt tone="danger">{error}</Txt>}
         <Button title={busy ? 'Bezig…' : 'Inloggen'} onPress={submit} disabled={busy || !email || !password} />
       </ScrollView>

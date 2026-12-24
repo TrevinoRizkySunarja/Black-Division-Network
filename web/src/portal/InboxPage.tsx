@@ -3,6 +3,7 @@ import { apiFetch } from '../lib/api'
 import { ActionCard } from './ActionCard'
 import { useAuth } from './auth'
 import type { Action, Paginated } from './types'
+import { Loading, Notice, PageHeader } from './ui'
 
 export function InboxPage() {
   const { can } = useAuth()
@@ -25,16 +26,12 @@ export function InboxPage() {
   }, [load])
 
   return (
-    <section className="space-y-6">
-      <header>
-        <p className="p-label">Goedkeuren</p>
-        <h1 className="mt-1 text-3xl font-bold">Inbox</h1>
-        <p className="mt-1 text-sm text-muted">Niets gaat naar een klant zonder jouw akkoord.</p>
-      </header>
-      {notice && <p role="status" className="rounded-md border border-line bg-raised px-3 py-2 text-sm">{notice}</p>}
-      {error && <p role="alert" className="text-danger">Laden lukte niet.</p>}
-      {actions === null && !error && <p className="text-muted">Laden…</p>}
-      {actions?.length === 0 && <p className="p-card text-muted">Niets te keuren. De agents houden het bij.</p>}
+    <section>
+      <PageHeader label="Goedkeuren" title="Inbox" sub="Niets gaat naar een klant zonder jouw akkoord." />
+      {notice && <Notice key={notice}>{notice}</Notice>}
+      {error && <Notice tone="danger">Laden lukte niet.</Notice>}
+      {actions === null && !error && <Loading rows={2} tall />}
+      {actions?.length === 0 && <p className="pt-rows pt-empty">Niets te keuren. De agents houden het bij.</p>}
       {actions?.map((action) => (
         <ActionCard
           key={action.id}

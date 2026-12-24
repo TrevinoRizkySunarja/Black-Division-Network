@@ -167,4 +167,17 @@ describe('FormsPage', () => {
 
     await waitFor(() => expect(api.callsTo('/api/forms').at(-1)!.url).toContain('page=2'))
   })
+
+  it('goes back from a form to the list, with the focus on that form (phone)', async () => {
+    mockFetch([OWNER, ...base()])
+    const user = userEvent.setup()
+    setup()
+
+    await user.click(await screen.findByRole('button', { name: /sam/i }))
+    await screen.findByRole('region', { name: /details/i })
+    await user.click(screen.getByRole('button', { name: 'Terug naar de lijst' }))
+
+    expect(screen.queryByRole('region', { name: /details/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /sam/i })).toHaveFocus()
+  })
 })

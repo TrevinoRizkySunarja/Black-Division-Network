@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { apiFetch } from '../lib/api'
 import { formatTime, type Conversation, type Paginated } from './types'
+import { Crumbs, Loading, PageHeader, Tag } from './ui'
 
 export function ConversationsPage() {
   const [list, setList] = useState<Conversation[] | null>(null)
@@ -10,28 +11,33 @@ export function ConversationsPage() {
   }, [])
 
   return (
-    <section className="space-y-6">
-      <header><p className="p-label">Klantcontact</p><h1 className="mt-1 text-3xl font-bold">Gesprekken</h1></header>
-      <div className="overflow-x-auto rounded-[10px] border border-line">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-panel text-muted"><tr><th className="p-3">#</th><th className="p-3">Status</th><th className="p-3">Bezoeker</th><th className="p-3">Berichten</th><th className="p-3">Gestart</th></tr></thead>
-          <tbody>
-            {list?.map((c) => (
-              <tr key={c.id} className="border-t border-line hover:bg-raised">
-                <td className="p-3 font-mono"><Link className="text-signal hover:underline" to={`/portal/conversations/${c.id}`}>{c.id}</Link></td>
-                <td className="p-3"><span className={c.status === 'handoff' ? 'text-warn' : 'text-muted'}>{c.status === 'handoff' ? 'overgedragen' : 'open'}</span></td>
-                <td className="p-3">{c.visitor_name ?? <span className="text-muted">anoniem</span>}</td>
-                <td className="p-3 font-mono">{c.message_count}</td>
-                <td className="p-3 font-mono text-muted">{formatTime(c.created_at)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {list?.length === 0 && <p className="p-4 text-muted">Nog geen gesprekken.</p>}
-      </div>
+    <section>
+      <PageHeader label="Klantcontact" title="Gesprekken" sub="Elke chat op de website, met wat de agent antwoordde." />
+      {list === null && <Loading />}
+      {list?.length === 0 && <p className="pt-rows pt-empty">Nog geen gesprekken.</p>}
+      {list && list.length > 0 && (
+        <div className="pt-rows">
+          <table role="table" className="pt-table">
+            <thead role="rowgroup"><tr role="row"><th role="columnheader">#</th><th role="columnheader">Bezoeker</th><th role="columnheader">Status</th><th role="columnheader" className="right">Berichten</th><th role="columnheader" className="right">Gestart</th></tr></thead>
+            <tbody role="rowgroup">
+              {list.map((c) => (
+                <tr key={c.id} role="row" className="pt-go">
+                  <td role="cell" data-label="Nummer" className="num"><Link className="pt-stretch text-signal" aria-label={`Gesprek ${c.id} openen`} to={`/portal/conversations/${c.id}`}>{c.id}</Link></td>
+                  <td role="cell" data-label="Bezoeker">{c.visitor_name ?? <span className="text-muted">anoniem</span>}</td>
+                  <td role="cell" data-label="Status"><Tag tone={c.status === 'handoff' ? 'warn' : 'soft'}>{c.status === 'handoff' ? 'overgedragen' : 'open'}</Tag></td>
+                  <td role="cell" data-label="Berichten" className="num right">{c.message_count}</td>
+                  <td role="cell" data-label="Gestart" className="num right text-muted">{formatTime(c.created_at)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </section>
   )
 }
+
+const WHO = { visitor: 'Bezoeker', owner: 'Jij', bot: 'Agent' } as const
 
 export function ConversationDetailPage() {
   const { id } = useParams()
@@ -40,15 +46,20 @@ export function ConversationDetailPage() {
     apiFetch<{ data: Conversation }>(`/api/conversations/${id}`).then((r) => setConversation(r.data)).catch(() => setConversation(null))
   }, [id])
 
-  if (!conversation) return <p className="text-muted">Laden…</p>
+  const trail = <Crumbs trail={[{ to: '/portal/conversations', label: 'Gesprekken' }]} here={`#${id}`} />
+  if (!conversation) return <section>{trail}<Loading /></section>
   return (
-    <section className="max-w-2xl space-y-6">
-      <header><p className="p-label">Gesprek #{conversation.id}</p><h1 className="mt-1 text-2xl font-bold">{conversation.visitor_name ?? 'Anonieme bezoeker'}</h1>{conversation.visitor_email && <p className="text-sm text-muted">{conversation.visitor_email}</p>}</header>
-      <ol className="space-y-3">
+    <section className="max-w-3xl">
+      {trail}
+      <PageHeader label={`Gesprek #${conversation.id}`} title={conversation.visitor_name ?? 'Anonieme bezoeker'} sub={conversation.visitor_email} />
+      <ol className="grid gap-3">
         {conversation.messages?.map((m) => (
-          <li key={m.id} className={`rounded-lg border p-3 ${m.role === 'visitor' ? 'border-line bg-panel' : m.role === 'owner' ? 'border-signal/40 bg-raised' : 'border-line bg-raised'}`}>
-            <p className="p-label">{m.role === 'visitor' ? 'Bezoeker' : m.role === 'owner' ? 'Jij' : 'Agent'} · {formatTime(m.created_at)}</p>
-            <p className="mt-1 whitespace-pre-wrap">{m.text}</p>
+          <li
+            key={m.id}
+            className={`max-w-[88%] rounded-card border px-4 py-3 ${m.role === 'visitor' ? 'justify-self-start border-line bg-panel' : m.role === 'owner' ? 'justify-self-end border-signal-line bg-signal-dim' : 'justify-self-end border-line-strong bg-raised'}`}
+          >
+            <p className="flex flex-wrap items-baseline justify-between gap-x-6 text-[0.8125rem] text-soft">{WHO[m.role]} <time dateTime={m.created_at} className="pt-meta">{formatTime(m.created_at)}</time></p>
+            <p className="mt-1 break-words whitespace-pre-wrap">{m.text}</p>
           </li>
         ))}
       </ol>

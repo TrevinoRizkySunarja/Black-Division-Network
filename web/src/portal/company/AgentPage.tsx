@@ -1,9 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../auth'
 import { Markdown } from '../Markdown'
 import { formatTime, type AgentDetail } from '../types'
+import { Crumbs, Loading, Notice, PageHeader } from '../ui'
 import { DEPARTMENT_NAME, patchAgent } from './labels'
 import { AgentSwitch, ApprovalPill, PaperBanner, StatusPill } from './ui'
 
@@ -52,99 +53,88 @@ function AgentView({ agentKey: key }: { agentKey: string }) {
   const costBlocked = data?.events.some((e) => e.type === 'trading.scalper_blocked') ?? false
 
   return (
-    <section className="space-y-6">
-      <header>
-        <nav aria-label="Kruimelpad" className="font-mono text-[11px] tracking-[0.18em] text-muted uppercase">
-          <Link to="/portal/company" className="hover:text-signal">Bedrijf</Link>
-          {agent && (
-            <>
-              {' '}<span aria-hidden>/</span>{' '}
-              <Link to={`/portal/company/${department}`} className="hover:text-signal">{DEPARTMENT_NAME[department] ?? department}</Link>
-            </>
-          )}
-        </nav>
-        {agent && (
-          <div className="mt-1 flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold">{agent.name}</h1>
-              <p className="mt-1 text-sm">{agent.job}</p>
-            </div>
-            <AgentSwitch
-              agentKey={agent.key} name={agent.name} enabled={agent.enabled} locked={agent.locked} lockReason={agent.locked_reason} canManage={canManage}
-              busy={busy} onToggle={(enabled) => void save({ enabled })}
-            />
-          </div>
-        )}
-      </header>
+    <section>
+      <Crumbs
+        trail={[{ to: '/portal/company', label: 'Bedrijf' }, ...(agent ? [{ to: `/portal/company/${department}`, label: DEPARTMENT_NAME[department] ?? department }] : [])]}
+        here={agent?.name}
+      />
+      {agent && (
+        <PageHeader label="Agent" title={agent.name} sub={agent.job}>
+          <AgentSwitch
+            agentKey={agent.key} name={agent.name} enabled={agent.enabled} locked={agent.locked} lockReason={agent.locked_reason} canManage={canManage}
+            busy={busy} onToggle={(enabled) => void save({ enabled })}
+          />
+        </PageHeader>
+      )}
 
       {department === 'trading' && <PaperBanner compact />}
-      {loadError && <p role="alert" className="text-danger">{loadError}</p>}
-      {error && <p role="alert" className="rounded-md border border-danger/50 px-3 py-2 text-sm text-danger">{error}</p>}
-      {!data && !loadError && <p className="text-muted">Laden…</p>}
+      {loadError && <Notice tone="danger">{loadError}</Notice>}
+      {error && <Notice tone="danger">{error}</Notice>}
+      {!data && !loadError && <Loading />}
 
       {agent && data && (
         <>
-          <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <dl className="pt-cells grid-cols-2 lg:grid-cols-4">
             <Fact label="Status"><StatusPill status={agent.status} /></Fact>
-            <Fact label="Trigger"><span className="text-sm">{agent.trigger}</span></Fact>
-            <Fact label="Leest"><span className="font-mono text-xs">{agent.tools.length > 0 ? agent.tools.join(', ') : 'niets extra'}</span></Fact>
-            <Fact label="Goedkeuring">{agent.needs_approval ? <ApprovalPill /> : <span className="text-sm text-muted">niet nodig</span>}</Fact>
+            <Fact label="Trigger"><span className="text-[0.9375rem]">{agent.trigger}</span></Fact>
+            <Fact label="Leest"><span className="text-[0.9375rem] break-words">{agent.tools.length > 0 ? agent.tools.join(', ') : 'niets extra'}</span></Fact>
+            <Fact label="Goedkeuring">{agent.needs_approval ? <ApprovalPill /> : <span className="text-[0.9375rem] text-soft">niet nodig</span>}</Fact>
           </dl>
-          {agent.last_run_at && <p className="font-mono text-xs text-muted">Laatst actief: {formatTime(agent.last_run_at)}</p>}
+          {agent.last_run_at && <p className="-mt-2 text-[0.8125rem] text-muted">Laatst actief: {formatTime(agent.last_run_at)}</p>}
 
           {costBlocked && (
-            <p role="note" aria-label="Kostenbevinding" className="rounded-md border border-warn/50 bg-warn/10 px-3 py-2 text-sm">
+            <p role="note" aria-label="Kostenbevinding" className="pt-notice" data-tone="warn">
               <span className="font-semibold text-warn">Bevinding: kosten te hoog voor scalpen.</span>{' '}
               De verwachte beweging is kleiner dan drie keer de kosten (2× fee + spread), dus deze agent slaat trades over.
             </p>
           )}
 
-          <section aria-label="Workflow" className="p-card space-y-3">
+          <section aria-label="Workflow" className="p-card pt-key grid gap-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <h2 className="p-label">Workflow</h2>
-                <span data-testid="workflow-edited" className="font-mono text-[11px] text-muted">
+                <span data-testid="workflow-edited" className="text-[0.8125rem] text-muted">
                   {agent.workflow_edited_at ? `aangepast ${formatTime(agent.workflow_edited_at)}` : 'standaardtekst'}
                 </span>
               </div>
               {canManage && draft === null && (
-                <button type="button" className="p-button-ghost h-8 text-xs" onClick={() => setDraft(agent.workflow)}>Workflow bewerken</button>
+                <button type="button" className="p-button-ghost" onClick={() => setDraft(agent.workflow)}>Workflow bewerken</button>
               )}
             </div>
             {draft === null ? (
               <Markdown source={agent.workflow} />
             ) : (
               <form
-                className="space-y-2"
+                className="grid gap-3"
                 onSubmit={(e) => {
                   e.preventDefault()
                   void save({ workflow: draft })
                 }}
               >
                 <textarea
-                  aria-label="Workflow" className="p-input min-h-80 font-mono text-xs leading-relaxed" value={draft}
+                  aria-label="Workflow" className="p-input min-h-96 font-mono text-sm! leading-relaxed" value={draft}
                   maxLength={WORKFLOW_MAX} onChange={(e) => setDraft(e.target.value)}
                 />
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="submit" className="p-button" disabled={busy}>Opslaan</button>
                   <button type="button" className="p-button-ghost" onClick={() => setDraft(null)}>Annuleer</button>
-                  <span className="ml-auto font-mono text-xs text-muted">{draft.length} / {WORKFLOW_MAX}</span>
+                  <span className="pt-meta ml-auto">{draft.length} / {WORKFLOW_MAX}</span>
                 </div>
-                <p className="text-xs text-muted">Kopjes: Doel, Wanneer, Leest, Stappen, Grenzen, Output, Goedkeuring.</p>
+                <p className="text-[0.8125rem] text-muted">Kopjes: Doel, Wanneer, Leest, Stappen, Grenzen, Output, Goedkeuring.</p>
               </form>
             )}
           </section>
 
-          <section aria-label="Recente activiteit" className="space-y-2">
-            <h2 className="p-label">Recente activiteit</h2>
-            <ol className="divide-y divide-line rounded-[10px] border border-line">
+          <section aria-label="Recente activiteit">
+            <h2 className="p-label mb-3">Recente activiteit</h2>
+            <ol className="pt-rows pt-log">
               {data.events.map((e) => (
-                <li key={e.id} className="grid grid-cols-[110px_1fr] gap-3 p-3 text-sm md:grid-cols-[150px_1fr]">
-                  <span className="font-mono text-xs text-muted">{formatTime(e.created_at)}</span>
-                  <span>{e.summary} <span className="font-mono text-xs text-muted">{e.type}</span></span>
+                <li key={e.id}>
+                  <time dateTime={e.created_at}>{formatTime(e.created_at)}</time>
+                  <span className="min-w-0 break-words">{e.summary} <span className="pt-meta">{e.type}</span></span>
                 </li>
               ))}
-              {data.events.length === 0 && <li className="p-4 text-sm text-muted">Nog geen activiteit.</li>}
+              {data.events.length === 0 && <li className="text-muted">Nog geen activiteit.</li>}
             </ol>
           </section>
         </>
@@ -155,8 +145,8 @@ function AgentView({ agentKey: key }: { agentKey: string }) {
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-line bg-panel px-3 py-2">
-      <dt className="text-xs text-muted">{label}</dt>
+    <div>
+      <dt className="pt-cap mb-1">{label}</dt>
       <dd>{children}</dd>
     </div>
   )

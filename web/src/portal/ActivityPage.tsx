@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
 import { apiFetch } from '../lib/api'
 import { formatTime, type AgentEvent, type Paginated } from './types'
-
-const agentColor: Record<string, string> = { tracker: 'text-[#60A5FA]', predictor: 'text-[#A78BFA]', commander: 'text-signal', owner: 'text-ok', api: 'text-muted' }
+import { PageHeader } from './ui'
 
 export function ActivityPage() {
   const [events, setEvents] = useState<AgentEvent[]>([])
@@ -14,17 +13,19 @@ export function ActivityPage() {
   }, [])
 
   return (
-    <section className="space-y-6">
-      <header><p className="p-label">Live</p><h1 className="mt-1 text-3xl font-bold">Agent-activiteit</h1></header>
-      <ol className="divide-y divide-line rounded-[10px] border border-line">
+    <section>
+      <PageHeader label="Live" title="Agent-activiteit" sub="Alles wat de agents en jij deden, nieuwste eerst. Ververst elke 15 seconden." />
+      <ol className="pt-rows pt-log">
         {events.map((e) => (
-          <li key={e.id} className="grid grid-cols-[110px_1fr] gap-3 p-3 text-sm md:grid-cols-[150px_120px_1fr]">
-            <span className="font-mono text-xs text-muted">{formatTime(e.created_at)}</span>
-            <span className={`font-mono text-xs ${agentColor[e.agent] ?? 'text-muted'}`}>{e.agent}</span>
-            <span className="col-span-2 md:col-span-1">{e.summary} <span className="font-mono text-xs text-muted">{e.type}</span></span>
+          <li key={e.id}>
+            <time dateTime={e.created_at}>{formatTime(e.created_at)}</time>
+            <div className="min-w-0">
+              <p className="break-words">{e.summary}</p>
+              <p className="pt-meta mt-1 break-words"><span className={e.agent === 'owner' ? 'text-text' : 'text-soft'}>{e.agent}</span> · {e.type}</p>
+            </div>
           </li>
         ))}
-        {events.length === 0 && <li className="p-4 text-muted">Nog geen activiteit.</li>}
+        {events.length === 0 && <li className="text-muted">Nog geen activiteit.</li>}
       </ol>
     </section>
   )

@@ -64,6 +64,7 @@ async def open_desk(settings: Settings) -> AsyncIterator[Desk]:
         yield Desk(
             LaravelClient(settings.laravel_url, settings.service_token, client=ledger),
             KrakenFeed(guard),
-            NewsWatch(guard, settings.trading_rss_feeds),
+            NewsWatch(guard, settings.trading_rss_feeds, spike=settings.trading_spike_factor,
+                      spike_window=timedelta(minutes=settings.trading_spike_minutes)),
             settings,
         )

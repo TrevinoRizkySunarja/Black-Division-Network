@@ -102,3 +102,12 @@ async def test_backtest_ledger_refuses_a_looser_stop():
         await ledger.move_stop(id, 97.0)
     await ledger.move_stop(id, 100.0)
     assert ledger.positions[id]["stop_price"] == Decimal("100")
+
+
+def test_backtest_counts_loud_minutes_and_takes_the_spike_rule():
+    """The study compares versions of the price-jump rule, so the rule is an argument and its cost is counted."""
+    btc = {"BTC/EUR": candles_from_closes([2000 + 0.3 * (i % 7) for i in range(120)], step=60)}
+    strict = run(btc, FEE, spike=0.5, spike_minutes=60)  # every candle with enough history counts as a jump
+    loose = run(btc, FEE, spike=1000.0, spike_minutes=1)
+    assert strict.minutes == loose.minutes == 120
+    assert strict.loud_minutes >= 90 and loose.loud_minutes == 0

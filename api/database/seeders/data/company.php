@@ -1772,7 +1772,7 @@ return [
                         ## Stappen
                         1. Haal de feeds op en haal HTML uit de koppen; een kapotte feed geeft een lege lijst, geen crash.
                         2. Luid als binnen de laatste 60 minuten een kop een van deze woorden bevat: hack, exploit, SEC, ETF, liquidation, halt, outage, ban, bankrupt, delist.
-                        3. Ook luid als binnen de laatste 60 minuten de range van een 1-minutencandle van BTC groter was dan 3× de mediaan van de 60 minuten daarvoor.
+                        3. Ook luid als binnen de laatste 30 minuten de range van een 1-minutencandle van BTC groter was dan 3× de mediaan van de 60 minuten daarvoor.
                         4. Anders rustig.
                         5. Log elke wissel als `trading.news_loud` of `trading.news_quiet`, met de kop in de payload.
                         6. Geef de status, sinds wanneer, en de laatste 5 koppen mee aan de momentopname.

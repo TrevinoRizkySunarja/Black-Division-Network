@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     trading_correlation: float = 0.8  # ETH counted at this fraction of BTC exposure (fixed, not computed)
     trading_backtest_spread: float = 0.0005  # backtest fills at close +/- half of this
     trading_news_interval: int = 300  # seconds between RSS polls
+    trading_spike_factor: float = 3.0  # a 1-minute BTC range above this many medians makes the tape loud
+    trading_spike_minutes: int = 30  # ... for this long (a headline counts for 60); see docs/trading-rule-study.md
 
     @model_validator(mode="after")
     def _refuse_unsafe_token(self) -> "Settings":

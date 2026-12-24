@@ -98,3 +98,11 @@ async def test_open_desk_wires_the_real_desk_without_any_credentials():
         assert "x-service-token" not in market_client.headers and not market_client.follow_redirects
         assert desk._news.feeds == Settings(_env_file=None, service_token="s").trading_rss_feeds
     assert market_client.is_closed
+
+
+async def test_the_live_desk_uses_the_spike_rule_from_the_settings():
+    settings = Settings(service_token="x" * 40, trading_spike_factor=4.0, trading_spike_minutes=20)
+    async with open_desk(settings) as desk:
+        assert (desk._news.spike, desk._news.spike_window) == (4.0, timedelta(minutes=20))
+        assert desk._news.window == timedelta(minutes=60)
+    assert Settings(service_token="x" * 40).trading_spike_minutes == 30

@@ -20,6 +20,7 @@ Route::middleware([WidgetKey::class, 'throttle:chat'])->group(function () {
 // A client's own proposal, behind a secret link (the token is a header, so it never lands in a log).
 Route::middleware('throttle:documents')->prefix('public/document')->group(function () {
     Route::get('/', [Public\DocumentController::class, 'show']);
+    Route::get('pdf', [Public\DocumentController::class, 'pdf']);
     Route::post('agree', [Public\DocumentController::class, 'agree']);
 });
 
@@ -67,6 +68,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('prices', [Owner\PriceItemController::class, 'index']);
     Route::get('documents', [Owner\DocumentController::class, 'index']);
     Route::get('documents/{document}', [Owner\DocumentController::class, 'show']);
+    Route::get('documents/{document}/pdf', [Owner\DocumentController::class, 'pdf']);
 
     // Acting needs a role with the matching ability (User::ABILITIES).
     Route::middleware('can:manage-knowledge')->group(function () {
@@ -95,6 +97,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('clients/{client}/proposals', [Owner\DocumentController::class, 'store']);
         Route::post('documents/{document}/versions', [Owner\DocumentController::class, 'revise']);
         Route::post('documents/{document}/send', [Owner\DocumentController::class, 'send']);
+        Route::post('documents/{document}/link', [Owner\DocumentController::class, 'relink']);
         Route::put('documents/{document}/kickoff', [Owner\DocumentController::class, 'kickoff']);
         Route::post('documents/{document}/withdraw', [Owner\DocumentController::class, 'withdraw']);
     });

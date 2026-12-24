@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { mockFetch, type Route } from '../test/fetch'
 import { ProposalPage } from './ProposalPage'
 
@@ -99,4 +99,16 @@ it('finds the agreement back when only the answer got lost', async () => {
 it('does not claim to know when it cannot check', async () => {
   await sendAgreement({ ...sent, once: true }, { method: 'POST', path: '/api/public/document/agree', status: 502, body: {} }, { path: '/api/public/document', status: 502, body: {} })
   expect(await screen.findByRole('alert')).toHaveTextContent(/we weten niet zeker/i)
+})
+
+it('downloads the pdf with the token in a header', async () => {
+  URL.createObjectURL = vi.fn(() => 'blob:x')
+  URL.revokeObjectURL = vi.fn()
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined)
+  const api = show(sent, { path: '/api/public/document/pdf', blob: new Blob(['%PDF-']), headers: { 'Content-Disposition': 'attachment; filename="voorstel-3f2a9c1e.pdf"' } })
+  await userEvent.setup().click(await screen.findByRole('button', { name: 'Download pdf' }))
+  await waitFor(() => expect(click).toHaveBeenCalled())
+  expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('voorstel-3f2a9c1e.pdf')
+  const init = api.fn.mock.calls.find(([url]) => String(url).endsWith('/pdf'))?.[1]
+  expect((init?.headers as Record<string, string>)['X-Document-Token']).toBe(TOKEN)
 })

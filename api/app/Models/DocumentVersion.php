@@ -11,7 +11,7 @@ use LogicException;
 /** One version of a document. Once it is sent (frozen) only its state may still go to "superseded". */
 class DocumentVersion extends Model
 {
-    protected $fillable = ['document_id', 'number', 'state', 'content', 'sha256', 'valid_until', 'frozen_at'];
+    protected $fillable = ['document_id', 'number', 'state', 'content', 'sha256', 'valid_until', 'frozen_at', 'pdf_path', 'pdf_sha256'];
 
     protected static function booted(): void
     {

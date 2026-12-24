@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
+import { ApiError, apiFetch, fieldErrors, saveDownload } from '../../lib/api'
 import { amsterdam } from '../../lib/ics'
 import { AgendaButton } from '../../site/AgendaButton'
 import { euro, kickoffEvent, longDate, moment, type Client, type DocumentRow, type DocumentStatus, type PriceItem } from '../../lib/documents'
@@ -70,11 +70,12 @@ function DocumentCard({ document: d, manage, onChange }: { document: DocumentRow
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  async function act(kind: 'send' | 'withdraw') {
+  async function act(kind: 'send' | 'withdraw' | 'link') {
     setBusy(true)
     setError(null)
     try {
       const res = await apiFetch<{ data: { token?: string } }>(`/api/documents/${d.uuid}/${kind}`, { method: 'POST' })
+      setCopied(false)
       if (res.data.token) setLink(`${window.location.origin}${import.meta.env.BASE_URL}d#${res.data.token}`)
       setAsking(false)
       await onChange()
@@ -119,11 +120,15 @@ function DocumentCard({ document: d, manage, onChange }: { document: DocumentRow
           </div>
         </div>
       )}
+      {(d.status === 'sent' || d.status === 'agreed') && (
+        <button type="button" className="p-button-ghost min-h-11" onClick={() => saveDownload(`/api/documents/${d.uuid}/pdf`, {}, 'voorstel.pdf').then(() => setError(null), (e) => setError(problem(e)))}>Download pdf</button>
+      )}
       {d.status === 'agreed' && <KickoffPlan document={d} manage={manage} onChange={onChange} />}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {manage && !asking && (d.status === 'draft' || d.status === 'sent') && (
         <div className="flex flex-wrap gap-2">
           {d.status === 'draft' && <button type="button" className="p-button min-h-11" onClick={() => setAsking(true)}>Klaarzetten voor klant</button>}
+          {d.status === 'sent' && !link && <button type="button" className="p-button-ghost min-h-11" disabled={busy} onClick={() => act('link')}>Nieuwe link</button>}
           <button type="button" className="p-button-ghost min-h-11" disabled={busy} onClick={() => act('withdraw')}>Intrekken</button>
         </div>
       )}

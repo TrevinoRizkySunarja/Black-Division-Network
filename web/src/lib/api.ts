@@ -83,9 +83,9 @@ export function filenameFromDisposition(header: string | null, fallback: string)
 }
 
 /** GET a binary file (e.g. an export) with the session cookie; errors become ApiError like apiFetch. */
-export async function apiDownload(path: string): Promise<{ blob: Blob; filename: string }> {
-  if (import.meta.env.VITE_STATIC_DEMO === '1') throw new ApiError(503, { message: 'Dit is een testversie: Excel-bestanden maken kan alleen met de server erbij.' })
-  const response = await fetch(`${base}${path}`, { method: 'GET', credentials: isCrossOrigin() ? 'omit' : 'include' })
+export async function apiDownload(path: string, headers: Record<string, string> = {}, fallback = 'export.xlsx'): Promise<{ blob: Blob; filename: string }> {
+  if (import.meta.env.VITE_STATIC_DEMO === '1') throw new ApiError(503, { message: 'Dit is een testversie: bestanden downloaden kan alleen met de server erbij.' })
+  const response = await fetch(`${base}${path}`, { method: 'GET', headers, credentials: isCrossOrigin() ? 'omit' : 'include' })
   if (!response.ok) {
     const text = await response.text().catch(() => '')
     let data = null
@@ -97,10 +97,21 @@ export async function apiDownload(path: string): Promise<{ blob: Blob; filename:
     throw new ApiError(response.status, data)
   }
   const blob = await response.blob()
-  return { blob, filename: filenameFromDisposition(response.headers.get('Content-Disposition'), 'export.xlsx') }
+  return { blob, filename: filenameFromDisposition(response.headers.get('Content-Disposition'), fallback) }
 }
 
 export function fieldErrors(error: unknown): Record<string, string> {
   if (!(error instanceof ApiError) || error.status !== 422) return {}
   return Object.fromEntries(Object.entries(error.body.errors ?? {}).map(([k, v]) => [k, v[0]]))
+}
+
+/** Downloads a file and hands it to the browser under its own name. */
+export async function saveDownload(path: string, headers: Record<string, string> = {}, fallback = 'bestand'): Promise<void> {
+  const { blob, filename } = await apiDownload(path, headers, fallback)
+  const url = URL.createObjectURL(blob)
+  const link = Object.assign(document.createElement('a'), { href: url, download: filename })
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
 }

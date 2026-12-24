@@ -35,7 +35,7 @@ afterEach(() => {
 describe('RootLayout', () => {
   it('prints no title in the header, because every screen prints its own', async () => {
     await render(<RootLayout />)
-    await waitFor(() => expect(Object.keys(mockScreens)).toHaveLength(11))
+    await waitFor(() => expect(Object.keys(mockScreens)).toHaveLength(12))
     for (const [name, options] of Object.entries(mockScreens)) {
       if (name === 'login') expect(options.headerShown).toBe(false)
       else expect([name, options.headerTitle]).toEqual([name, ''])

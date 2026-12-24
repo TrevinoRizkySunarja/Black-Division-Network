@@ -151,9 +151,11 @@ Amounts are whole cents. Reading is open to every role, except clients; those an
 | `GET /api/clients`, `POST /api/clients`, `PUT /api/clients/{id}` | `{company, contact_name, email, address?, postcode?, city?, kvk?, notes?}` |
 | `POST /api/clients/{id}/proposals` | Draft: `{items: [{key, quantity?, cents?, reason?}], intro?, valid_days}`. An amount that differs from the price book needs a `reason`. |
 | `GET /api/documents`, `GET /api/documents/{uuid}` | List, and one with content and log |
-| `POST /api/documents/{uuid}/send` | Freezes the content and returns `{data: {token}}` once. Nothing is mailed. The link is `{site}/d#{token}`. 409 when it was already sent. |
+| `POST /api/documents/{uuid}/send` | Freezes the content and returns `{data: {token, url}}` once. Nothing is mailed. The link is `{site}/d#{token}`. 409 when it was already sent. |
+| `POST /api/documents/{uuid}/link` | A new link for the same content; the old one stops working. Same answer as `send`. 409 for drafts and withdrawn proposals. |
 | `POST /api/documents/{uuid}/versions` | A change: a new draft version. 409 after an agreement. |
 | `POST /api/documents/{uuid}/withdraw` | Every link stops working. 409 after an agreement. |
 | `PUT /api/documents/{uuid}/kickoff` | `{at, minutes}`, only after an agreement. The client sees it as `kickoff` on their page. |
 | `GET /api/public/document` | For the client, token in the `X-Document-Token` header: `{status, content, sha256, agreed}`. Every bad link gives the same 404. |
+| `GET /api/documents/{uuid}/pdf`, `GET /api/public/document/pdf` | The PDF stored when the proposal was fixed, byte for byte. 404 for drafts, bad links and replaced versions. |
 | `POST /api/public/document/agree` | `{name, company, sha256, confirm}`. Repeating it returns the first agreement. 409 other content, 410 expired or replaced. |

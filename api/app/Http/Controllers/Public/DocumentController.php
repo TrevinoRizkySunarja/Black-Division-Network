@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\DocumentVersion;
+use App\Services\Documents\ProposalPdf;
 use App\Services\Documents\Proposals;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 /** What a client sees behind their secret link. The token travels in a header, never in a URL or a log. */
 class DocumentController extends Controller
@@ -30,6 +32,22 @@ class DocumentController extends Controller
             'agreed' => $version->acceptance?->only(['name', 'accepted_at']),
             'kickoff' => $version->document->kickoff(),
         ]]);
+    }
+
+    public function pdf(Request $request, ProposalPdf $pdf): Response|JsonResponse
+    {
+        $version = $this->version($request);
+        $bytes = $version && $version->state === 'frozen' ? $pdf->read($version) : null;
+        if ($bytes === null) {
+            return $this->gone();
+        }
+
+        return response($bytes, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="voorstel-'.substr($version->document->uuid, 0, 8).'.pdf"',
+            'Cache-Control' => 'no-store, private',
+            'X-Robots-Tag' => 'noindex',
+        ]);
     }
 
     public function agree(Request $request): JsonResponse

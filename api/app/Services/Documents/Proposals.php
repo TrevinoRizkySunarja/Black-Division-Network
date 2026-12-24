@@ -23,6 +23,8 @@ class Proposals
 {
     public const LINK_DAYS = 30;
 
+    public function __construct(private readonly ProposalPdf $pdf) {}
+
     /** @param  array{items: list<array>, intro?: ?string, valid_days: int}  $input */
     public function draft(Client $client, array $input, User $by): Document
     {
@@ -45,14 +47,40 @@ class Proposals
             if ($version->openUntil()->isPast()) {
                 throw new DocumentConflict('De einddatum van dit concept is voorbij. Maak een nieuwe versie.');
             }
-            $version->update(['state' => 'frozen', 'frozen_at' => now()]);
+            $version->update(['state' => 'frozen', 'frozen_at' => now()] + $this->pdf->store($version, $document->uuid));
 
-            $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
-            DocumentLink::create(['version_id' => $version->id, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(self::LINK_DAYS)->max($version->openUntil())]);
+            $token = $this->link($version);
             $this->log($document, 'sent', "Versie {$version->number} vastgezet en klaar om te delen", $by);
 
             return $token;
         });
+    }
+
+    /** The owner lost the link: a new one for the same content. The old link stops working at once. */
+    public function relink(Document $document, User $by): string
+    {
+        return DB::transaction(function () use ($document, $by) {
+            // Takes the row lock, so two taps cannot both hand out a working link.
+            if (Document::whereKey($document->id)->whereIn('status', ['sent', 'agreed'])->update(['updated_at' => now()]) !== 1) {
+                throw new DocumentConflict('Alleen een voorstel dat bij de klant ligt heeft een link.');
+            }
+            $version = $document->refresh()->currentVersion()->firstOrFail();
+            $token = $this->link($version);
+            $this->log($document, 'relinked', 'Nieuwe link gemaakt; de oude werkt niet meer', $by);
+
+            return $token;
+        });
+    }
+
+    /** One link per version: writing a new token replaces the old one. */
+    private function link(DocumentVersion $version): string
+    {
+        $token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
+        DocumentLink::updateOrCreate(['version_id' => $version->id], [
+            'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(self::LINK_DAYS)->max($version->openUntil()), 'revoked_at' => null,
+        ]);
+
+        return $token;
     }
 
     /** @param  array{items: list<array>, intro?: ?string, valid_days: int}  $input */

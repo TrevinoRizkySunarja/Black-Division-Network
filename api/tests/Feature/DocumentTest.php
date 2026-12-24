@@ -10,6 +10,7 @@ use App\Services\Documents\Money;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
+    Illuminate\Support\Facades\Storage::fake('local');
     $this->owner = User::factory()->create(['role' => 'owner']);
     PriceItem::create(['key' => 'setup', 'name' => 'Installatie', 'unit' => 'once', 'cents' => 35000, 'vat_bp' => 2100]);
     PriceItem::create(['key' => 'monthly', 'name' => 'Abonnement', 'unit' => 'month', 'cents' => 7900, 'vat_bp' => 2100]);
@@ -235,4 +236,22 @@ it('keeps client details and internal reasons away from viewers and managers', f
 it('takes the price key from the address, never from the body', function () {
     $this->actingAs($this->owner)->putJson('/api/prices/setup', ['key' => 'zzz', 'name' => 'Installatie', 'unit' => 'once', 'cents' => 40000, 'vat_bp' => 2100])->assertOk();
     expect(PriceItem::pluck('cents', 'key')->all())->toBe(['setup' => 40000, 'monthly' => 7900]);
+});
+
+it('gives a new link when the old one is lost, and stops the old one', function () {
+    config(['blackdivision.site_url' => 'https://voorbeeld.test/site/']);
+    [$document, $old, $hash] = sentProposal($this);
+    $new = $this->actingAs($this->owner)->postJson("/api/documents/{$document->uuid}/link")->assertOk()->json('data');
+    expect($new['url'])->toBe("https://voorbeeld.test/site/d#{$new['token']}")->and($new['token'])->not->toBe($old);
+    agree($this, $old, $hash)->assertNotFound();
+    agree($this, $new['token'], $hash)->assertOk();
+    $this->actingAs(User::factory()->create(['role' => 'manager']))->postJson("/api/documents/{$document->uuid}/link")->assertForbidden();
+});
+
+it('has no link to renew for a draft or a withdrawn proposal', function () {
+    $document = draftProposal($this);
+    $this->actingAs($this->owner)->postJson("/api/documents/{$document->uuid}/link")->assertConflict();
+    [$sent] = sentProposal($this);
+    $this->actingAs($this->owner)->postJson("/api/documents/{$sent->uuid}/withdraw")->assertOk();
+    $this->actingAs($this->owner)->postJson("/api/documents/{$sent->uuid}/link")->assertConflict();
 });

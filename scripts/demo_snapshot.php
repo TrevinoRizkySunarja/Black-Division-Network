@@ -36,6 +36,11 @@ if (config('database.connections.sqlite.database') !== ':memory:') {
     exit("Refused: this is not the in-memory database.\n");
 }
 
+// Sending a proposal stores its PDF: here in a throwaway folder.
+$files = sys_get_temp_dir().'/bd-demo-'.bin2hex(random_bytes(4));
+config(['filesystems.disks.local.root' => $files]);
+register_shutdown_function(fn () => Illuminate\Support\Facades\File::deleteDirectory($files));
+
 $now = Carbon::parse('2026-12-23 08:00:00', 'UTC');
 Carbon::setTestNow($now);
 $at = function (int $minutesAgo, callable $make) use ($now) {

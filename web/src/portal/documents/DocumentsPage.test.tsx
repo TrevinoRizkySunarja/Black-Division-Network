@@ -100,3 +100,10 @@ it('does not ask for client details as a viewer', async () => {
   await screen.findByText('De Spaak')
   expect(api.callsTo('/api/clients')).toHaveLength(0)
 })
+
+it('makes a new link when the first one is lost', async () => {
+  const user = userEvent.setup()
+  page([row({ status: 'sent' })], DIRECTOR, [{ method: 'POST', path: '/api/documents/u1/link', body: { data: { token: 'nieuw' } } }])
+  await user.click(await screen.findByRole('button', { name: 'Nieuwe link' }))
+  expect(await screen.findByLabelText('Link voor de klant')).toHaveValue(`${window.location.origin}/d#nieuw`)
+})

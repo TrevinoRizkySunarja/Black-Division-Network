@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, apiFetch } from '../lib/api'
+import { ApiError, apiFetch, saveDownload } from '../lib/api'
 import { AgendaButton } from '../site/AgendaButton'
 import { euro, kickoffEvent, longDate, moment, type DocumentStatus, type Kickoff, type ProposalContent } from '../lib/documents'
 
@@ -15,6 +15,7 @@ export function ProposalPage() {
   const [agreeing, setAgreeing] = useState(false)
   const [justAgreed, setJustAgreed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [fileError, setFileError] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [confirm, setConfirm] = useState(false)
 
@@ -23,6 +24,15 @@ export function ProposalPage() {
       .then((r) => setOpened(r.data))
       .catch((e) => setError(e instanceof ApiError && e.status === 404 ? 'Deze link werkt niet (meer). Vraag ons om een nieuwe.' : 'Laden lukte niet. Controleer je verbinding en probeer het opnieuw.'))
   }, [token])
+
+  async function download() {
+    setFileError(null)
+    try {
+      await saveDownload('/api/public/document/pdf', { 'X-Document-Token': token }, 'voorstel.pdf')
+    } catch (err) {
+      setFileError(err instanceof ApiError && err.status === 503 ? err.message : 'Downloaden lukte niet. Probeer het opnieuw.')
+    }
+  }
 
   async function agree(e: FormEvent) {
     e.preventDefault()
@@ -106,16 +116,17 @@ export function ProposalPage() {
             <p className="mt-4 text-sm text-muted">Geldig tot en met {longDate(c.valid_until)}.</p>
 
             {opened.agreed && !justAgreed && <p role="status" className="p-card mt-8">Akkoord van {opened.agreed.name} op {moment(opened.agreed.accepted_at)}.</p>}
-            <button type="button" className="p-button-ghost mt-6 min-h-12 w-full print:hidden" onClick={() => window.print()}>Printen of bewaren als pdf</button>
+            <button type="button" className="p-button-ghost mt-6 min-h-12 w-full" onClick={download}>Download pdf</button>
+            {fileError && <p role="alert" className="mt-2 text-sm text-danger">{fileError}</p>}
 
             {opened.status === 'sent' && !agreeing && (
-              <div className="fixed inset-x-0 bottom-0 border-t border-line bg-ink/95 p-4 backdrop-blur print:hidden">
+              <div className="fixed inset-x-0 bottom-0 border-t border-line bg-ink/95 p-4 backdrop-blur">
                 <button type="button" className="p-button mx-auto block min-h-12 w-full max-w-xl" onClick={() => setAgreeing(true)}>Akkoord geven</button>
               </div>
             )}
 
             {opened.status === 'sent' && agreeing && (
-              <form onSubmit={agree} className="p-card mt-8 space-y-4 print:hidden" aria-label="Akkoord geven">
+              <form onSubmit={agree} className="p-card mt-8 space-y-4" aria-label="Akkoord geven">
                 <p>
                   Je gaat akkoord met {[c.totals.once.net > 0 && `${euro(c.totals.once.net)} eenmalig`, c.totals.month.net > 0 && `${euro(c.totals.month.net)} per maand`].filter(Boolean).join(' en ')}, excl. btw.
                 </p>

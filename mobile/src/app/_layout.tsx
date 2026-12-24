@@ -85,6 +85,7 @@ function Shell() {
         <Stack.Screen name="hub" options={{ title: 'Hub', headerTitle: '' }} />
         <Stack.Screen name="forms" options={{ title: 'Formulieren', headerTitle: '' }} />
         <Stack.Screen name="forms/[id]" options={{ title: 'Formulier', headerTitle: '' }} />
+        <Stack.Screen name="documents" options={{ title: 'Voorstellen', headerTitle: '' }} />
         <Stack.Screen name="company/index" options={{ title: 'Bedrijf', headerTitle: '' }} />
         <Stack.Screen name="company/[key]" options={{ title: 'Afdeling', headerTitle: '' }} />
         <Stack.Screen name="agent/[key]" options={{ title: 'Agent', headerTitle: '' }} />

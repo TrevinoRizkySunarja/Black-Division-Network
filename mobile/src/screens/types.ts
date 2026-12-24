@@ -24,6 +24,9 @@ export type DepartmentSummary = {
   enabled: number
   status: Record<AgentStatus, number>
   pending_approvals: number
+  /** Own colour (hex), and whether clients can buy it. Older servers send neither field. */
+  accent?: string
+  for_sale?: boolean
 }
 export type Company = {
   tools: CompanyTool[]
@@ -31,9 +34,12 @@ export type Company = {
   departments: DepartmentSummary[]
   knowledge: Record<string, number>
 }
+export type Role = 'tracker' | 'predictor' | 'commander' | 'maker' | 'reflector'
 export type AgentSummary = {
   key: string
   slug: string
+  /** The five roles form the team; everyone else is a specialist. Older servers leave it out. */
+  role?: Role | 'specialist'
   name: string
   job: string
   trigger: string
@@ -46,7 +52,7 @@ export type AgentSummary = {
   locked_reason: LockReason | null
   last_run_at: string | null
 }
-export type DepartmentDetail = { department: { key: string; name: string; mission: string }; agents: AgentSummary[] }
+export type DepartmentDetail = { department: { key: string; name: string; mission: string; accent?: string }; agents: AgentSummary[] }
 export type AgentDetail = {
   agent: AgentSummary & { department: string; workflow: string; workflow_edited_at: string | null }
   events: { id: number; type: string; summary: string; created_at: string }[]
@@ -88,3 +94,62 @@ export type Trading = {
   /** True: a price is an old quote or the entry price, so equity and open results are not current. */
   marks_stale?: boolean
 }
+
+// Team runs (GET /api/team-runs, /api/team-runs/{uuid}): one assignment that goes round a team of five.
+export type RunStatus = 'queued' | 'running' | 'review' | 'approved' | 'rejected' | 'failed'
+export type RunStep = {
+  position: number
+  role: Role
+  agent: string
+  status: 'waiting' | 'running' | 'done' | 'failed'
+  output: string | null
+  verdict: 'approved' | 'revise' | null
+  started_at: string | null
+  finished_at: string | null
+}
+export type RunSummary = {
+  uuid: string
+  department: string
+  title: string
+  brief: string
+  status: RunStatus
+  error: string | null
+  /** The owner's reason for a rejection. */
+  decision_note?: string | null
+  created_at: string
+  finished_at: string | null
+}
+export type Run = RunSummary & { result: string | null; steps: RunStep[] }
+
+// Strategy lab (GET /api/trading/lab, /api/trading/lab/{id}): back tests on paper, only on windows the choice never saw.
+export type Verdict = 'none' | 'weak' | 'strong_so_far'
+export type LabSummary = {
+  id: string
+  strategy: string
+  name: string
+  rule: string
+  pair: string
+  timeframe: '1h' | '4h' | '1d'
+  side: 'long' | 'long_short'
+  from: string
+  to: string
+  params: Record<string, number | string>
+  combinations: number
+  net_return: number
+  benchmark_return: number
+  max_drawdown: number
+  benchmark_drawdown: number
+  trades: number
+  win_rate: number | null
+  profit_factor: number | null
+  sharpe: number | null
+  mean_trade: number | null
+  interval: [number, number] | null
+  verdict: Verdict
+  why: string
+}
+/** Time in seconds, milliseconds or ISO; then open, high, low, close. */
+export type Candle = [number | string, number, number, number, number]
+export type LabTrade = { side: 'long' | 'short'; in_ts: number | string; in_price: number; out_ts: number | string; out_price: number; net: number }
+export type LabResult = LabSummary & { candles: Candle[]; trades_list: LabTrade[]; equity: [number | string, number, number][] }
+export type Lab = { made_at: string | null; disclaimer: string; results: LabSummary[] }

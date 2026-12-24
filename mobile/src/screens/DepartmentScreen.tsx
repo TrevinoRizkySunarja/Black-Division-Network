@@ -1,13 +1,14 @@
 import { router, useFocusEffect } from 'expo-router'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { Switch, View } from 'react-native'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { hitSize, mono, space, useTheme } from '../lib/theme'
+import { hitSize, mono, radius, space, useTheme } from '../lib/theme'
 import { AGENT_STATUS, lockLabel, STATUS_TONE, statusColor } from './companyMeta'
+import { accentOf, ROLES } from './departments'
 import { PaperBanner } from './PaperBanner'
 import type { AgentSummary, DepartmentDetail } from './types'
-import { Card, Label, Notice, Reveal, ScreenScroll, Status, styles, Tap, Title, Txt } from './ui'
+import { Button, Card, Label, Notice, Reveal, ScreenScroll, Section, Status, styles, Tap, Title, Txt } from './ui'
 
 type Props = { agent: AgentSummary; manage: boolean; busy: boolean; onToggle: (a: AgentSummary, next: boolean) => void }
 
@@ -48,6 +49,30 @@ function AgentCard({ agent, manage, busy, onToggle }: Props) {
     </Card>
   )
 }
+
+/** One link of the team: a numbered lamp on a line that runs on to the next role, with that agent beside it. */
+function TeamLink({ index, last, accent, children }: { index: number; last: boolean; accent: string; children: ReactNode }) {
+  const { c } = useTheme()
+  const role = ROLES[index]
+  return (
+    <View testID="team-link" style={{ flexDirection: 'row', gap: space.md }}>
+      <View style={{ width: LAMP, alignItems: 'center' }}>
+        <View style={{ width: LAMP, height: LAMP, borderRadius: radius.pill, borderWidth: 2, borderColor: accent, backgroundColor: c.panel, alignItems: 'center', justifyContent: 'center' }}>
+          <Txt kind="small" aria-hidden maxFontSizeMultiplier={1.2} style={{ ...mono, fontWeight: '700' }}>{index + 1}</Txt>
+        </View>
+        {/* Runs through the gap under this card, so the five read as one chain. */}
+        {!last && <View testID="team-line" style={{ width: 2, flex: 1, marginBottom: -space.md, backgroundColor: accent, opacity: 0.6 }} />}
+      </View>
+      <View style={{ flex: 1, gap: space.xs }}>
+        <View style={{ minHeight: LAMP, justifyContent: 'center' }}>
+          <Txt kind="small" tone="muted">{`Stap ${index + 1}: ${role.does}`}</Txt>
+        </View>
+        {children}
+      </View>
+    </View>
+  )
+}
+const LAMP = 28
 
 export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
   const { can } = useAuth()
@@ -102,10 +127,17 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
     }
   }
 
+  const { c } = useTheme()
   const manage = can('manage-agents')
+  const trading = departmentKey === 'trading'
+  const accent = accentOf({ key: departmentKey, accent: data?.department.accent }, c.signal)
+  const agents = data?.agents ?? []
+  const team = ROLES.flatMap((role, index) => agents.filter((a) => a.role === role.key).map((agent) => ({ agent, index })))
+  const specialists = agents.filter((a) => !team.some((link) => link.agent.key === a.key))
+  const card = (a: AgentSummary) => <AgentCard agent={a} manage={manage} busy={busy === a.key} onToggle={toggle} />
   return (
     <ScreenScroll
-      top={departmentKey === 'trading' ? <PaperBanner /> : null}
+      top={trading ? <PaperBanner /> : null}
       refreshing={refreshing}
       onRefresh={() => {
         setRefreshing(true)
@@ -121,9 +153,22 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
           <Txt tone="soft">{data.department.mission}</Txt>
           {notice && <Notice>{notice}</Notice>}
           {!manage && <Txt kind="small" tone="muted">Alleen lezen: je rol mag agents niet aan- of uitzetten.</Txt>}
-          {data.agents.map((a, i) => (
-            <Reveal key={a.key} index={i}>
-              <AgentCard agent={a} manage={manage} busy={busy === a.key} onToggle={toggle} />
+          {trading && <Button title="Naar het strategielab" variant="ghost" onPress={() => router.push('/lab')} />}
+          {!trading && can('run-teams') && (
+            <Button title="Nieuwe opdracht" onPress={() => router.push({ pathname: '/runs/new', params: { department: departmentKey } })} />
+          )}
+          {team.length > 0 && <Section>Het team</Section>}
+          {team.map(({ agent, index }, i) => (
+            <Reveal key={agent.key} index={i}>
+              <TeamLink index={index} last={i === team.length - 1} accent={accent}>
+                {card(agent)}
+              </TeamLink>
+            </Reveal>
+          ))}
+          {team.length > 0 && specialists.length > 0 && <Section>Specialisten</Section>}
+          {specialists.map((a, i) => (
+            <Reveal key={a.key} index={team.length + i}>
+              {card(a)}
             </Reveal>
           ))}
         </>

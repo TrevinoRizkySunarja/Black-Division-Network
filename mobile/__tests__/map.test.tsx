@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, within } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
 import { router } from 'expo-router'
-import { AccessibilityInfo } from 'react-native'
+import { AccessibilityInfo, StyleSheet } from 'react-native'
 import { CompanyScreen } from '../src/screens/CompanyScreen'
 import { mockFetch, renderApp } from './helpers'
 
@@ -26,16 +26,17 @@ const dept = (key: string, name: string, over: Record<string, unknown> = {}) => 
 })
 const company = {
   tools: [],
-  claude: { agents_total: 41, agents_enabled: 40, agents_running: 10 },
+  claude: { agents_total: 52, agents_enabled: 51, agents_running: 10 },
   departments: [
-    dept('sales', 'Sales'),
-    dept('deals', 'Deals'),
-    dept('marketing', 'Marketing'),
-    dept('customer', 'Klant', { enabled: 4, status: { running: 3, ready: 2, needs_tool: 0 }, pending_approvals: 1 }),
-    dept('operations', 'Operatie'),
-    dept('backoffice', 'Backoffice'),
-    dept('intelligence', 'Intelligence'),
-    dept('trading', 'Trading (papier)', { total: 6, enabled: 6, status: { running: 6, ready: 0, needs_tool: 0 } }),
+    dept('chatbots', 'AI-chatbots', { enabled: 4, status: { running: 3, ready: 2, needs_tool: 0 }, pending_approvals: 1 }),
+    dept('software', 'Software en apps', { accent: '#123456' }),
+    dept('growth', 'Research, marketing en sales'),
+    dept('admin', 'Administratie', { total: 6 }),
+    dept('ads', 'Advertising'),
+    dept('faceless', 'Faceless media'),
+    dept('data', 'Data-analyse en data science'),
+    dept('books', 'Boekverkoop'),
+    dept('trading', 'Trading (papier)', { total: 11, enabled: 11, status: { running: 11, ready: 0, needs_tool: 0 }, for_sale: false }),
   ],
   knowledge: {},
 }
@@ -61,9 +62,9 @@ afterEach(() => {
 })
 
 describe('Company map', () => {
-  it('pressing a tower opens that department, for all eight', async () => {
+  it('pressing a tower opens that department, for all nine', async () => {
     const map = await renderMap()
-    expect(map.getAllByRole('button')).toHaveLength(8)
+    expect(map.getAllByRole('button')).toHaveLength(9)
     for (const d of company.departments) {
       await fireEvent.press(map.getByTestId(`tower-${d.key}`))
       expect(router.push).toHaveBeenLastCalledWith(`/company/${d.key}`)
@@ -72,24 +73,53 @@ describe('Company map', () => {
 
   it('a tower says in words what its floors show', async () => {
     const map = await renderMap()
-    expect(map.getByRole('button', { name: 'Klant op de kaart: 4 van 5 agents aan, 3 draait, 2 workflow klaar, 1 wacht op goedkeuring' })).toBeTruthy()
+    expect(map.getByRole('button', { name: 'AI-chatbots op de kaart: 4 van 5 agents aan, 3 draait, 2 workflow klaar, 1 wacht op goedkeuring' })).toBeTruthy()
   })
 
   it('draws one floor per agent', async () => {
     const map = await renderMap()
-    expect(within(map.getByTestId('tower-trading')).getAllByTestId('floor', { includeHiddenElements: true })).toHaveLength(6)
-    expect(within(map.getByTestId('tower-sales')).getAllByTestId('floor', { includeHiddenElements: true })).toHaveLength(5)
+    expect(within(map.getByTestId('tower-trading')).getAllByTestId('floor', { includeHiddenElements: true })).toHaveLength(11)
+    expect(within(map.getByTestId('tower-software')).getAllByTestId('floor', { includeHiddenElements: true })).toHaveLength(5)
+  })
+
+  it('gives every tower its own place, 48 dp wide or more, with no two touch areas over each other', async () => {
+    const map = await renderMap()
+    const areas = company.departments.map((d) => {
+      const { left, top, width, height } = StyleSheet.flatten(map.getByTestId(`tower-${d.key}`).props.style)
+      return { left, top, right: left + width, bottom: top + height, width, height }
+    })
+    for (const [i, a] of areas.entries()) {
+      expect(a.width).toBeGreaterThanOrEqual(48)
+      expect(a.height).toBeGreaterThanOrEqual(48)
+      for (const b of areas.slice(i + 1)) expect(a.left < b.right - 0.01 && b.left < a.right - 0.01 && a.top < b.bottom && b.top < a.bottom).toBe(false)
+    }
+  })
+
+  it('puts a lamp only on a tower that waits for the owner, and calls trading paper', async () => {
+    const map = await renderMap()
+    const hidden = { includeHiddenElements: true }
+    expect(map.getAllByTestId('pending-lamp', hidden)).toHaveLength(1)
+    expect(within(map.getByTestId('tower-chatbots')).getByText('1 wacht op jou', hidden)).toBeTruthy()
+    expect(within(map.getByTestId('tower-trading')).getByText('Papiertrading', hidden)).toBeTruthy()
+  })
+
+  it('takes the accent from the server, and falls back to the own list', async () => {
+    await renderMap()
+    const bar = (key: string) => StyleSheet.flatten(screen.getByTestId(`accent-${key}`).props.style).backgroundColor
+    expect(bar('software')).toBe('#123456')
+    expect(bar('ads')).toBe('#FF4D6D')
+    expect(screen.getAllByText('Eigen lab, niet te koop')).toHaveLength(1)
   })
 
   it('keeps the department list under the map', async () => {
     await renderMap()
-    await fireEvent.press(screen.getByText('Missie van Operatie.'))
-    expect(router.push).toHaveBeenLastCalledWith('/company/operations')
+    await fireEvent.press(screen.getByText('Missie van Administratie.'))
+    expect(router.push).toHaveBeenLastCalledWith('/company/admin')
   })
 
   it('leaves a department without a place on the map to the list', async () => {
     const map = await renderMap({ ...company, departments: [...company.departments, dept('labs', 'Labs')] })
-    expect(map.getAllByRole('button')).toHaveLength(8)
+    expect(map.getAllByRole('button')).toHaveLength(9)
     expect(screen.getByText('Labs')).toBeTruthy()
   })
 

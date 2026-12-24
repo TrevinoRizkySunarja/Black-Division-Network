@@ -2,38 +2,44 @@ import { router } from 'expo-router'
 import type { ReactNode } from 'react'
 import { useWindowDimensions, View } from 'react-native'
 import Animated, { useAnimatedStyle, type SharedValue } from 'react-native-reanimated'
-import Svg, { G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg'
-import { radius, space, useTheme } from '../lib/theme'
+import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-native-svg'
+import { hitSize, radius, space, useTheme } from '../lib/theme'
 import { AGENT_STATUS, AGENT_STATUSES, statusColor } from './companyMeta'
+import { accentOf, DEPARTMENTS } from './departments'
 import type { AgentStatus, Company, DepartmentSummary } from './types'
 import { Status, Tap, Txt } from './ui'
 
 /*
- * The company as a 2.5D drawing: a 3x3 isometric plate (the knowledge base) with Claude in the middle and a
- * tower per department around it. One floor is one agent; its strip shows the agent's status.
- * The department list below the map has the same information and the same links.
+ * The company as a 2.5D drawing: an isometric plate of 4 by 3 (the knowledge base) with Claude in the middle and a
+ * tower per department around it, with a roof in the department's own colour. One floor is one agent; its strip shows
+ * the agent's status. The department list below the map has the same information and the same links.
  */
 
-/** Place on the plate: [row, column]. Same keys as the web scene. A department without a place is only in the list. */
+/** Place on the plate: [row, column], clockwise from the back in site order. A department without a place is only in the list. */
 const SLOTS: Record<string, [number, number]> = {
-  sales: [0, 0],
-  deals: [0, 1],
-  marketing: [0, 2],
-  customer: [1, 2],
-  trading: [2, 2],
-  intelligence: [2, 1],
-  backoffice: [2, 0],
-  operations: [1, 0],
+  chatbots: [0, 0],
+  software: [0, 1],
+  growth: [0, 2],
+  admin: [1, 2],
+  ads: [2, 2],
+  faceless: [3, 1],
+  data: [3, 0],
+  books: [2, 0],
+  trading: [1, 0],
 }
-const ROWS = [0, 1, 2, 3, 4] // isometric rows, back to front
+const CORE: [number, number] = [1, 1] // Claude, with an open square in front so its name stays readable
+const FREE: [number, number] = [3, 2] // the front cell stays open and carries the name of the plate
+const ROWS = [0, 1, 2, 3, 4] // isometric rows with towers, back to front
 
 const STEP_Y = 56 // distance between two isometric rows
 const TOP = 88 // ground line of the back row
-const HEIGHT = 372
+const HEIGHT = 430
 const FLOOR = 8 // height of one floor, gap included
 const FLOOR_GAP = 1.5
 const MAX_TOWER = 48 // a tower with more than six agents gets thinner floors instead of covering its neighbours
 const PLATE = 20 // thickness of the knowledge-base plate
+const ACROSS = 6 // width of the plate in steps
+const PLATE_MARGIN = 0.25 // how far the plate runs on past the ground points of the outer towers
 
 /** Share of the scroll distance a layer stays behind; the front row moves with the page. */
 const DEPTH = { sky: 0.25, plate: 0.05, row: (row: number) => (4 - row) * 0.025 }
@@ -79,7 +85,7 @@ type Grid = { stepX: number; a: number; b: number; x: (row: number, col: number)
 function Caption({ width, name, line, warn }: { width: number; name: string; line: string; warn?: boolean }) {
   return (
     <View aria-hidden style={{ width, alignItems: 'center' }}>
-      <Txt kind="small" numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 12, lineHeight: 14, fontWeight: '600' }}>
+      <Txt kind="small" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={{ fontSize: 12, lineHeight: 14, fontWeight: '600' }}>
         {name}
       </Txt>
       <Txt kind="small" tone={warn ? 'warn' : 'muted'} numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontSize: 11, lineHeight: 13 }}>
@@ -97,8 +103,7 @@ function Tower({ d, grid }: { d: DepartmentSummary; grid: Grid }) {
   const pitch = Math.min(FLOOR, MAX_TOWER / Math.max(floors.length, 1))
   const lamps = statusColor(c)
   const roof = MAX_TOWER + b // from the ground point up to the top of the tallest tower
-  // The front tower has no neighbours beside its caption, so its longer name gets the room.
-  const captionWidth = row + col === 4 ? 150 : stepX * 1.4
+  const accent = accentOf(d, c.lineStrong)
   const pending = d.pending_approvals > 0
   return (
     // The touch areas are exactly one grid cell each, so neighbours never overlap.
@@ -115,14 +120,16 @@ function Tower({ d, grid }: { d: DepartmentSummary; grid: Grid }) {
           const last = i === floors.length - 1
           return (
             <G key={i} testID="floor">
-              <Block a={a} b={b} bottom={bottom} height={pitch - FLOOR_GAP} stroke={c.lineStrong} cap={last ? (pending ? c.warn : c.lineStrong) : undefined} />
+              <Block a={a} b={b} bottom={bottom} height={pitch - FLOOR_GAP} stroke={c.lineStrong} cap={last ? accent : undefined} />
               <Line x1={-a + 3} y1={mid + (3 / a) * b} x2={-3} y2={mid + b - (3 / a) * b} stroke={lamps[status]} strokeWidth={2} />
               <Line x1={3} y1={mid + b - (3 / a) * b} x2={a - 3} y2={mid + (3 / a) * b} stroke={lamps[status]} strokeWidth={2} opacity={0.45} />
             </G>
           )
         })}
+        {/* A lamp on the roof: something here waits for the owner. The caption says so in words. */}
+        {pending && <Circle testID="pending-lamp" cx={0} cy={-floors.length * pitch - 1} r={3.5} fill={c.warn} stroke={c.void} />}
       </Svg>
-      <Caption width={captionWidth} name={d.name} line={pending ? `${d.pending_approvals} wacht op jou` : `${d.enabled}/${d.total} aan`} warn={pending} />
+      <Caption width={stepX * 1.4} name={DEPARTMENTS.find((x) => x.key === d.key)?.short ?? d.name} line={pending ? `${d.pending_approvals} wacht op jou` : `${d.enabled}/${d.total} aan`} warn={pending} />
     </Tap>
   )
 }
@@ -134,7 +141,7 @@ function Core({ grid, claude }: { grid: Grid; claude: Company['claude'] }) {
   const height = 54
   const top = height + b + 1
   return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: grid.x(1, 1) - grid.stepX / 2, top: grid.y(1, 1) - top, width: grid.stepX, alignItems: 'center' }}>
+    <View pointerEvents="none" style={{ position: 'absolute', left: grid.x(...CORE) - grid.stepX / 2, top: grid.y(...CORE) - top, width: grid.stepX, alignItems: 'center' }}>
       <Svg width={grid.stepX} height={top + grid.b} viewBox={`${-grid.stepX / 2} ${-top} ${grid.stepX} ${top + grid.b}`}>
         <Block a={a} b={b} bottom={0} height={height} stroke={c.signalLine} cap={c.text} />
         <Line x1={0} y1={b - 2} x2={0} y2={b - height + 2} stroke={c.text} strokeWidth={2.5} />
@@ -147,29 +154,32 @@ function Core({ grid, claude }: { grid: Grid; claude: Company['claude'] }) {
 /** The knowledge base carries everything; the lines on it run from Claude to each department. */
 function Plate({ grid, width, departments }: { grid: Grid; width: number; departments: DepartmentSummary[] }) {
   const { c } = useTheme()
-  const cx = grid.x(1, 1)
-  const cy = grid.y(1, 1)
-  const w = grid.stepX * 2.5
-  const h = STEP_Y * 2.5
-  const labelX = cx - w * 0.75
+  const at = (row: number, col: number, down = 0): [number, number] => [grid.x(row, col), grid.y(row, col) + down]
+  const [first, lastRow, lastCol] = [-PLATE_MARGIN, 3 + PLATE_MARGIN, 2 + PLATE_MARGIN]
+  const back = at(first, first)
+  const right = (down = 0) => at(first, lastCol, down)
+  const front = (down = 0) => at(lastRow, lastCol, down)
+  const left = (down = 0) => at(lastRow, first, down)
+  const line = (from: [number, number], to: [number, number]) => ({ x1: from[0], y1: from[1], x2: to[0], y2: to[1] })
+  const [nameX, nameY] = at(...FREE)
   return (
     <Svg width={width} height={HEIGHT}>
-      <Polygon points={points([cx - w, cy], [cx, cy + h], [cx, cy + h + PLATE], [cx - w, cy + PLATE])} fill={c.raised} stroke={c.lineStrong} />
-      <Polygon points={points([cx + w, cy], [cx, cy + h], [cx, cy + h + PLATE], [cx + w, cy + PLATE])} fill={c.panel} stroke={c.lineStrong} />
-      <Polygon points={points([cx, cy - h], [cx + w, cy], [cx, cy + h], [cx - w, cy])} fill={c.panel} stroke={c.lineStrong} />
+      <Polygon points={points(left(), front(), front(PLATE), left(PLATE))} fill={c.raised} stroke={c.lineStrong} />
+      <Polygon points={points(right(), front(), front(PLATE), right(PLATE))} fill={c.panel} stroke={c.lineStrong} />
+      <Polygon points={points(back, right(), front(), left())} fill={c.panel} stroke={c.lineStrong} />
       {/* The cell borders, in both directions of the plate. */}
-      {[-0.5, 0.5].map((k) => (
-        <G key={k} stroke={c.line}>
-          <Line x1={cx + (k + 1.25) * grid.stepX} y1={cy + (k - 1.25) * STEP_Y} x2={cx + (k - 1.25) * grid.stepX} y2={cy + (k + 1.25) * STEP_Y} />
-          <Line x1={cx - (k + 1.25) * grid.stepX} y1={cy + (k - 1.25) * STEP_Y} x2={cx - (k - 1.25) * grid.stepX} y2={cy + (k + 1.25) * STEP_Y} />
-        </G>
-      ))}
+      <G stroke={c.line}>
+        {[0.5, 1.5, 2.5].map((row) => (
+          <Line key={`row-${row}`} {...line(at(row, first), at(row, lastCol))} />
+        ))}
+        {[0.5, 1.5].map((col) => (
+          <Line key={`col-${col}`} {...line(at(first, col), at(lastRow, col))} />
+        ))}
+      </G>
       {departments.map((d) => (
-        <Line key={d.key} x1={cx} y1={cy} x2={grid.x(...SLOTS[d.key])} y2={grid.y(...SLOTS[d.key])} stroke={c.signalLine} strokeWidth={1.25} />
+        <Line key={d.key} {...line(at(...CORE), at(...SLOTS[d.key]))} stroke={accentOf(d, c.signalLine)} strokeOpacity={0.6} strokeWidth={1.25} />
       ))}
-      {/* The free corner under the plate keeps its name clear of the captions; the line points at the plate. */}
-      <Line x1={labelX} y1={HEIGHT - 26} x2={labelX} y2={cy + ((labelX - cx + w) / w) * h + PLATE} stroke={c.lineControl} />
-      <SvgText x={space.md} y={HEIGHT - 13} fill={c.muted} fontFamily="monospace" fontSize={10} letterSpacing={2}>
+      <SvgText x={nameX} y={nameY + 4} textAnchor="middle" fill={c.muted} fontFamily="monospace" fontSize={10} letterSpacing={2}>
         KENNISBANK
       </SvgText>
     </Svg>
@@ -199,13 +209,14 @@ export function CompanyMap({ departments, claude, scrollY }: { departments: Depa
   const { c } = useTheme()
   const window = useWindowDimensions()
   const width = Math.min(window.width - space.gutter * 2, 520) - 2 // minus the border
-  const stepX = Math.min(width / 5.1, 90)
+  // One step is also the width of a touch area; on the narrowest phones the plate loses a few pixels before the targets do.
+  const stepX = Math.max(hitSize, Math.min(width / (ACROSS + 0.1), 84))
   const a = stepX * 0.33
   const grid: Grid = {
     stepX,
     a,
     b: (a * STEP_Y) / stepX,
-    x: (row, col) => width / 2 + (col - row) * stepX,
+    x: (row, col) => width / 2 + (col - row + 0.5) * stepX,
     y: (row, col) => TOP + (row + col) * STEP_Y,
   }
   const placed = departments.filter((d) => Object.hasOwn(SLOTS, d.key))
@@ -224,12 +235,12 @@ export function CompanyMap({ departments, claude, scrollY }: { departments: Depa
         </Layer>
         {ROWS.map((row) => (
           <Layer key={row} id={`row-${row}`} depth={DEPTH.row(row)} scrollY={scrollY}>
-            {row === 2 && <Core grid={grid} claude={claude} />}
             {placed
               .filter((d) => SLOTS[d.key][0] + SLOTS[d.key][1] === row)
               .map((d) => (
                 <Tower key={d.key} d={d} grid={grid} />
               ))}
+            {row === 2 && <Core grid={grid} claude={claude} />}
           </Layer>
         ))}
       </View>

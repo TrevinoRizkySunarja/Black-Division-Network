@@ -199,6 +199,13 @@ describe('TradingScreen', () => {
     expect(screen.queryAllByRole('switch')).toHaveLength(0)
   })
 
+  it('opens the strategy lab, also for a viewer', async () => {
+    mockFetch([VIEWER, { path: '/api/trading', body: trading }])
+    await renderApp(<TradingScreen />)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Strategielab' }))
+    expect(router.push).toHaveBeenCalledWith('/lab')
+  })
+
   it('viewers get no link to switch agents', async () => {
     const api = mockFetch([VIEWER, { path: '/api/trading', body: trading }])
     await renderApp(<TradingScreen />)

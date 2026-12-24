@@ -1,4 +1,4 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native'
 import * as SecureStore from 'expo-secure-store'
 import { router } from 'expo-router'
 import { AgentScreen } from '../src/screens/AgentScreen'
@@ -14,22 +14,22 @@ jest.mock('expo-router', () => {
 const ME = {
   director: { id: 1, name: 'Dirk', role: 'director', abilities: ['approve-actions', 'manage-agents'] },
   owner: { id: 2, name: 'Trevino', role: 'owner', abilities: ['approve-actions', 'manage-users', 'manage-agents'] },
-  manager: { id: 3, name: 'Mila', role: 'manager', abilities: ['approve-actions', 'manage-forms'] },
+  manager: { id: 3, name: 'Mila', role: 'manager', abilities: ['approve-actions', 'manage-forms', 'run-teams'] },
   viewer: { id: 4, name: 'Kijker', role: 'viewer', abilities: [] },
 }
 const meRoute = (role: keyof typeof ME) => ({ path: '/api/me', body: ME[role] })
 
-// Shapes follow the JSON contract in docs/superpowers/plans/2026-12-22-company-map-and-trading-desk.md.
+// Shapes follow the JSON contract in docs/superpowers/specs/2026-12-24-nine-worlds-design.md.
 const company = {
   tools: [
     { key: 'inbox', name: 'Inbox', status: 'internal', note: 'Chat en formulieren van de website' },
     { key: 'calendar', name: 'Agenda', status: 'not_connected', note: null },
     { key: 'payments', name: 'Betalingen', status: 'connected', note: null },
   ],
-  claude: { agents_total: 41, agents_enabled: 40, agents_running: 10 },
+  claude: { agents_total: 52, agents_enabled: 51, agents_running: 10 },
   departments: [
-    { key: 'sales', name: 'Sales', mission: 'Nieuwe klanten vinden.', total: 5, enabled: 5, status: { running: 0, ready: 4, needs_tool: 1 }, pending_approvals: 0 },
-    { key: 'customer', name: 'Klant', mission: 'Klanten snel helpen.', total: 5, enabled: 4, status: { running: 3, ready: 2, needs_tool: 0 }, pending_approvals: 1 },
+    { key: 'ads', name: 'Advertising', mission: 'Nieuwe klanten vinden.', total: 5, enabled: 5, status: { running: 0, ready: 4, needs_tool: 1 }, pending_approvals: 0 },
+    { key: 'chatbots', name: 'AI-chatbots', mission: 'Klanten snel helpen.', total: 5, enabled: 4, status: { running: 3, ready: 2, needs_tool: 0 }, pending_approvals: 1 },
     { key: 'trading', name: 'Trading (papier)', mission: 'Oefenen met nepgeld.', total: 6, enabled: 6, status: { running: 6, ready: 0, needs_tool: 0 }, pending_approvals: 0 },
   ],
   knowledge: { faq: 12, sop: 0, pricing: 2, brand_voice: 1, policy: 1, contract: 0 },
@@ -45,17 +45,28 @@ const tradingDept = {
     agent({ key: 'trading.risk', slug: 'risk', name: 'Risk', job: 'Bewaakt de limieten en heeft een veto.', locked: true, locked_reason: 'veiligheid' }),
   ],
 }
-const salesDept = {
-  department: { key: 'sales', name: 'Sales', mission: 'Nieuwe klanten vinden.' },
+const adsDept = {
+  department: { key: 'ads', name: 'Advertising', mission: 'Nieuwe klanten vinden.' },
   agents: [
-    agent({ key: 'sales.opener', slug: 'opener', name: 'Opener', job: 'Schrijft de eerste mail.', trigger: 'nieuwe lead', tools: ['inbox', 'crm'], needs_approval: true, status: 'ready', enabled: false }),
-    agent({ key: 'sales.prospector', slug: 'prospector', name: 'Prospector', job: 'Maakt een lijst van lokale bedrijven.', trigger: 'elke maandag', status: 'needs_tool' }),
+    agent({ key: 'ads.opener', slug: 'opener', name: 'Opener', job: 'Schrijft de eerste mail.', trigger: 'nieuwe lead', tools: ['inbox', 'crm'], needs_approval: true, status: 'ready', enabled: false }),
+    agent({ key: 'ads.prospector', slug: 'prospector', name: 'Prospector', job: 'Maakt een lijst van lokale bedrijven.', trigger: 'elke maandag', status: 'needs_tool' }),
   ],
 }
-const backofficeDept = {
-  department: { key: 'backoffice', name: 'Backoffice', mission: 'Geld en papierwerk op orde.' },
+const team = {
+  department: { key: 'ads', name: 'Advertising', mission: 'Reclame met een bron achter elke claim.' },
   agents: [
-    agent({ key: 'backoffice.archivist', slug: 'archivist', name: 'Archivist', job: 'Ruimt oude gegevens op volgens de AVG.', trigger: 'elke nacht', locked: true, locked_reason: 'wettelijk' }),
+    agent({ key: 'ads.ads_maker', slug: 'ads_maker', name: 'Maker', role: 'maker', job: 'Schrijft de advertentie.' }),
+    agent({ key: 'ads.ads_extra', slug: 'ads_extra', name: 'Kijker', role: 'specialist', job: 'Let op de regels.' }),
+    agent({ key: 'ads.ads_tracker', slug: 'ads_tracker', name: 'Tracker', role: 'tracker', job: 'Leest de opdracht.', locked: true, locked_reason: 'veiligheid' }),
+    agent({ key: 'ads.ads_reflector', slug: 'ads_reflector', name: 'Reflector', role: 'reflector', job: 'Keurt de advertentie.' }),
+    agent({ key: 'ads.ads_predictor', slug: 'ads_predictor', name: 'Predictor', role: 'predictor', job: 'Weegt de kansen.' }),
+    agent({ key: 'ads.ads_commander', slug: 'ads_commander', name: 'Commander', role: 'commander', job: 'Kiest het plan.' }),
+  ],
+}
+const adminDept = {
+  department: { key: 'admin', name: 'Administratie', mission: 'Geld en papierwerk op orde.' },
+  agents: [
+    agent({ key: 'admin.archivist', slug: 'archivist', name: 'Archivist', job: 'Ruimt oude gegevens op volgens de AVG.', trigger: 'elke nacht', locked: true, locked_reason: 'wettelijk' }),
   ],
 }
 
@@ -69,8 +80,8 @@ describe('CompanyScreen', () => {
     const api = mockFetch([meRoute('viewer'), { path: '/api/company', body: company }])
     await renderApp(<CompanyScreen />)
 
-    expect(await screen.findByText('Klant')).toBeTruthy()
-    expect(screen.getByText('Sales')).toBeTruthy()
+    expect(await screen.findByText('AI-chatbots')).toBeTruthy()
+    expect(screen.getByText('Advertising')).toBeTruthy()
     expect(screen.getByText('Trading (papier)')).toBeTruthy()
     // Agent counts per status (zeros left out), enabled count and pending approvals.
     expect(screen.getByText('workflow klaar · 4')).toBeTruthy()
@@ -83,7 +94,7 @@ describe('CompanyScreen', () => {
     expect(screen.getByLabelText('Inbox: eigen bouw')).toBeTruthy()
     expect(screen.getByLabelText('Agenda: niet gekoppeld')).toBeTruthy()
     expect(screen.getByLabelText('Betalingen: gekoppeld')).toBeTruthy()
-    expect(screen.getByText('41 agents · 40 aan · 10 draaien')).toBeTruthy()
+    expect(screen.getByText('52 agents · 51 aan · 10 draaien')).toBeTruthy()
     expect(screen.getByLabelText('FAQ: 12')).toBeTruthy()
     expect(screen.getByLabelText('Toon: 1')).toBeTruthy()
     expect(screen.getByLabelText('Contracten: 0')).toBeTruthy()
@@ -93,8 +104,8 @@ describe('CompanyScreen', () => {
   it('opens a department on press', async () => {
     mockFetch([meRoute('viewer'), { path: '/api/company', body: company }])
     await renderApp(<CompanyScreen />)
-    await fireEvent.press(await screen.findByText('Klant'))
-    expect(router.push).toHaveBeenCalledWith('/company/customer')
+    await fireEvent.press(await screen.findByText('AI-chatbots'))
+    expect(router.push).toHaveBeenCalledWith('/company/chatbots')
   })
 
   it('shows an error state', async () => {
@@ -106,8 +117,8 @@ describe('CompanyScreen', () => {
 
 describe('DepartmentScreen', () => {
   it('lists agents with job, trigger, approval flag and Dutch status labels', async () => {
-    const api = mockFetch([meRoute('viewer'), { path: '/api/departments/sales', body: salesDept }])
-    await renderApp(<DepartmentScreen departmentKey="sales" />)
+    const api = mockFetch([meRoute('viewer'), { path: '/api/departments/ads', body: adsDept }])
+    await renderApp(<DepartmentScreen departmentKey="ads" />)
 
     expect(await screen.findByText('Opener')).toBeTruthy()
     expect(screen.getByText('Nieuwe klanten vinden.')).toBeTruthy()
@@ -117,7 +128,7 @@ describe('DepartmentScreen', () => {
     expect(screen.getByText('workflow klaar')).toBeTruthy()
     expect(screen.getByText('wacht op tool')).toBeTruthy()
     expect(screen.getByText('uit')).toBeTruthy()
-    expect(api.callsTo('/api/departments/sales')).toHaveLength(1)
+    expect(api.callsTo('/api/departments/ads')).toHaveLength(1)
   })
 
   it.each([
@@ -171,8 +182,8 @@ describe('DepartmentScreen', () => {
   })
 
   it('shows the legal lock reason the API gives', async () => {
-    mockFetch([meRoute('director'), { path: '/api/departments/backoffice', body: backofficeDept }])
-    await renderApp(<DepartmentScreen departmentKey="backoffice" />)
+    mockFetch([meRoute('director'), { path: '/api/departments/admin', body: adminDept }])
+    await renderApp(<DepartmentScreen departmentKey="admin" />)
     const sw = await screen.findByRole('switch', { name: 'Archivist aan/uit' })
 
     expect(screen.getByText('vergrendeld: wettelijk')).toBeTruthy()
@@ -191,14 +202,14 @@ describe('DepartmentScreen', () => {
   })
 
   it('says it is paper on the trading department, also while it fails to load, and only there', async () => {
-    mockFetch([meRoute('viewer'), { path: '/api/departments/trading', status: 500, body: {} }, { path: '/api/departments/sales', body: salesDept }])
+    mockFetch([meRoute('viewer'), { path: '/api/departments/trading', status: 500, body: {} }, { path: '/api/departments/ads', body: adsDept }])
     const trading = await renderApp(<DepartmentScreen departmentKey="trading" />)
     expect(await screen.findByText(/kon de afdeling niet laden/i)).toBeTruthy()
     expect(screen.getByText('PAPIER')).toBeTruthy()
     expect(screen.getByText('Papier, geen echt geld, geen advies')).toBeTruthy()
     await trading.unmount()
 
-    await renderApp(<DepartmentScreen departmentKey="sales" />)
+    await renderApp(<DepartmentScreen departmentKey="ads" />)
     expect(await screen.findByText('Opener')).toBeTruthy()
     expect(screen.queryByText('PAPIER')).toBeNull()
   })
@@ -252,6 +263,36 @@ describe('DepartmentScreen', () => {
     expect(screen.queryByText(/omzetten lukte niet/)).toBeNull()
   })
 
+  it('shows the team of five as a chain from Tracker to Reflector, then the specialists', async () => {
+    mockFetch([meRoute('owner'), { path: '/api/departments/ads', body: team }])
+    await renderApp(<DepartmentScreen departmentKey="ads" />)
+    expect(await screen.findByText(/Het team$/)).toBeTruthy()
+
+    const jobs = screen.getAllByTestId('team-link').map((link) => within(link).getByText(/^(Leest|Weegt|Kiest|Schrijft|Keurt)/).props.children)
+    expect(jobs).toEqual(['Leest de opdracht.', 'Weegt de kansen.', 'Kiest het plan.', 'Schrijft de advertentie.', 'Keurt de advertentie.'])
+    expect(screen.getAllByTestId('team-line')).toHaveLength(4)
+    expect(screen.getByText('Stap 1: verzamelt wat bekend is')).toBeTruthy()
+    expect(screen.getByText(/Specialisten$/)).toBeTruthy()
+    expect(screen.getByText('Let op de regels.')).toBeTruthy()
+    // Switches and locks work the same inside the chain.
+    const locked = await screen.findByRole('switch', { name: 'Tracker aan/uit' })
+    expect(locked.props.accessibilityState?.disabled ?? locked.props.disabled).toBe(true)
+    expect(screen.getByRole('switch', { name: 'Maker aan/uit' })).toBeTruthy()
+  })
+
+  it('starts an assignment from the department for who may, and never for trading', async () => {
+    mockFetch([meRoute('manager'), { path: '/api/departments/ads', body: team }, { path: '/api/departments/trading', body: tradingDept }])
+    const ads = await renderApp(<DepartmentScreen departmentKey="ads" />)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Nieuwe opdracht' }))
+    expect(router.push).toHaveBeenLastCalledWith({ pathname: '/runs/new', params: { department: 'ads' } })
+    await ads.unmount()
+
+    await renderApp(<DepartmentScreen departmentKey="trading" />)
+    await fireEvent.press(await screen.findByRole('button', { name: 'Naar het strategielab' }))
+    expect(router.push).toHaveBeenLastCalledWith('/lab')
+    expect(screen.queryByRole('button', { name: 'Nieuwe opdracht' })).toBeNull()
+  })
+
   it('opens an agent on press', async () => {
     mockFetch([meRoute('viewer'), { path: '/api/departments/trading', body: tradingDept }])
     await renderApp(<DepartmentScreen departmentKey="trading" />)
@@ -295,23 +336,23 @@ describe('AgentScreen', () => {
   })
 
   it('says it is paper on a trading agent, and only there', async () => {
-    const opener = { ...detail, agent: { ...detail.agent, ...salesDept.agents[0], department: 'sales' } }
-    mockFetch([meRoute('viewer'), { path: '/api/agents/trading.entry', body: detail }, { path: '/api/agents/sales.opener', body: opener }])
+    const opener = { ...detail, agent: { ...detail.agent, ...adsDept.agents[0], department: 'ads' } }
+    mockFetch([meRoute('viewer'), { path: '/api/agents/trading.entry', body: detail }, { path: '/api/agents/ads.opener', body: opener }])
     const trading = await renderApp(<AgentScreen agentKey="trading.entry" />)
     expect(await screen.findByText('Entry')).toBeTruthy()
     expect(screen.getByText('PAPIER')).toBeTruthy()
     expect(screen.getByText('Papier, geen echt geld, geen advies')).toBeTruthy()
     await trading.unmount()
 
-    await renderApp(<AgentScreen agentKey="sales.opener" />)
+    await renderApp(<AgentScreen agentKey="ads.opener" />)
     expect(await screen.findByText('Opener')).toBeTruthy()
     expect(screen.queryByText('PAPIER')).toBeNull()
   })
 
   it('names the tools an agent reads as on the map, not by key', async () => {
-    const opener = { ...detail, agent: { ...detail.agent, ...salesDept.agents[0], tools: ['inbox', 'calendar', 'books', 'iets_nieuws'], department: 'sales' } }
-    mockFetch([meRoute('viewer'), { path: '/api/agents/sales.opener', body: opener }])
-    await renderApp(<AgentScreen agentKey="sales.opener" />)
+    const opener = { ...detail, agent: { ...detail.agent, ...adsDept.agents[0], tools: ['inbox', 'calendar', 'books', 'iets_nieuws'], department: 'ads' } }
+    mockFetch([meRoute('viewer'), { path: '/api/agents/ads.opener', body: opener }])
+    await renderApp(<AgentScreen agentKey="ads.opener" />)
     expect(await screen.findByText('Leest: Inbox, Agenda, Boekhouding, iets_nieuws')).toBeTruthy()
   })
 

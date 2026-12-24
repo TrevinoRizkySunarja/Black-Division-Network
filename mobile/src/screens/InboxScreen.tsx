@@ -10,6 +10,7 @@ import { ListHead, Notice, Refresh, Screen, Tap, Txt, useListStyle } from './ui'
 
 const NAV = [
   { href: '/report', label: 'Rapport' },
+  { href: '/runs', label: 'Opdrachten' },
   { href: '/hub', label: 'Hub' },
   { href: '/activity', label: 'Activiteit' },
   { href: '/forms', label: 'Formulieren' },
@@ -18,7 +19,7 @@ const NAV = [
   { href: '/trading', label: 'Trading' },
 ] as const
 
-/** Seven links do not fit a 1080-px phone (about 411 dp), so the row scrolls sideways instead of wrapping. */
+/** Eight links do not fit a 1080-px phone (about 411 dp), so the row scrolls sideways instead of wrapping. */
 function NavRow() {
   const { c } = useTheme()
   return (

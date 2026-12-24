@@ -89,7 +89,12 @@ function Shell() {
         <Stack.Screen name="company/index" options={{ title: 'Bedrijf', headerTitle: '' }} />
         <Stack.Screen name="company/[key]" options={{ title: 'Afdeling', headerTitle: '' }} />
         <Stack.Screen name="agent/[key]" options={{ title: 'Agent', headerTitle: '' }} />
+        <Stack.Screen name="runs/index" options={{ title: 'Opdrachten', headerTitle: '' }} />
+        <Stack.Screen name="runs/new" options={{ title: 'Nieuwe opdracht', headerTitle: '' }} />
+        <Stack.Screen name="runs/[uuid]" options={{ title: 'Opdracht', headerTitle: '' }} />
         <Stack.Screen name="trading" options={{ title: 'Trading', headerTitle: '' }} />
+        <Stack.Screen name="lab/index" options={{ title: 'Strategielab', headerTitle: '' }} />
+        <Stack.Screen name="lab/[id]" options={{ title: 'Test', headerTitle: '' }} />
       </Stack>
       <ThemeSwitch />
     </View>

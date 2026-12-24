@@ -143,6 +143,7 @@ export function TradingScreen() {
     >
       <Label>BTC en ETH in euro</Label>
       <Title>Trading</Title>
+      <Button title="Strategielab" accessibilityHint="Toont welke regels op oude koersen hadden gewerkt" variant="ghost" onPress={() => router.push('/lab')} />
       {loading && !data && <Txt tone="muted">Laden…</Txt>}
       {error && <Notice>Kon de trading desk niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
       {data && (

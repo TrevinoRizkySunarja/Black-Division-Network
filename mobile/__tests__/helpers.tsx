@@ -3,7 +3,7 @@ import type { ReactElement } from 'react'
 import { AuthProvider } from '../src/lib/auth'
 import { ThemeProvider } from '../src/lib/theme'
 
-type Route = { method?: string; path: string; status?: number; body?: unknown; delay?: number }
+type Route = { method?: string; path: string; status?: number; body?: unknown | (() => unknown); delay?: number }
 
 export function mockFetch(routes: Route[]) {
   const calls: { method: string; url: string; body: unknown; headers: Record<string, string> }[] = []
@@ -13,7 +13,9 @@ export function mockFetch(routes: Route[]) {
     const route = routes.find((r) => (r.method ?? 'GET') === method && url.split('?')[0].endsWith(r.path))
     if (route?.delay) await new Promise((res) => setTimeout(res, route.delay))
     const status = route?.status ?? (route ? 200 : 404)
-    const text = route ? JSON.stringify(route.body ?? {}) : '{}'
+    // A function as body answers with the state at that moment, for screens that read more than once.
+    const body = typeof route?.body === 'function' ? (route.body as () => unknown)() : route?.body
+    const text = JSON.stringify(body ?? {})
     return { status, ok: status >= 200 && status < 300, text: async () => text } as Response
   })
   global.fetch = fn as unknown as typeof fetch

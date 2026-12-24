@@ -114,8 +114,8 @@ export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48, 
 
 export const radius = { xs: 2, sm: 4, control: 6, card: 10, panel: 14, pill: 999 } as const
 
-/** Minimum touch target in points. */
-export const hitSize = 44
+/** Minimum touch target in dp (Android's own minimum). */
+export const hitSize = 48
 
 /** The floating theme button (bottom right). Scrolling content ends above it, see useEndPadding in ui.tsx. */
 export const themeButton = { size: 48, offset: 24 } as const

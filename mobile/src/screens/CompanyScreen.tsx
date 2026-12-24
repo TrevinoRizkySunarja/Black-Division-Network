@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { mono, radius, space, useTheme } from '../lib/theme'
 import { CompanyMap } from './CompanyMap'
 import { AGENT_STATUS, AGENT_STATUSES, KNOWLEDGE, STATUS_TONE, TOOL_STATUS, statusColor } from './companyMeta'
+import { accentOf } from './departments'
 import type { Company, DepartmentSummary, ToolStatus } from './types'
 import { Card, CardLink, Label, Notice, Reveal, ScreenScroll, Section, Status, styles, Title, type Tone, Txt } from './ui'
 
@@ -15,12 +16,14 @@ function DepartmentCard({ d }: { d: DepartmentSummary }) {
   const { c } = useTheme()
   const lamps = statusColor(c)
   return (
-    <CardLink onPress={() => router.push(`/company/${d.key}`)}>
+    <CardLink onPress={() => router.push(`/company/${d.key}`)} style={{ paddingLeft: space.lg + space.xs, overflow: 'hidden' }}>
+      <View testID={`accent-${d.key}`} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: space.xs, backgroundColor: accentOf(d, c.lineStrong) }} />
       <View style={styles.split}>
         <Txt kind="heading" style={{ flexShrink: 1 }}>{d.name}</Txt>
         <Txt kind="small" tone="muted" style={mono}>{`${d.enabled} van ${d.total} aan`}</Txt>
       </View>
       <Txt tone="soft">{d.mission}</Txt>
+      {d.for_sale === false && <Txt kind="small" tone="muted">Eigen lab, niet te koop</Txt>}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.lg, rowGap: space.xs }}>
         {AGENT_STATUSES.filter((s) => d.status[s] > 0).map((s) => (
           <Status key={s} tone={STATUS_TONE[s]} dot={lamps[s]}>{`${AGENT_STATUS[s]} · ${d.status[s]}`}</Status>

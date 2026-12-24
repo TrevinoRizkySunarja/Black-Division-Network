@@ -139,7 +139,7 @@ make a profit.
   Dutch labels: "Geen bewijs", "Zwak bewijs", "Tot nu toe sterk bewijs".
 
 ```jsonc
-// Service: PUT /api/service/trading/lab  {"made_at", "results": [Result]}   (replaces the previous set)
+// Service: PUT /api/service/trading/lab  {"made_at", "results": [Result]}   (replaces the previous set) at most 100 results (72 today)
 // Owner:   GET /api/trading/lab  {"made_at", "disclaimer", "results": [Result without candles, trades, equity]}
 //          GET /api/trading/lab/{id}  (full Result)
 Result = {"id": "ema_trend:BTC-EUR:1d:long", "strategy": "ema_trend", "name": "EMA-trend", "rule": "one Dutch sentence", "pair": "BTC/EUR",

@@ -106,6 +106,8 @@ jobs:
         run: |
           (cd api && nohup php artisan serve --port=8000 > ../laravel-8000.log 2>&1 &)
           (cd api && nohup php artisan serve --port=8001 > ../laravel-8001.log 2>&1 &)
+          # Team runs start from the queue.
+          (cd api && nohup php artisan queue:work --tries=1 > ../queue.log 2>&1 &)
           LARAVEL_URL=http://127.0.0.1:8001 LLM_PROVIDER=fake TRADING_ENABLED=false \
             nohup uvicorn blackdivision.app:create_app --factory --port 8100 --app-dir agents/src > agents.log 2>&1 &
           for i in $(seq 1 40); do
@@ -128,4 +130,5 @@ jobs:
         run: |
           echo "--- Laravel log (tail) ---"; tail -n 80 api/storage/logs/laravel.log || true
           echo "--- API 8000 ---"; tail -n 30 laravel-8000.log || true
+          echo "--- queue ---"; tail -n 30 queue.log || true
           echo "--- agents ---"; tail -n 30 agents.log || true

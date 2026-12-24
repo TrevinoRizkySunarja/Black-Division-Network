@@ -1,16 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-  <!-- Black Division emblem: angular hunter's visor with two night-vision slits -->
-  <defs>
-    <filter id="glow" x="-100%" y="-400%" width="300%" height="900%">
-      <feGaussianBlur stdDeviation="3" result="b"/>
-      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-    </filter>
-  </defs>
-  <path d="M100 18 L172 52 L164 132 L100 182 L36 132 L28 52 Z" fill="#0F1113" stroke="#E6E8E3" stroke-width="6" stroke-linejoin="miter"/>
-  <path d="M100 34 L158 61 L152 126 L100 166 L48 126 L42 61 Z" fill="none" stroke="#24282C" stroke-width="2"/>
-  <path d="M100 112 L100 160" stroke="#24282C" stroke-width="2"/>
-  <g filter="url(#glow)" fill="#B4F03C">
-    <path d="M52 86 L92 98 L90 108 L58 100 Z"/>
-    <path d="M148 86 L108 98 L110 108 L142 100 Z"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none">
+  <!-- Black Division emblem: angular visor with two slits. Colours: design system v2, night. -->
+  <path d="M100 14 176 50l-8 84-68 52-68-52-8-84Z" fill="#131311" stroke="#ECE9E1" stroke-width="9"/>
+  <path d="M100 116v44" stroke="#6B665D" stroke-width="6"/>
+  <path d="m50 84 43 13-2 13-35-9ZM150 84l-43 13 2 13 35-9Z" fill="#A6CF6A"/>
 </svg>

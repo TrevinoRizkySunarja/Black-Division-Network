@@ -27,6 +27,13 @@ applyStoredTheme()
 const HQLab = import.meta.env.DEV
   ? lazy(() => import('./three/lab/HQLab').then((m) => ({ default: m.HQLab })))
   : null
+const ZoomLab = import.meta.env.DEV
+  ? lazy(() => import('./three/zoom/lab/ZoomLab').then((m) => ({ default: m.ZoomLab })))
+  : null
+
+const FilmLab = import.meta.env.DEV
+  ? lazy(() => import('./site/sections/ScrollFilm').then((m) => ({ default: m.ScrollFilm })))
+  : null
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -62,6 +69,8 @@ createRoot(document.getElementById('root')!).render(
           }
         />
         {HQLab && <Route path="/lab/hq" element={<Suspense><HQLab /></Suspense>} />}
+        {ZoomLab && <Route path="/lab/zoom" element={<Suspense><ZoomLab /></Suspense>} />}
+        {FilmLab && <Route path="/lab/film" element={<Suspense><FilmLab /></Suspense>} />}
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </BrowserRouter>

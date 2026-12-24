@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { apiFetch, fieldErrors } from '../lib/api'
 import type { Role } from './types'
+import { Field, Notice, PageHeader } from './ui'
 
 type Member = { id: number; name: string; email: string; role: Role }
 
@@ -49,51 +50,49 @@ export function UsersPage() {
   }
 
   return (
-    <section className="grid gap-8 lg:grid-cols-[1fr_340px]">
-      <div className="space-y-6">
-        <header>
-          <p className="p-label">Rechten en rollen</p>
-          <h1 className="mt-1 text-3xl font-bold">Team</h1>
-        </header>
-        {notice && <p role="status" className="rounded-md border border-line bg-raised px-3 py-2 text-sm">{notice}</p>}
-        <div className="overflow-x-auto rounded-[10px] border border-line">
-          <table className="w-full text-left text-sm">
-            <thead className="bg-panel text-muted"><tr><th className="p-3">Naam</th><th className="p-3">E-mail</th><th className="p-3">Rol</th></tr></thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.id} className="border-t border-line">
-                  <td className="p-3">{m.name}</td>
-                  <td className="p-3 font-mono text-xs">{m.email}</td>
-                  <td className="p-3">
-                    <select aria-label={`Rol van ${m.email}`} className="p-input w-40" value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)}>
-                      {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+    <section>
+      <PageHeader label="Rechten en rollen" title="Team" />
+      {notice && <Notice key={notice}>{notice}</Notice>}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid content-start gap-6">
+          <div className="pt-rows">
+            <table role="table" className="pt-table [&_td]:align-middle">
+              <thead role="rowgroup"><tr role="row"><th role="columnheader">Naam</th><th role="columnheader">E-mail</th><th role="columnheader">Rol</th></tr></thead>
+              <tbody role="rowgroup">
+                {members.map((m) => (
+                  <tr key={m.id} role="row">
+                    <td role="cell" className="wide font-medium">{m.name}</td>
+                    <td role="cell" className="wide break-all text-soft">{m.email}</td>
+                    <td role="cell" className="wide">
+                      <select aria-label={`Rol van ${m.email}`} className="p-input md:w-40" value={m.role} onChange={(e) => changeRole(m, e.target.value as Role)}>
+                        {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">
+            {Object.entries(ROLE_HELP).map(([role, help]) => (
+              <div key={role} className="sm:contents"><dt className="font-medium">{ROLE_LABEL[role as Role]}</dt><dd className="text-soft">{help}</dd></div>
+            ))}
+          </dl>
         </div>
-        <ul className="space-y-1 text-sm text-muted">
-          {Object.entries(ROLE_HELP).map(([role, help]) => <li key={role}><span className="font-mono text-text">{ROLE_LABEL[role as Role]}</span>: {help}</li>)}
-        </ul>
+        <form onSubmit={add} className="p-card grid h-fit gap-4" aria-label="Teamlid toevoegen">
+          <h2 className="p-label">Teamlid toevoegen</h2>
+          <Field label="Naam" error={errors.name}><input className="p-input" autoComplete="off" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={120} /></Field>
+          <Field label="E-mail" error={errors.email}><input className="p-input" type="email" autoComplete="off" spellCheck={false} value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Field>
+          <Field label="Tijdelijk wachtwoord" error={errors.password}><input className="p-input" type="password" autoComplete="new-password" aria-describedby="password-rule" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Field>
+          <p id="password-rule" className="-mt-2 text-[0.8125rem] text-muted">Minimaal 12 tekens met letters en cijfers.</p>
+          <Field label="Rol">
+            <select className="p-input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
+              {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+          </Field>
+          <button type="submit" className="p-button">Toevoegen</button>
+        </form>
       </div>
-      <form onSubmit={add} className="p-card h-fit space-y-3" aria-label="Teamlid toevoegen">
-        <p className="p-label">Teamlid toevoegen</p>
-        <label className="block space-y-1"><span className="text-sm text-muted">Naam</span><input className="p-input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={120} /></label>
-        {errors.name && <p className="text-xs text-danger">{errors.name}</p>}
-        <label className="block space-y-1"><span className="text-sm text-muted">E-mail</span><input className="p-input" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-        {errors.email && <p className="text-xs text-danger">{errors.email}</p>}
-        <label className="block space-y-1"><span className="text-sm text-muted">Tijdelijk wachtwoord</span><input className="p-input" type="password" autoComplete="new-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
-        {errors.password && <p className="text-xs text-danger">{errors.password}</p>}
-        <label className="block space-y-1"><span className="text-sm text-muted">Rol</span>
-          <select className="p-input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as Role })}>
-            {Object.entries(ROLE_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </label>
-        <p className="text-xs text-muted">Minimaal 12 tekens met letters en cijfers.</p>
-        <button type="submit" className="p-button w-full">Toevoegen</button>
-      </form>
     </section>
   )
 }

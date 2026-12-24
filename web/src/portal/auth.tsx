@@ -58,7 +58,7 @@ export function useAuth(): Auth {
 export function RequireAuth({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth()
   const location = useLocation()
-  if (loading) return <p className="p-8 text-muted">Laden…</p>
+  if (loading) return <p className="grid min-h-svh place-items-center bg-ink text-muted">Laden…</p>
   if (!user) return <Navigate to="/portal/login" replace state={{ from: location.pathname }} />
   return children
 }

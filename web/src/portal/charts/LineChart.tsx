@@ -1,3 +1,5 @@
+import { useWidth } from './useWidth'
+
 export type LinePoint = { at: string; value: number }
 
 type Props = {
@@ -9,10 +11,8 @@ type Props = {
   empty?: string
 }
 
-const W = 640
-const H = 200
-const PAD = { top: 12, right: 14, bottom: 24, left: 88 }
-const PLOT_W = W - PAD.left - PAD.right
+const H = 220
+const PAD = { top: 12, right: 10, bottom: 26, left: 80 }
 const PLOT_H = H - PAD.top - PAD.bottom
 
 const timeLabel = new Intl.DateTimeFormat('nl-NL', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })
@@ -22,6 +22,8 @@ const timeLabel = new Intl.DateTimeFormat('nl-NL', { day: '2-digit', month: '2-d
  * Thin line in the signal colour, faint area, dashed baseline; the aria-label carries the summary.
  */
 export function LineChart({ label, points, format = String, baseline, empty = 'Nog geen data.' }: Props) {
+  const [box, W] = useWidth(640)
+  const PLOT_W = W - PAD.left - PAD.right
   if (points.length === 0) return <p className="text-sm text-muted">{empty}</p>
 
   const values = points.map((p) => p.value)
@@ -48,26 +50,30 @@ export function LineChart({ label, points, format = String, baseline, empty = 'N
   const summary = `${label}: van ${format(first)} naar ${format(last)}, laagste ${format(low)}, hoogste ${format(high)}.`
 
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="h-auto w-full">
-      {(high === low ? [high] : [high, low]).map((v, i) => (
-        <g key={i}>
-          <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--bd-line)" strokeWidth="1" strokeDasharray="2 4" />
-          <text x={PAD.left - 8} y={y(v)} textAnchor="end" dominantBaseline="central" fill="var(--bd-muted)" fontSize="10" className="font-mono">{format(v)}</text>
+    <div ref={box}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={summary} className="block h-auto w-full">
+        {(high === low ? [high] : [high, low]).map((v, i) => (
+          <g key={i}>
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(v)} y2={y(v)} stroke="var(--bd-line)" strokeWidth="1" strokeDasharray="2 4" />
+            <text x={PAD.left - 8} y={y(v)} textAnchor="end" dominantBaseline="central" fill="var(--bd-muted)" fontSize="11" className="font-mono">{format(v)}</text>
+          </g>
+        ))}
+        {baseline !== undefined && (
+          <g data-testid="baseline">
+            <line x1={PAD.left} x2={W - PAD.right} y1={y(baseline)} y2={y(baseline)} stroke="var(--bd-muted)" strokeWidth="1" strokeDasharray="6 4" opacity="0.7" />
+            <text x={W - PAD.right} y={y(baseline) - 5} textAnchor="end" fill="var(--bd-muted)" fontSize="11" className="font-mono">start</text>
+          </g>
+        )}
+        <g className="pt-draw">
+          {points.length > 1 && <path d={area} fill="var(--bd-signal)" opacity="0.07" />}
+          <path data-testid="line" d={line} fill="none" stroke="var(--bd-signal)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
+          <circle cx={x(points.length - 1)} cy={y(last)} r="3.5" fill="var(--bd-signal)" stroke="var(--bd-panel)" strokeWidth="2" />
         </g>
-      ))}
-      {baseline !== undefined && (
-        <g data-testid="baseline">
-          <line x1={PAD.left} x2={W - PAD.right} y1={y(baseline)} y2={y(baseline)} stroke="var(--bd-muted)" strokeWidth="1" strokeDasharray="6 4" opacity="0.7" />
-          <text x={W - PAD.right} y={y(baseline) - 5} textAnchor="end" fill="var(--bd-muted)" fontSize="9" className="font-mono">start</text>
-        </g>
-      )}
-      {points.length > 1 && <path d={area} fill="var(--bd-signal)" opacity="0.07" />}
-      <path data-testid="line" d={line} fill="none" stroke="var(--bd-signal)" strokeWidth="1.75" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(points.length - 1)} cy={y(last)} r="3.5" fill="var(--bd-signal)" stroke="var(--bd-panel)" strokeWidth="2" />
-      <text x={PAD.left} y={H - 6} fill="var(--bd-muted)" fontSize="10" className="font-mono">{timeLabel.format(times[0])}</text>
-      {points.length > 1 && (
-        <text x={W - PAD.right} y={H - 6} textAnchor="end" fill="var(--bd-muted)" fontSize="10" className="font-mono">{timeLabel.format(times[times.length - 1])}</text>
-      )}
-    </svg>
+        <text x={PAD.left} y={H - 6} fill="var(--bd-muted)" fontSize="11" className="font-mono">{timeLabel.format(times[0])}</text>
+        {points.length > 1 && (
+          <text x={W - PAD.right} y={H - 6} textAnchor="end" fill="var(--bd-muted)" fontSize="11" className="font-mono">{timeLabel.format(times[times.length - 1])}</text>
+        )}
+      </svg>
+    </div>
   )
 }

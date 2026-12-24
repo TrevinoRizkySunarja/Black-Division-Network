@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ApiError, apiDownload } from '../lib/api'
 import { useAuth } from './auth'
+import { PageHeader } from './ui'
 
 const TYPES = [
   { id: 'conversations', label: 'Gesprekken', columns: 'Nr, gestart, status, berichten, naam en e-mail bezoeker, laatste vraag' },
@@ -71,8 +72,8 @@ export function ExportsPage() {
   if (!can('export-data')) {
     return (
       <div className="p-card" role="alert">
-        <h1 className="font-display text-2xl font-bold">Geen toegang</h1>
-        <p className="mt-2 text-sm text-muted">Alleen directie en eigenaar mogen data exporteren.</p>
+        <h1 className="text-2xl font-bold">Geen toegang</h1>
+        <p className="mt-2 text-sm text-soft">Alleen directie en eigenaar mogen data exporteren.</p>
       </div>
     )
   }
@@ -106,50 +107,51 @@ export function ExportsPage() {
   }
 
   return (
-    <div>
-      <h1 className="font-display text-2xl font-bold">Exporteren</h1>
-      <p className="mt-1 text-sm text-muted">Download je data als Excel-bestand (.xlsx). Bevat persoonsgegevens: ga er zorgvuldig mee om.</p>
+    <section>
+      <PageHeader label="Excel" title="Exporteren" sub="Download je data als Excel-bestand (.xlsx). Bevat persoonsgegevens: ga er zorgvuldig mee om." />
 
-      <fieldset className="mt-6">
-        <legend className="p-label mb-2">Soort export</legend>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <fieldset>
+        <legend className="p-label mb-3">Soort export</legend>
+        <div className="pt-rows">
           {TYPES.map((t) => (
-            <label key={t.id} className={`p-card cursor-pointer ${type === t.id ? 'border-signal' : ''}`}>
-              <input type="radio" name="export-type" value={t.id} checked={type === t.id} onChange={() => setType(t.id)} className="sr-only" />
-              <span className="font-semibold">{t.label}</span>
-              <span className="mt-1 block text-xs text-muted">{t.columns}</span>
+            <label key={t.id} className="flex min-h-14 cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors has-checked:bg-signal-dim has-focus-visible:outline-2 has-focus-visible:-outline-offset-2 has-focus-visible:outline-signal hover:bg-raised">
+              <input type="radio" name="export-type" value={t.id} checked={type === t.id} onChange={() => setType(t.id)} className="mt-1 size-4 shrink-0 accent-signal focus-visible:outline-none" />
+              <span className="min-w-0">
+                <span className="block font-semibold">{t.label}</span>
+                <span className="mt-0.5 block text-sm text-pretty text-soft">{t.columns}</span>
+              </span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <div className="p-card mt-6">
-        <p className="p-label">Periode</p>
-        <div className="mt-3 flex flex-wrap items-end gap-4">
-          <label className="text-sm">
-            <span className="mb-1 block text-muted">Van</span>
+      <div className="p-card grid gap-4">
+        <h2 className="p-label">Periode</h2>
+        <div className="grid gap-4 sm:max-w-md sm:grid-cols-2">
+          <label className="pt-field">
+            Van
             <input type="date" className="p-input" value={from} onChange={(e) => setFrom(e.target.value)} />
           </label>
-          <label className="text-sm">
-            <span className="mb-1 block text-muted">Tot en met</span>
+          <label className="pt-field">
+            Tot en met
             <input type="date" className="p-input" value={to} onChange={(e) => setTo(e.target.value)} />
           </label>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button type="button" className="p-button-ghost" onClick={() => preset(7)}>7 dagen</button>
-          <button type="button" className="p-button-ghost" onClick={() => preset(30)}>30 dagen</button>
-          <button type="button" className="p-button-ghost" onClick={() => preset(90)}>90 dagen</button>
-          <button type="button" className="p-button-ghost" onClick={thisYear}>Dit jaar</button>
+        <div className="grid grid-cols-2 gap-2 sm:flex">
+          <button type="button" className="pt-chip justify-center" onClick={() => preset(7)}>7 dagen</button>
+          <button type="button" className="pt-chip justify-center" onClick={() => preset(30)}>30 dagen</button>
+          <button type="button" className="pt-chip justify-center" onClick={() => preset(90)}>90 dagen</button>
+          <button type="button" className="pt-chip justify-center" onClick={thisYear}>Dit jaar</button>
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-4">
+      <div className="grid gap-4 sm:flex sm:items-center">
         <button type="button" className="p-button" onClick={download} disabled={busy}>
           {busy ? 'Bezig met exporteren…' : 'Download .xlsx'}
         </button>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        {done && <p role="status" className="text-sm text-signal">Gedownload: {done}</p>}
+        {done && <p role="status" className="text-sm break-all text-ok">Gedownload: {done}</p>}
       </div>
-    </div>
+    </section>
   )
 }

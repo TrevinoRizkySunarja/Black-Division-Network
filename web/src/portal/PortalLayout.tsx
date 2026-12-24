@@ -1,48 +1,166 @@
-import { NavLink, Outlet } from 'react-router'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation } from 'react-router'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { useAuth } from './auth'
+import { Icon, type IconName } from './icons'
 import { ROLE_LABEL } from './UsersPage'
+import { usePageTransition } from './usePageTransition'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
-const links = [
-  ['/portal/hub', 'Hub'],
-  ['/portal/company', 'Bedrijf'],
-  ['/portal/trading', 'Trading'],
-  ['/portal', 'Inbox'],
-  ['/portal/conversations', 'Gesprekken'],
-  ['/portal/forms', 'Formulieren'],
-  ['/portal/knowledge', 'Kennisbank'],
-  ['/portal/reports', 'Rapporten'],
-  ['/portal/activity', 'Activiteit'],
-] as const
+
+type Section = { to: string; label: string; icon: IconName }
+/** On a phone these four are the tab bar; the rest opens with Meer. */
+const MAIN: Section[] = [
+  { to: '/portal/hub', label: 'Hub', icon: 'hub' },
+  { to: '/portal', label: 'Inbox', icon: 'inbox' },
+  { to: '/portal/company', label: 'Bedrijf', icon: 'company' },
+  { to: '/portal/trading', label: 'Trading', icon: 'trading' },
+]
+const CUSTOMERS: Section[] = [
+  { to: '/portal/conversations', label: 'Gesprekken', icon: 'conversations' },
+  { to: '/portal/forms', label: 'Formulieren', icon: 'forms' },
+  { to: '/portal/knowledge', label: 'Kennisbank', icon: 'knowledge' },
+]
+const RECORDS: Section[] = [
+  { to: '/portal/reports', label: 'Rapporten', icon: 'reports' },
+  { to: '/portal/activity', label: 'Activiteit', icon: 'activity' },
+]
+const EXPORTS: Section = { to: '/portal/exports', label: 'Exporteren', icon: 'exports' }
+const TEAM: Section = { to: '/portal/team', label: 'Team', icon: 'team' }
+
+const contains = (to: string, path: string) =>
+  to === '/portal' ? path === to : path === to || path.startsWith(`${to}/`) || (to === '/portal/company' && path.startsWith('/portal/agents/'))
 
 export function PortalLayout() {
   const { user, logout, can } = useAuth()
-  const visible = [
-    ...links,
-    ...(can('export-data') ? [['/portal/exports', 'Exporteren'] as const] : []),
-    ...(can('manage-users') ? [['/portal/team', 'Team'] as const] : []),
+  const { pathname } = useLocation()
+  const { page, pageKey, className } = usePageTransition()
+  const [open, setOpen] = useState(false)
+  const more = useRef<HTMLButtonElement>(null)
+
+  const groups: { title: string; sections: Section[] }[] = [
+    { title: 'Klantcontact', sections: CUSTOMERS },
+    { title: 'Verslag', sections: can('export-data') ? [...RECORDS, EXPORTS] : RECORDS },
+    ...(can('manage-users') ? [{ title: 'Beheer', sections: [TEAM] }] : []),
   ]
+  const hidden = groups.flatMap((g) => g.sections)
+  const path = pathname.replace(/\/+$/, '')
+  const current = [...MAIN, ...hidden].find((s) => contains(s.to, path))
+
+  useEffect(() => {
+    if (!current) return
+    const before = document.title
+    document.title = `${current.label} · ${brand}`
+    return () => { document.title = before }
+  }, [current])
+
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      more.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  const link = ({ to, label, icon }: Section) => (
+    <li key={to}>
+      <Link
+        to={to}
+        className="pt-nav-link"
+        aria-current={path === to ? 'page' : contains(to, path) ? 'true' : undefined}
+        onClick={() => setOpen(false)}
+      >
+        <Icon name={icon} />
+        <span>{label}</span>
+      </Link>
+    </li>
+  )
+
   return (
-    <div className="bd-night min-h-screen text-text md:grid md:grid-cols-[220px_1fr]">
-      <aside className="border-b border-line bg-panel p-4 md:min-h-screen md:border-r md:border-b-0">
-        <p className="font-display text-lg font-bold">{brand}</p>
-        <p className="p-label mt-1">Night operations</p>
-        <nav className="mt-6 flex gap-1 overflow-x-auto md:flex-col">
-          {visible.map(([to, label]) => (
-            <NavLink key={to} to={to} end={to === '/portal'} className={({ isActive }) => `rounded-md px-3 py-2 text-sm whitespace-nowrap ${isActive ? 'bg-raised text-signal' : 'text-muted hover:text-text'}`}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="mt-6 hidden border-t border-line pt-4 text-xs text-muted md:block">
-          <p>{user?.name}</p>
-          {user && <p className="mt-1 font-mono text-[11px] tracking-widest text-signal uppercase">{ROLE_LABEL[user.role]}</p>}
-          <button type="button" onClick={logout} className="mt-2 hover:text-text">Uitloggen</button>
+    <div className="pt bd-night">
+      <a href="#inhoud" className="pt-skip">Naar de inhoud</a>
+      <aside className="pt-rail">
+        <div className="pt-brand">
+          <Mark />
+          <p>{brand}</p>
         </div>
+        <nav
+          aria-label="Hoofdmenu"
+          className="pt-nav"
+          onBlur={(e) => { if (open && e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false) }}
+        >
+          <ul role="list" className="pt-nav-main">{MAIN.map(link)}</ul>
+          <button
+            ref={more}
+            type="button"
+            className="pt-nav-link pt-more"
+            aria-expanded={open}
+            aria-controls="meer"
+            data-active={hidden.some((s) => contains(s.to, path)) || undefined}
+            onClick={() => setOpen(!open)}
+          >
+            <Icon name={open ? 'close' : 'more'} />
+            <span>Meer</span>
+          </button>
+          <div id="meer" className="pt-sheet" data-open={open || undefined}>
+            {groups.map((g) => (
+              <div key={g.title} role="group" aria-label={g.title}>
+                <p className="pt-nav-title" aria-hidden="true">{g.title}</p>
+                <ul role="list">{g.sections.map(link)}</ul>
+              </div>
+            ))}
+            <div className="pt-user">
+              <p className="min-w-0">
+                <span className="block truncate text-sm font-medium">{user?.name}</span>
+                {user && <span className="block text-xs text-muted">{ROLE_LABEL[user.role]}</span>}
+              </p>
+              <button type="button" onClick={logout} className="pt-quiet">Uitloggen</button>
+            </div>
+          </div>
+        </nav>
+        {open && <div className="pt-scrim" onClick={() => setOpen(false)} />}
       </aside>
-      <main className="mx-auto w-full max-w-5xl p-6 pb-24 md:p-10"><Outlet /></main>
-      <ThemeToggle className="fixed right-4 bottom-4 z-50" />
+      <div className="min-w-0">
+        <header className="pt-bar">
+          <span className="pt-bar-mark"><Mark /></span>
+          <p className="truncate text-sm font-medium">{current?.label ?? brand}</p>
+          <Clock />
+          <ThemeToggle className="pt-theme" />
+        </header>
+        <main id="inhoud" tabIndex={-1} className="pt-main">
+          <div key={pageKey} className={className}>{page}</div>
+        </main>
+      </div>
     </div>
+  )
+}
+
+const day = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Europe/Amsterdam' })
+const time = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' })
+
+/** Dutch time, because that is when the reports and agents run. */
+function Clock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setTimeout(() => setNow(new Date()), 60_000 - (Date.now() % 60_000))
+    return () => clearTimeout(timer)
+  }, [now])
+  return (
+    <time dateTime={now.toISOString()} className="pt-clock">
+      <span>{day.format(now)}</span> {time.format(now)}
+    </time>
+  )
+}
+
+/** The brand mark: a tower split by the line of light from the headquarters. */
+export function Mark({ size = 22 }: { size?: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" className="shrink-0">
+      <path d="M3 21V8l7-5v18zM14 21V3l7 5v13z" fill="currentColor" />
+      <path d="M12 3v18" stroke="var(--bd-signal)" strokeWidth="1.5" />
+    </svg>
   )
 }

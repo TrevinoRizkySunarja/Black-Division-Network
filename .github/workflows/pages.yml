@@ -7,6 +7,12 @@ on:
     branches: [main]
     paths: ['web/**', '.github/workflows/pages.yml']
   workflow_dispatch:
+  # While Settings > Pages > Source is "Deploy from a branch", GitHub also publishes the README on every push and
+  # overwrites this site. Publishing again after that build puts the site back. Can go once Source is "GitHub Actions".
+  workflow_run:
+    workflows: ['pages build and deployment', 'pages-build-deployment']
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read

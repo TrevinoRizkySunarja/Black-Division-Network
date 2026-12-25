@@ -46,6 +46,12 @@ class KnowledgeBase:
         self._index = BM25Okapi(corpus) if corpus and any(corpus) else None
         self._loaded_at = now
 
+    async def ranked(self, query: str) -> list[KnowledgeEntry]:
+        """Every entry, the ones that fit the query best first."""
+        await self._ensure_fresh()
+        hits = [hit.entry for hit in await self.search(query, k=len(self._entries))]
+        return hits + [e for e in self._entries if e not in hits]
+
     async def search(self, query: str, k: int = 3) -> list[Hit]:
         await self._ensure_fresh()
         tokens = tokenize(query)

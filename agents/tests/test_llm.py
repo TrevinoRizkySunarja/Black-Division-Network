@@ -12,6 +12,7 @@ from blackdivision.core.llm import (
     BudgetedProvider,
     BudgetExceeded,
     FakeProvider,
+    LLMCutOff,
     LLMRefused,
     LLMUnavailable,
     make_provider,
@@ -105,3 +106,50 @@ def test_make_provider_defaults_to_fake(monkeypatch):
 def test_anthropic_provider_sets_a_client_timeout():
     provider = AnthropicProvider(api_key="test-key", model="claude-opus-5-5", timeout=12)
     assert provider.client.timeout == 12
+
+
+# --- team runs: long texts, a structured review, and answers that were cut off ------------------------
+
+
+async def test_team_steps_ask_for_a_schema_and_get_more_time():
+    seen: list = []
+    schema = {"type": "object", "properties": {"verdict": {"type": "string"}}, "required": ["verdict"], "additionalProperties": False}
+    provider = _provider(200, _message('{"verdict": "approved"}'), seen)
+    assert json.loads(await provider.complete("review", "s", "u", schema)) == {"verdict": "approved"}
+    payload = json.loads(seen[0].content)
+    assert payload["output_config"] == {"effort": "medium", "format": {"type": "json_schema", "schema": schema}}
+    assert seen[0].extensions["timeout"]["read"] == 180
+    assert "timeout" not in payload
+
+
+@pytest.mark.parametrize("stop", ["max_tokens", "model_context_window_exceeded"])
+async def test_a_cut_off_answer_is_never_returned_as_if_it_were_whole(stop):
+    with pytest.raises(LLMCutOff):
+        await _provider(200, _message("Een half antw", stop)).complete("make", "s", "u")
+    assert issubclass(LLMCutOff, LLMUnavailable)  # so the chat hands off to a person, as for any other model failure
+
+
+async def test_an_answer_that_missed_the_schema_is_a_failure():
+    with pytest.raises(LLMUnavailable):
+        await _provider(200, _message("", "schema_enforcement_failed")).complete("review", "s", "u", {"type": "object"})
+
+
+async def test_team_runs_leave_a_part_of_the_daily_budget_to_the_live_chat():
+    provider = BudgetedProvider(FakeProvider(), daily_limit=10, team_share=0.6)
+    for _ in range(6):
+        await provider.complete("think", "s", "u")
+    with pytest.raises(BudgetExceeded):
+        await provider.complete("make", "s", "u")
+    for _ in range(4):
+        await provider.complete("check", "s", "u")
+    with pytest.raises(BudgetExceeded):
+        await provider.complete("check", "s", "u")
+
+
+async def test_a_busy_chat_day_stops_team_runs_first():
+    provider = BudgetedProvider(FakeProvider(), daily_limit=10, team_share=0.6)
+    for _ in range(6):
+        await provider.complete("check", "s", "u")
+    with pytest.raises(BudgetExceeded):
+        await provider.complete("think", "s", "u")
+    await provider.complete("check", "s", "u")

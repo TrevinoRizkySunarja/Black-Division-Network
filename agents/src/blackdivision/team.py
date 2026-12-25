@@ -1,4 +1,4 @@
-"""Wires one department (customer service) together: bus, shared tools, LLM and the three agents."""
+"""Wires the service together: the live chat team (bus, shared tools, LLM, three agents) and the team runs."""
 
 from dataclasses import dataclass
 
@@ -11,6 +11,7 @@ from .core.tools import ToolRegistry, build_registry
 from .departments.customer.commander import Commander
 from .departments.customer.predictor import Predictor
 from .departments.customer.tracker import Tracker
+from .departments.teams.runner import TeamRunner
 
 
 @dataclass
@@ -22,6 +23,8 @@ class Team:
     commander: Commander
     llm: LLMProvider
     provider_name: str
+    laravel: LaravelClient
+    runs: TeamRunner
 
 
 def build_team(settings: Settings, laravel: LaravelClient | None = None, llm: LLMProvider | None = None) -> Team:
@@ -45,4 +48,6 @@ def build_team(settings: Settings, laravel: LaravelClient | None = None, llm: LL
         commander=Commander(bus, registry, llm, settings),
         llm=llm,
         provider_name=settings.llm_provider,
+        laravel=laravel,
+        runs=TeamRunner(laravel, kb, llm, settings.team_max_runs, settings.team_max_waiting, settings.team_max_wait),
     )

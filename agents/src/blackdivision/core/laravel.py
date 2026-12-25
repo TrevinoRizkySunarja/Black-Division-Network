@@ -30,6 +30,10 @@ class PositionRejected(Exception):
     """Laravel's validation refused the write (halted account, stop on the wrong side, ...)."""
 
 
+class RunGone(Exception):
+    """The team run no longer takes updates in Laravel (unknown, timed out or already decided): stop working on it."""
+
+
 def _decimal(value: float) -> str:
     """Prices, sizes and fees travel as plain decimal strings with Laravel's 8 decimals."""
     return f"{value:.8f}"
@@ -78,6 +82,16 @@ class LaravelClient:
     async def _patch(self, path: str, body: dict) -> dict:
         return self._position_reply(await self._client.patch(f"{self._base}{path}", json=body, headers=self._headers))
 
+    async def _put(self, path: str, body: dict, timeout: float | None = None) -> httpx.Response:
+        options = {} if timeout is None else {"timeout": timeout}
+        return await self._client.put(f"{self._base}{path}", json=body, headers=self._headers, **options)
+
+    async def _put_run(self, path: str, body: dict) -> None:
+        response = await self._put(path, body)
+        if response.status_code in (404, 409):
+            raise RunGone(f"HTTP {response.status_code}")
+        response.raise_for_status()
+
     async def knowledge(self, audience: str | None = "public") -> list[KnowledgeEntry]:
         """Only what customers may see, unless an internal agent asks for everything with audience=None."""
         data = (await self._get("/api/service/knowledge", {"audience": audience} if audience else None))["data"]
@@ -101,6 +115,16 @@ class LaravelClient:
 
     async def propose_action(self, type: str, payload: dict, proposed_by: str, reason: str) -> None:
         await self._post("/api/service/actions", {"type": type, "payload": payload, "proposed_by": proposed_by, "reason": reason})
+
+    # --- team runs (Laravel owns the run; the agents report progress) ---------------------------------
+
+    async def update_run(self, uuid: str, status: str, result: str | None = None, error: str | None = None) -> None:
+        await self._put_run(f"/api/service/team-runs/{uuid}", {"status": status, "result": result, "error": error})
+
+    async def update_step(self, uuid: str, position: int, role: str, agent: str, status: str, output: str | None = None,
+                          verdict: str | None = None) -> None:
+        await self._put_run(f"/api/service/team-runs/{uuid}/steps/{position}",
+                            {"role": role, "agent": agent, "status": status, "output": output, "verdict": verdict})
 
     # --- the register and the paper trading ledger (fake money; Laravel does the arithmetic) ---------
 
@@ -172,3 +196,8 @@ class LaravelClient:
             "marks": {pair: _decimal(price) for pair, price in marks.items()}, "news": news, "risk": risk,
             **({"marks_at": marks_at.isoformat()} if marks_at else {}),
         })
+
+    async def replace_lab(self, made_at: datetime, results: list[dict]) -> None:
+        """The strategy lab's whole set at once (a few MB, hence the longer timeout)."""
+        body = {"made_at": made_at.isoformat(), "results": results}
+        (await self._put("/api/service/trading/lab", body, timeout=60.0)).raise_for_status()

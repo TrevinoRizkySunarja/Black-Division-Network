@@ -96,3 +96,34 @@ def test_broken_desk_does_not_touch_the_chat(team):
         chat = c.post("/v1/chat", json={"conversation_id": 1, "session_id": "s", "message": "Wanneer zijn jullie open?"}, headers=H)
         assert chat.status_code == 200
         assert c.get("/health").json() == {"status": "ok", "provider": "fake", "trading": "off"}
+
+
+def test_the_strategy_lab_runs_next_to_the_desk_and_stops_with_it(team):
+    seen: list[str] = []
+
+    async def lab(settings):
+        seen.append("started")
+        try:
+            await asyncio.Event().wait()
+        finally:
+            seen.append("stopped")
+
+    team.commander.settings.trading_enabled = True
+    with TestClient(create_app(team, open_desk=DeskSpy().open, run_lab=lab)) as c:
+        assert c.get("/health").json()["trading"] == "running"
+        assert seen == ["started"]
+    assert seen == ["started", "stopped"]
+
+    team.commander.settings.trading_lab_daily = False
+    with TestClient(create_app(team, open_desk=DeskSpy().open, run_lab=lab)) as c:
+        c.get("/health")
+    assert len(seen) == 2
+
+
+def test_a_broken_lab_does_not_touch_the_desk(team):
+    async def lab(settings):
+        raise RuntimeError("no lab")
+
+    team.commander.settings.trading_enabled = True
+    with TestClient(create_app(team, open_desk=DeskSpy().open, run_lab=lab)) as c:
+        assert c.get("/health").json()["trading"] == "running"

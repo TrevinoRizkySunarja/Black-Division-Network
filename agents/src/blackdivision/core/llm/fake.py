@@ -1,8 +1,10 @@
 """Deterministic, offline stand-in for a real model: used by every test and the free demo."""
 
 import re
+from typing import Any
 
 from .base import Task
+from .fake_team import team_answer
 
 FAKE_REPLY = {
     "nl": "Hoi, dank je voor je bericht. We hebben je vraag bekeken en komen zo snel mogelijk bij je terug met een antwoord.",
@@ -14,7 +16,9 @@ class FakeProvider:
     def __init__(self, language: str = "nl") -> None:
         self.language = language
 
-    async def complete(self, task: Task, system: str, user: str) -> str:
+    async def complete(self, task: Task, system: str, user: str, schema: dict[str, Any] | None = None) -> str:
+        if task in ("think", "make", "review"):
+            return team_answer(task, user)
         if task == "check":
             return "1.0"
         if task == "reply":

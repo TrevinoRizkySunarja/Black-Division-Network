@@ -1,10 +1,12 @@
 /** Test fixtures in the exact JSON shapes of the plan's contract (GET /api/company, departments, agents, trading). */
+import { ROLES, WORLDS, type Role, type WorldKey } from '../../worlds/worlds'
 import type { AgentDetail, AgentSummary, Company, DepartmentDetail, Trading } from '../types'
 
-const dept = (key: string, name: string, status: { running: number; ready: number; needs_tool: number }, pending = 0) => ({
-  key, name, mission: `Missie van ${name}`, total: status.running + status.ready + status.needs_tool,
-  enabled: status.running + status.ready + status.needs_tool, status, pending_approvals: pending,
-})
+const dept = (key: WorldKey, status: { running: number; ready: number; needs_tool: number }, pending = 0) => {
+  const world = WORLDS.find((w) => w.key === key)!
+  const total = status.running + status.ready + status.needs_tool
+  return { key, name: world.name, mission: `Missie van ${world.name}`, accent: world.accent, for_sale: world.forSale, total, enabled: total, status, pending_approvals: pending }
+}
 
 export const company: Company = {
   tools: [
@@ -17,46 +19,52 @@ export const company: Company = {
     { key: 'files', name: 'Bestanden', status: 'internal', note: 'Wordt in de app gebouwd' },
     { key: 'calls', name: 'Bellen', status: 'connected', note: null },
   ],
-  claude: { agents_total: 41, agents_enabled: 40, agents_running: 10 },
+  claude: { agents_total: 52, agents_enabled: 51, agents_running: 10 },
   departments: [
-    dept('sales', 'Sales', { running: 0, ready: 4, needs_tool: 1 }),
-    dept('deals', 'Deals', { running: 0, ready: 4, needs_tool: 1 }),
-    dept('marketing', 'Marketing', { running: 0, ready: 5, needs_tool: 0 }),
-    dept('customer', 'Klant', { running: 3, ready: 2, needs_tool: 0 }, 2),
-    dept('operations', 'Operatie', { running: 0, ready: 5, needs_tool: 0 }),
-    dept('backoffice', 'Backoffice', { running: 1, ready: 3, needs_tool: 1 }),
-    dept('intelligence', 'Intelligence', { running: 0, ready: 2, needs_tool: 3 }),
-    dept('trading', 'Trading (papier)', { running: 6, ready: 0, needs_tool: 0 }),
+    dept('chatbots', { running: 3, ready: 2, needs_tool: 0 }, 2),
+    dept('software', { running: 0, ready: 5, needs_tool: 0 }),
+    dept('growth', { running: 0, ready: 4, needs_tool: 1 }),
+    dept('admin', { running: 1, ready: 5, needs_tool: 0 }),
+    dept('ads', { running: 0, ready: 4, needs_tool: 1 }),
+    dept('faceless', { running: 0, ready: 5, needs_tool: 0 }),
+    dept('data', { running: 0, ready: 5, needs_tool: 0 }),
+    dept('books', { running: 0, ready: 5, needs_tool: 0 }),
+    dept('trading', { running: 11, ready: 0, needs_tool: 0 }),
   ],
   knowledge: { faq: 12, sop: 3, pricing: 2, brand_voice: 1, policy: 1, contract: 0 },
 }
 
 const agent = (dept: string, slug: string, name: string, extra: Partial<AgentSummary> = {}): AgentSummary => ({
-  key: `${dept}.${slug}`, slug, name, job: `${name} doet één ding.`, trigger: 'nieuw formulier', tools: ['crm'],
+  key: `${dept}.${slug}`, slug, role: 'specialist', name, job: `${name} doet één ding.`, trigger: 'nieuwe opdracht', tools: ['kennisbank'],
   needs_approval: false, status: 'ready', enabled: true, locked: false, locked_reason: null, last_run_at: null, ...extra,
 })
+/** The team of five, in role order. */
+const team = (dept: string, extra: Partial<Record<Role, Partial<AgentSummary>>> = {}) =>
+  ROLES.map(({ key, name }) => agent(dept, `${dept}_${key}`, name, { role: key, ...extra[key] }))
 
-export const sales: DepartmentDetail = {
-  department: { key: 'sales', name: 'Sales', mission: 'Nieuwe klanten vinden.' },
-  agents: [
-    agent('sales', 'prospector', 'Prospector', { status: 'needs_tool', tools: ['web'] }),
-    agent('sales', 'scorer', 'Scorer'),
-    agent('sales', 'opener', 'Opener', { needs_approval: true, trigger: 'na score' }),
-    agent('sales', 'logger', 'Logger', { status: 'running', enabled: false, last_run_at: '2026-12-22T07:00:00Z' }),
-  ],
+export const ads: DepartmentDetail = {
+  department: { key: 'ads', name: 'Advertising', mission: 'Advertenties met een bron achter elke claim.' },
+  agents: team('ads', {
+    predictor: { status: 'needs_tool', tools: ['web'] },
+    maker: { needs_approval: true, trigger: 'na het plan' },
+    reflector: { status: 'running', enabled: false, last_run_at: '2026-12-22T07:00:00Z' },
+  }),
 }
 
-export const customer: DepartmentDetail = {
-  department: { key: 'customer', name: 'Klant', mission: 'Elke klantvraag beantwoord.' },
-  agents: [
-    agent('customer', 'commander', 'Commander', { status: 'running', locked: true, locked_reason: 'veiligheid' }),
-    agent('customer', 'triage', 'Triage'),
-  ],
+const lock = { status: 'running', locked: true, locked_reason: 'veiligheid' } as const
+export const chatbots: DepartmentDetail = {
+  department: { key: 'chatbots', name: 'AI-chatbots', mission: 'Elke klantvraag beantwoord.' },
+  agents: team('chatbots', { tracker: { key: 'chatbots.tracker', slug: 'tracker', ...lock }, predictor: { key: 'chatbots.predictor', slug: 'predictor', ...lock }, commander: { key: 'chatbots.commander', slug: 'commander', ...lock } }),
 }
 
-export const backoffice: DepartmentDetail = {
-  department: { key: 'backoffice', name: 'Backoffice', mission: 'De administratie op orde.' },
-  agents: [agent('backoffice', 'archivist', 'Archivist', { status: 'running', locked: true, locked_reason: 'wettelijk' })],
+export const admin: DepartmentDetail = {
+  department: { key: 'admin', name: 'Administratie', mission: 'De administratie op orde.' },
+  agents: [...team('admin'), agent('admin', 'archivist', 'Archivist', { status: 'running', locked: true, locked_reason: 'wettelijk' })],
+}
+
+export const tradingTeam: DepartmentDetail = {
+  department: { key: 'trading', name: 'Trading (papier)', mission: 'Handelsregels toetsen met nepgeld.' },
+  agents: [...team('trading'), agent('trading', 'entry', 'Entry', { status: 'running' }), agent('trading', 'risk', 'Risk', lock)],
 }
 
 export const scalperDetail: AgentDetail = {
@@ -72,12 +80,12 @@ export const scalperDetail: AgentDetail = {
   ],
 }
 
-export const openerDetail: AgentDetail = {
+export const makerDetail: AgentDetail = {
   agent: {
-    ...agent('sales', 'opener', 'Opener', { needs_approval: true }),
-    department: 'sales',
+    ...agent('ads', 'ads_maker', 'Maker', { role: 'maker', needs_approval: true }),
+    department: 'ads',
     workflow_edited_at: '2026-12-22T09:00:00Z',
-    workflow: '## Doel\nDe eerste e-mail schrijven.\n\n## Goedkeuring\nNiets verstuurd zonder goedkeuring.',
+    workflow: '## Doel\nDe advertentie schrijven.\n\n## Goedkeuring\nNiets verstuurd zonder goedkeuring.',
   },
   events: [],
 }

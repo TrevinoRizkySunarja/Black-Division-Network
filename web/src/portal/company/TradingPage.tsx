@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { ApiError, apiFetch } from '../../lib/api'
 import { useAuth } from '../auth'
 import { LineChart } from '../charts/LineChart'
+import { Icon } from '../icons'
 import { Ticker } from '../Ticker'
 import { LiveState, Loading, Notice, PageHeader, Tag } from '../ui'
 import { formatTime, type ClosedPosition, type OpenPosition, type Trading } from '../types'
@@ -88,7 +89,7 @@ export function TradingPage() {
   return (
     <section>
       <PaperBanner />
-      <PageHeader label="Papieren handelsdesk" title="Trading" sub="Zes agents oefenen op BTC en ETH in euro, met nepgeld en echte koersen, fees en spread. Ververst elke 30 seconden.">
+      <PageHeader label="Papieren handelsdesk" title="Trading" sub="Het team oefent op BTC en ETH in euro, met nepgeld en echte koersen, fees en spread. Ververst elke 30 seconden.">
         <LiveState at={at} stale={error} />
       </PageHeader>
       {error && <Notice tone="danger">Laden lukte niet.</Notice>}
@@ -144,6 +145,14 @@ export function TradingPage() {
             <h2 className="p-label mb-3">Tradelog</h2>
             <TradeLog positions={data.positions_closed} agentName={agentName} />
           </div>
+
+          <section aria-labelledby="lab-title" className="p-card relative flex items-center justify-between gap-x-6 transition-colors hover:bg-raised">
+            <div className="min-w-0">
+              <h2 id="lab-title" className="text-lg font-semibold"><Link to="/portal/trading/lab" className="pt-stretch">Strategielab</Link></h2>
+              <p className="mt-1 text-sm text-pretty text-soft">Welke regels zouden op oude koersen hebben gewerkt, en hoe zeker is dat? Met de trades op de candles.</p>
+            </div>
+            <Icon name="next" />
+          </section>
 
           <section aria-label="Agents">
             <h2 className="p-label mb-3">Agents</h2>

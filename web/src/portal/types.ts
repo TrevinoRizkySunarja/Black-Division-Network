@@ -1,5 +1,7 @@
+import type { Role as TeamRole } from '../worlds/worlds'
+
 export type Paginated<T> = { data: T[]; total: number; current_page: number; last_page: number }
-export type Ability = 'approve-actions' | 'manage-knowledge' | 'generate-reports' | 'manage-users' | 'manage-forms' | 'export-data' | 'manage-agents' | 'send-documents'
+export type Ability = 'approve-actions' | 'manage-knowledge' | 'generate-reports' | 'manage-users' | 'manage-forms' | 'export-data' | 'manage-agents' | 'send-documents' | 'run-teams'
 export type Role = 'viewer' | 'manager' | 'director' | 'owner'
 export type User = { id: number; name: string; email: string; role: Role; abilities: Ability[] }
 
@@ -44,7 +46,7 @@ export type LockReason = 'veiligheid' | 'wettelijk'
 export type KnowledgeKind = 'faq' | 'sop' | 'pricing' | 'brand_voice' | 'policy' | 'contract'
 export type CompanyTool = { key: string; name: string; status: ToolStatus; note: string | null }
 export type DepartmentSummary = {
-  key: string; name: string; mission: string; total: number; enabled: number
+  key: string; name: string; mission: string; accent: string; for_sale: boolean; total: number; enabled: number
   status: Record<AgentStatus, number>; pending_approvals: number
 }
 export type Company = {
@@ -53,8 +55,10 @@ export type Company = {
   departments: DepartmentSummary[]
   knowledge: Record<KnowledgeKind, number>
 }
+/** Five roles that pass a job on, plus specialists. */
+export type AgentRole = TeamRole | 'specialist'
 export type AgentSummary = {
-  key: string; slug: string; name: string; job: string; trigger: string; tools: string[]
+  key: string; slug: string; role: AgentRole; name: string; job: string; trigger: string; tools: string[]
   needs_approval: boolean; status: AgentStatus; enabled: boolean; locked: boolean; locked_reason: LockReason | null
   last_run_at: string | null
 }
@@ -88,6 +92,36 @@ export type Trading = {
   marks_at?: string | null
   marks_stale?: boolean
 }
+
+// Team runs (GET /api/team-runs, /api/team-runs/{uuid}). The list leaves out steps and result.
+export type RunStatus = 'queued' | 'running' | 'review' | 'approved' | 'rejected' | 'failed'
+export type RunStep = {
+  position: number; role: TeamRole; agent: string; status: 'waiting' | 'running' | 'done' | 'failed'
+  output: string | null; verdict: 'approved' | 'revise' | null; started_at: string | null; finished_at: string | null
+}
+export type RunRow = {
+  uuid: string; department: string; title: string; brief: string; status: RunStatus
+  error: string | null; created_at: string; finished_at: string | null
+  /** Why it was rejected. */
+  decision_note?: string | null; decided_at?: string | null
+}
+export type Run = RunRow & { result: string | null; steps: RunStep[] }
+
+// Strategy lab (GET /api/trading/lab, /api/trading/lab/{id}). Paper only.
+export type Verdict = 'none' | 'weak' | 'strong_so_far'
+export type Timeframe = '1h' | '4h' | '1d'
+/** Unix seconds, milliseconds or an ISO string; see toMs() in lab/lab.ts. */
+export type Stamp = number | string
+export type LabRow = {
+  id: string; strategy: string; name: string; rule: string; pair: string; timeframe: Timeframe; side: 'long' | 'long_short'
+  from: string; to: string; params: Record<string, number | string>; combinations: number
+  net_return: number; benchmark_return: number; max_drawdown: number; benchmark_drawdown: number; trades: number; win_rate: number | null
+  profit_factor: number | null; sharpe: number | null; mean_trade: number | null; interval: [number, number] | null; verdict: Verdict; why: string
+}
+export type Candle = [at: Stamp, open: number, high: number, low: number, close: number]
+export type LabTrade = { side: 'long' | 'short'; in_ts: Stamp; in_price: number; out_ts: Stamp; out_price: number; net: number }
+export type LabResult = LabRow & { candles: Candle[]; trades_list: LabTrade[]; equity: [at: Stamp, strategy: number, benchmark: number][] }
+export type Lab = { made_at: string | null; disclaimer: string; results: LabRow[] }
 
 export const formatTime = (iso: string) =>
   new Intl.DateTimeFormat('nl-NL', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Amsterdam' }).format(new Date(iso))

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { DIRECTOR, VIEWER, renderWithAuth } from '../../test/auth'
 import { mockFetch } from '../../test/fetch'
 import { AgentPage } from './AgentPage'
-import { openerDetail, scalperDetail } from './fixtures'
+import { makerDetail, scalperDetail } from './fixtures'
 
 const renderPage = (key: string) =>
   renderWithAuth(
@@ -49,25 +49,25 @@ describe('AgentPage', () => {
     expect(await screen.findByRole('note', { name: 'Papier' })).toHaveTextContent('Papier, geen echt geld, geen advies')
     first.unmount()
 
-    mockFetch([VIEWER, { path: '/api/agents/sales.opener', body: openerDetail }])
-    renderPage('sales.opener')
-    await screen.findByRole('heading', { name: 'Opener', level: 1 })
+    mockFetch([VIEWER, { path: '/api/agents/ads.ads_maker', body: makerDetail }])
+    renderPage('ads.ads_maker')
+    await screen.findByRole('heading', { name: 'Maker', level: 1 })
     expect(screen.queryByRole('note', { name: 'Papier' })).not.toBeInTheDocument()
   })
 
   it('no cost note without a scalper_blocked event', async () => {
-    mockFetch([VIEWER, { path: '/api/agents/sales.opener', body: openerDetail }])
-    renderPage('sales.opener')
+    mockFetch([VIEWER, { path: '/api/agents/ads.ads_maker', body: makerDetail }])
+    renderPage('ads.ads_maker')
 
-    await screen.findByRole('heading', { name: 'Opener', level: 1 })
+    await screen.findByRole('heading', { name: 'Maker', level: 1 })
     expect(screen.queryByText(/kosten te hoog voor scalpen/)).not.toBeInTheDocument()
     expect(screen.getByText('goedkeuring nodig')).toBeInTheDocument()
     expect(screen.getByText(/nog geen activiteit/i)).toBeInTheDocument()
   })
 
   it('shows whether the workflow was edited', async () => {
-    mockFetch([VIEWER, { path: '/api/agents/sales.opener', body: openerDetail }])
-    const first = renderPage('sales.opener')
+    mockFetch([VIEWER, { path: '/api/agents/ads.ads_maker', body: makerDetail }])
+    const first = renderPage('ads.ads_maker')
     expect(await screen.findByTestId('workflow-edited')).toHaveTextContent(/aangepast/i)
     first.unmount()
 
@@ -77,18 +77,18 @@ describe('AgentPage', () => {
   })
 
   it('viewer cannot edit the workflow or switch the agent', async () => {
-    mockFetch([VIEWER, { path: '/api/agents/sales.opener', body: openerDetail }])
-    renderPage('sales.opener')
+    mockFetch([VIEWER, { path: '/api/agents/ads.ads_maker', body: makerDetail }])
+    renderPage('ads.ads_maker')
 
-    await screen.findByRole('heading', { name: 'Opener', level: 1 })
+    await screen.findByRole('heading', { name: 'Maker', level: 1 })
     expect(screen.queryByRole('button', { name: /workflow bewerken/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('switch')).not.toBeInTheDocument()
   })
 
   it('director edits the workflow (PATCH body {workflow})', async () => {
-    const api = mockFetch([DIRECTOR, { path: '/api/agents/sales.opener', body: openerDetail }, { method: 'PATCH', path: '/api/agents/sales.opener', body: {} }])
+    const api = mockFetch([DIRECTOR, { path: '/api/agents/ads.ads_maker', body: makerDetail }, { method: 'PATCH', path: '/api/agents/ads.ads_maker', body: {} }])
     const user = userEvent.setup()
-    renderPage('sales.opener')
+    renderPage('ads.ads_maker')
 
     await user.click(await screen.findByRole('button', { name: /workflow bewerken/i }))
     const box = screen.getByRole('textbox', { name: 'Workflow' })
@@ -97,19 +97,19 @@ describe('AgentPage', () => {
     await user.type(box, '## Doel{enter}Nieuwe tekst.')
     await user.click(screen.getByRole('button', { name: 'Opslaan' }))
 
-    await waitFor(() => expect(api.callsTo('/api/agents/sales.opener', 'PATCH')).toHaveLength(1))
-    expect(api.callsTo('/api/agents/sales.opener', 'PATCH')[0].body).toEqual({ workflow: '## Doel\nNieuwe tekst.' })
+    await waitFor(() => expect(api.callsTo('/api/agents/ads.ads_maker', 'PATCH')).toHaveLength(1))
+    expect(api.callsTo('/api/agents/ads.ads_maker', 'PATCH')[0].body).toEqual({ workflow: '## Doel\nNieuwe tekst.' })
     expect(await screen.findByText('Nieuwe tekst.')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: 'Workflow' })).not.toBeInTheDocument()
   })
 
   it('director toggles the agent from its page', async () => {
-    const api = mockFetch([DIRECTOR, { path: '/api/agents/sales.opener', body: openerDetail }, { method: 'PATCH', path: '/api/agents/sales.opener', body: {} }])
+    const api = mockFetch([DIRECTOR, { path: '/api/agents/ads.ads_maker', body: makerDetail }, { method: 'PATCH', path: '/api/agents/ads.ads_maker', body: {} }])
     const user = userEvent.setup()
-    renderPage('sales.opener')
+    renderPage('ads.ads_maker')
 
-    await user.click(await screen.findByRole('switch', { name: /opener/i }))
-    await waitFor(() => expect(api.callsTo('/api/agents/sales.opener', 'PATCH')[0]?.body).toEqual({ enabled: false }))
+    await user.click(await screen.findByRole('switch', { name: /maker/i }))
+    await waitFor(() => expect(api.callsTo('/api/agents/ads.ads_maker', 'PATCH')[0]?.body).toEqual({ enabled: false }))
   })
 
   it('unknown agent shows not found', async () => {

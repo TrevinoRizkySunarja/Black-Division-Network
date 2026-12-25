@@ -2,10 +2,12 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { apiFetch } from '../../lib/api'
 import { Ticker } from '../Ticker'
-import type { AgentStatus, Company, DepartmentSummary } from '../types'
+import type { AgentStatus, Company, DepartmentSummary, Paginated, RunRow } from '../types'
 import { Loading, Notice, PageHeader, Tag } from '../ui'
 import { HeadquartersWait } from './HeadquartersWait'
-import { KNOWLEDGE, STATUS_LABEL, STATUS_TONE, TOOL_LABEL, TOOL_TONE } from './labels'
+import { isActive } from '../runs/runs'
+import { accentStyle, KNOWLEDGE, STATUS_LABEL, STATUS_TONE, TOOL_LABEL, TOOL_TONE } from './labels'
+import '../worlds.css'
 
 const STATUS_ORDER: AgentStatus[] = ['running', 'ready', 'needs_tool']
 
@@ -16,9 +18,13 @@ const CompanyExplorer = lazy(() =>
   })),
 )
 
+/** Assignments per department: with the team now, and waiting for the owner. */
+type Work = Record<string, { running: number; review: number }>
+
 /** The company: the headquarters to look into, and under it the same company as plain lists. */
 export function CompanyPage() {
   const [company, setCompany] = useState<Company | null>(null)
+  const [work, setWork] = useState<Work>({})
   const [error, setError] = useState(false)
 
   useEffect(() => {
@@ -26,12 +32,25 @@ export function CompanyPage() {
     apiFetch<Company>('/api/company')
       .then((c) => !cancelled && setCompany(c))
       .catch(() => !cancelled && setError(true))
+    // The map only counts approvals in the inbox. Without this answer the page leaves the assignments out.
+    Promise.all(['page=1', 'status=review&page=1'].map((query) => apiFetch<Paginated<RunRow>>(`/api/team-runs?${query}`)))
+      .then((pages) => {
+        const runs = new Map(pages.flatMap((p) => p.data).map((r) => [r.uuid, r]))
+        const count: Work = {}
+        for (const run of runs.values()) {
+          const own = (count[run.department] ??= { running: 0, review: 0 })
+          if (isActive(run)) own.running++
+          if (run.status === 'review') own.review++
+        }
+        if (!cancelled) setWork(count)
+      })
+      .catch(() => undefined)
     return () => { cancelled = true }
   }, [])
 
   return (
     <section>
-      <PageHeader label="Bedrijfskaart" title="Bedrijf" sub="Acht afdelingen rond Claude, op één kennisbank. Kijk binnen in een toren, of gebruik de lijst eronder." />
+      <PageHeader label="Bedrijfskaart" title="Bedrijf" sub="Negen afdelingen rond Claude, op één kennisbank. Acht werken voor klanten; Trading is je eigen lab, op papier." />
       {error && <Notice tone="danger">Laden lukte niet.</Notice>}
       {!company && !error && <Loading tall />}
       {company && (
@@ -40,21 +59,21 @@ export function CompanyPage() {
             <h2 id="hq-title" className="sr-only">Hoofdkantoor</h2>
             <Suspense fallback={<HeadquartersWait />}><CompanyExplorer departments={company.departments} /></Suspense>
           </section>
-          <CompanyMap company={company} />
+          <CompanyMap company={company} work={work} />
         </>
       )}
     </section>
   )
 }
 
-function CompanyMap({ company }: { company: Company }) {
+function CompanyMap({ company, work }: { company: Company; work: Work }) {
   const { tools, claude, departments, knowledge } = company
   return (
     <>
       <section aria-labelledby="departments-title" className="mt-6">
         <h2 id="departments-title" className="p-label mb-3">Afdelingen</h2>
-        <ul className="pt-cells sm:grid-cols-2 xl:grid-cols-4">
-          {departments.map((d) => <DepartmentTile key={d.key} department={d} />)}
+        <ul className="pt-cells wd-tiles sm:grid-cols-2 xl:grid-cols-3">
+          {departments.map((d) => <DepartmentTile key={d.key} department={d} work={work[d.key]} />)}
         </ul>
       </section>
 
@@ -103,9 +122,9 @@ function CompanyMap({ company }: { company: Company }) {
   )
 }
 
-function DepartmentTile({ department: d }: { department: DepartmentSummary }) {
+function DepartmentTile({ department: d, work }: { department: DepartmentSummary; work?: Work[string] }) {
   return (
-    <li data-testid={`dept-${d.key}`} className="pt-go flex flex-col">
+    <li data-testid={`dept-${d.key}`} className="pt-go wd-tile flex flex-col" style={accentStyle(d.key, d.accent)}>
       <div className="flex items-baseline justify-between gap-3">
         <h3 className="text-lg font-semibold">
           {/* The link stretches over the whole tile, so the tile is one big tap target. */}
@@ -113,15 +132,19 @@ function DepartmentTile({ department: d }: { department: DepartmentSummary }) {
         </h3>
         <p className="bd-num shrink-0 text-[0.8125rem] text-muted">{d.enabled}/{d.total} aan</p>
       </div>
-      <p className="mt-1 mb-3 text-sm text-pretty text-soft">{d.mission}</p>
+      <p className="wd-sale">{d.for_sale ? 'te koop' : 'eigen lab, niet te koop'}</p>
+      <p className="mt-2 mb-4 text-sm text-pretty text-soft">{d.mission}</p>
       <ul className="mt-auto flex flex-wrap gap-x-4 gap-y-1">
         {STATUS_ORDER.filter((s) => d.status[s] > 0).map((s) => (
           <li key={s}><Tag tone={STATUS_TONE[s]}>{`${d.status[s]} ${STATUS_LABEL[s]}`}</Tag></li>
         ))}
       </ul>
-      {d.pending_approvals > 0 && (
-        <p className="mt-2 text-sm font-medium text-warn">{d.pending_approvals === 1 ? '1 wacht op akkoord' : `${d.pending_approvals} wachten op akkoord`}</p>
-      )}
+      {/* Links on top of the tile's own link: each number leads to where it can be settled. */}
+      <p className="relative z-[1] mt-2 flex w-fit flex-wrap gap-x-4 text-sm font-medium empty:hidden">
+        {d.pending_approvals > 0 && <Link to="/portal" className="wd-count text-warn">{d.pending_approvals === 1 ? '1 wacht op akkoord' : `${d.pending_approvals} wachten op akkoord`}</Link>}
+        {!!work?.review && <Link to={`/portal/runs?afdeling=${d.key}`} className="wd-count text-warn">{work.review === 1 ? '1 resultaat te keuren' : `${work.review} resultaten te keuren`}</Link>}
+        {!!work?.running && <Link to={`/portal/runs?afdeling=${d.key}`} className="wd-count text-ok">{work.running === 1 ? '1 opdracht loopt' : `${work.running} opdrachten lopen`}</Link>}
+      </p>
     </li>
   )
 }

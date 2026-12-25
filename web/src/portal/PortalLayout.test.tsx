@@ -12,7 +12,7 @@ function Hub() {
     <>
       <p>pagina hub</p>
       <button type="button" onClick={() => setParams({ a: '1' })}>zelfde pagina</button>
-      <Link to="/portal/agents/sales.opener">naar agent</Link>
+      <Link to="/portal/agents/ads.ads_maker">naar agent</Link>
     </>
   )
 }
@@ -24,6 +24,7 @@ const renderAt = (path = '/portal/hub') =>
         <Route path="/portal" element={<PortalLayout />}>
           <Route index element={<p>pagina inbox</p>} />
           <Route path="hub" element={<Hub />} />
+          <Route path="trading/lab/:id" element={<p>pagina uitslag</p>} />
           <Route path="reports" element={<p>pagina rapporten</p>} />
           <Route path="agents/:key" element={<p>pagina agent</p>} />
         </Route>
@@ -63,7 +64,7 @@ describe('PortalLayout navigation', () => {
     await screen.findByRole('link', { name: 'Team' })
     const nav = screen.getByRole('navigation', { name: 'Hoofdmenu' })
     const names = within(nav).getAllByRole('link').map((l) => l.textContent)
-    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Trading', 'Gesprekken', 'Formulieren', 'Voorstellen', 'Kennisbank', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
+    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Opdrachten', 'Gesprekken', 'Formulieren', 'Voorstellen', 'Kennisbank', 'Trading', 'Strategielab', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
     expect(within(nav).getAllByRole('button', { name: 'Uitloggen' })).toHaveLength(1)
   })
 
@@ -89,11 +90,21 @@ describe('PortalLayout navigation', () => {
 
   it('marks the current section, and Bedrijf on an agent page', async () => {
     mockFetch([VIEWER])
-    renderAt('/portal/agents/sales.opener')
+    renderAt('/portal/agents/ads.ads_maker')
 
     expect(await screen.findByRole('link', { name: 'Bedrijf' })).toHaveAttribute('aria-current', 'true')
     expect(screen.getByRole('link', { name: 'Inbox' })).not.toHaveAttribute('aria-current')
     expect(document.title).toMatch(/^Bedrijf/)
+  })
+})
+
+describe('PortalLayout, trading', () => {
+  it('marks the lab and not also the desk above it', async () => {
+    mockFetch([VIEWER])
+    renderAt('/portal/trading/lab/ema')
+    expect(await screen.findByRole('link', { name: 'Strategielab' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Trading' })).not.toHaveAttribute('aria-current')
+    expect(document.title).toMatch(/^Strategielab/)
   })
 })
 

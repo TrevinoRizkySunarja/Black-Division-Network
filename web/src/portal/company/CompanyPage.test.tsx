@@ -5,12 +5,13 @@ import { VIEWER, renderWithAuth } from '../../test/auth'
 import { mockFetch } from '../../test/fetch'
 import { PortalLayout } from '../PortalLayout'
 import { CompanyPage } from './CompanyPage'
+import { page, run, running } from '../runs/fixtures'
 import { company } from './fixtures'
 
 const renderPage = () => renderWithAuth(<MemoryRouter><CompanyPage /></MemoryRouter>)
 
 describe('CompanyPage', () => {
-  it('company map shows 8 tools, claude tile, 8 departments and knowledge counts', async () => {
+  it('company map shows 8 tools, claude tile, 9 departments and knowledge counts', async () => {
     mockFetch([VIEWER, { path: '/api/company', body: company }])
     renderPage()
 
@@ -22,24 +23,37 @@ describe('CompanyPage', () => {
 
     const claude = screen.getByTestId('claude-tile')
     expect(within(claude).getByText('Claude')).toBeInTheDocument()
-    expect(within(claude).getByTestId('claude-total')).toHaveTextContent('41')
-    expect(within(claude).getByTestId('claude-enabled')).toHaveTextContent('40')
+    expect(within(claude).getByTestId('claude-total')).toHaveTextContent('52')
+    expect(within(claude).getByTestId('claude-enabled')).toHaveTextContent('51')
     expect(within(claude).getByTestId('claude-running')).toHaveTextContent('10')
 
     const departments = screen.getAllByTestId(/^dept-/)
-    expect(departments).toHaveLength(8)
-    const klant = screen.getByTestId('dept-customer')
-    expect(within(klant).getByRole('link', { name: /klant/i })).toHaveAttribute('href', '/portal/company/customer')
-    expect(within(klant).getByText('3 draait')).toBeInTheDocument()
-    expect(within(klant).getByText('2 workflow klaar')).toBeInTheDocument()
-    expect(within(klant).getByText('2 wachten op akkoord')).toBeInTheDocument()
-    expect(within(screen.getByTestId('dept-intelligence')).getByText('3 wacht op tool')).toBeInTheDocument()
-    expect(within(screen.getByTestId('dept-sales')).queryByText(/wachten op akkoord/)).not.toBeInTheDocument()
+    expect(departments).toHaveLength(9)
+    const chats = screen.getByTestId('dept-chatbots')
+    expect(within(chats).getByRole('link', { name: 'AI-chatbots' })).toHaveAttribute('href', '/portal/company/chatbots')
+    expect(within(chats).getByText('3 draait')).toBeInTheDocument()
+    expect(within(chats).getByText('2 workflow klaar')).toBeInTheDocument()
+    expect(within(chats).getByText('2 wachten op akkoord')).toBeInTheDocument()
+    expect(within(screen.getByTestId('dept-growth')).getByText('1 wacht op tool')).toBeInTheDocument()
+    expect(within(screen.getByTestId('dept-ads')).queryByText(/wachten op akkoord/)).not.toBeInTheDocument()
 
     expect(within(screen.getByTestId('kb-faq')).getByText('12')).toBeInTheDocument()
     expect(within(screen.getByTestId('kb-faq')).getByText('FAQ')).toBeInTheDocument()
     expect(within(screen.getByTestId('kb-contract')).getByText('0')).toBeInTheDocument()
     expect(screen.getAllByTestId(/^kb-/)).toHaveLength(6)
+  })
+
+  it('shows the colour, whether it is for sale, and the assignments that are running', async () => {
+    mockFetch([VIEWER, { path: '/api/company', body: company }, { path: '/api/team-runs', body: page([running, { ...running, uuid: 'b' }, run({ uuid: 'c', department: 'books' })]) }])
+    renderPage()
+
+    const ads = await screen.findByTestId('dept-ads')
+    expect(ads.style.getPropertyValue('--w')).toBe('#FF4D6D')
+    expect(within(ads).getByText('te koop')).toBeInTheDocument()
+    expect(await within(ads).findByText('2 opdrachten lopen')).toBeInTheDocument()
+    expect(within(screen.getByTestId('dept-books')).queryByText(/loopt|lopen/)).not.toBeInTheDocument()
+    expect(within(screen.getByTestId('dept-books')).getByRole('link', { name: '1 resultaat te keuren' })).toHaveAttribute('href', '/portal/runs?afdeling=books')
+    expect(within(screen.getByTestId('dept-trading')).getByText('eigen lab, niet te koop')).toBeInTheDocument()
   })
 
   it('shows an error state when the map does not load', async () => {

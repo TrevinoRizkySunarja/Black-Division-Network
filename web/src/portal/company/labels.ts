@@ -1,4 +1,6 @@
+import type { CSSProperties } from 'react'
 import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
+import { WORLDS } from '../../worlds/worlds'
 import type { AgentStatus, KnowledgeKind, LockReason, ToolStatus } from '../types'
 import type { Tone } from '../ui'
 
@@ -19,11 +21,11 @@ export const KNOWLEDGE: { kind: KnowledgeKind; label: string; public: boolean }[
   { kind: 'contract', label: 'Contracten', public: false },
 ]
 
-/** Dutch department names from the plan; the agent detail only carries the department key. */
-export const DEPARTMENT_NAME: Record<string, string> = {
-  sales: 'Sales', deals: 'Deals', marketing: 'Marketing', customer: 'Klant', operations: 'Operatie',
-  backoffice: 'Backoffice', intelligence: 'Intelligence', trading: 'Trading (papier)',
-}
+/** The agent detail and the assignments only carry the department key. */
+export const DEPARTMENT_NAME: Record<string, string> = Object.fromEntries(WORLDS.map((w) => [w.key, w.name]))
+/** The department's own colour as a CSS variable; worlds.css turns it into a mark that also shows by daylight. */
+export const accentStyle = (key: string, accent?: string) =>
+  ({ '--w': accent ?? WORLDS.find((w) => w.key === key)?.accent ?? 'var(--bd-muted)' }) as CSSProperties
 
 /** Spec decision 5. Used only where the API sends no `locked` flag (the trading agent list). */
 const LOCKED_SLUGS = new Set(['tracker', 'predictor', 'commander', 'risk', 'news', 'archivist'])

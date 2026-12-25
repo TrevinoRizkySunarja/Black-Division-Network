@@ -14,7 +14,7 @@ import { PaperBanner } from './ui'
 type Agents = Partial<Record<DeptKey, ExplorerAgent[]>>
 const isDept = (key: string | null): key is DeptKey => DEPARTMENTS.some((d) => d.key === key)
 
-/** The opened department lives in the address (?afdeling=klant-key), so back from an agent page returns to it. */
+/** The opened department lives in the address (?afdeling=ads), so back from an agent page returns to it. */
 const PARAM = 'afdeling'
 
 /**
@@ -62,7 +62,7 @@ export default function CompanyExplorer({ departments }: { departments: Departme
     [agents, pending],
   )
 
-  // Never a map with guessed states: without all eight departments the list below is the honest picture.
+  // Never a map with guessed states: without all departments the list below is the honest picture.
   if (failed) {
     return (
       <div role="status" className="pt-rows flex flex-wrap items-center justify-between gap-4 p-4">

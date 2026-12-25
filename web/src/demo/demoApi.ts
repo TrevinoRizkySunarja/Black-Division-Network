@@ -54,6 +54,25 @@ function forms(query: URLSearchParams) {
   return { ...all, data, total: data.length, current_page: 1, last_page: 1 }
 }
 
+const EMPTY = { data: [], total: 0, current_page: 1, last_page: 1 }
+/** The snapshot holds one page of all assignments, and every run on its own address. */
+function teamRuns(query: URLSearchParams) {
+  const all = (store['/api/team-runs'] ?? EMPTY) as Json & { data: Json[] }
+  const [department, status] = [query.get('department'), query.get('status')]
+  const data = Number(query.get('page') ?? 1) > 1 ? [] : all.data.filter((r) => (!department || r.department === department) && (!status || r.status === status))
+  return { ...all, data, total: data.length, current_page: 1, last_page: 1 }
+}
+
+function decideRun(uuid: string, kind: string, reason: unknown) {
+  const run = (store[`/api/team-runs/${uuid}`] as { data: Json } | undefined)?.data
+  if (!run) return refuse(404, 'Deze opdracht bestaat niet.')
+  if (run.status !== 'review') return refuse(409, 'Deze opdracht wacht niet op een keuze.')
+  if (kind === 'reject' && !String(reason ?? '').trim()) throw new ApiError(422, { message: 'Geef een reden.', errors: { reason: ['Schrijf in een paar woorden waarom.'] } })
+  const status = kind === 'approve' ? 'approved' : 'rejected'
+  for (const row of [run, ...((store['/api/team-runs'] ?? EMPTY) as { data: Json[] }).data.filter((r) => r.uuid === uuid)]) row.status = status
+  return { message: `In deze testversie staat hij nu op ${kind === 'approve' ? 'goedgekeurd' : 'afgewezen'}, tot je de pagina ververst. Er is niets verstuurd of bewaard.` }
+}
+
 function setAgent(key: string, change: Json) {
   const detail = store[`/api/agents/${key}`] as { agent: Json } | undefined
   if (!detail) return refuse(404, 'Deze agent bestaat niet.')
@@ -89,6 +108,13 @@ export async function demoFetch(url: string, method: string, body?: unknown, now
     if (path === '/api/widget/config')
       return { business_name: 'Black Division', greeting: 'Hoi! Dit is de testversie van onze AI-chat. Vraag bijvoorbeeld hoe goedkeuren werkt.', primary_color: '#3F6212', language: 'nl' }
     if (path === '/api/forms') return fresh(forms(new URLSearchParams(search)), now)
+    if (path === '/api/team-runs') return fresh(teamRuns(new URLSearchParams(search)), now)
+    // Old market prices keep their own dates: moving them along would make the candles a lie.
+    if (path.startsWith('/api/trading/lab')) {
+      const lab = store[path] ?? store[decodeURIComponent(path)]
+      if (!lab && path === '/api/trading/lab') return { made_at: null, disclaimer: 'Papier, geen echt geld, geen advies', results: [] }
+      return lab ? structuredClone(lab) : refuse(404, 'Deze uitslag zit niet in de testversie.')
+    }
     const found = store[url] ?? store[path]
     if (!found) return refuse(404, 'Dit zit niet in de testversie.')
     return fresh(structuredClone(found), now)
@@ -104,6 +130,9 @@ export async function demoFetch(url: string, method: string, body?: unknown, now
     pending.total = pending.data.length
     return { message: decision[2] === 'approve' ? 'Goedgekeurd in de testversie. Er is niets verstuurd.' : 'Afgewezen in de testversie.' }
   }
+  if (path === '/api/team-runs') return refuse(503, 'Dit is een testversie: er werkt hier geen team. Je opdracht is niet gestart en niet bewaard.')
+  const choice = path.match(/^\/api\/team-runs\/([^/]+)\/(approve|reject)$/)
+  if (choice) return decideRun(decodeURIComponent(choice[1]), choice[2], input.reason)
   const agent = path.match(/^\/api\/agents\/([^/]+)$/)
   if (agent && method === 'PATCH') return fresh(structuredClone(setAgent(decodeURIComponent(agent[1]), input)), now)
   return refuse(503, NOTHING_SENT)

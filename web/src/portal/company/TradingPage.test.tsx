@@ -177,6 +177,12 @@ describe('TradingPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/te vaak gereset/i)
   })
 
+  it('leads to the strategy lab', async () => {
+    mockFetch([VIEWER, { path: '/api/trading', body: trading }])
+    renderPage()
+    expect(await screen.findByRole('link', { name: 'Strategielab' })).toHaveAttribute('href', '/portal/trading/lab')
+  })
+
   it('switches and reset are hidden without manage-agents', async () => {
     mockFetch([MANAGER, { path: '/api/trading', body: trading }])
     renderPage()

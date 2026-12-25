@@ -4,6 +4,8 @@ const PATHS = {
   inbox: 'M4 13l2.5-8h11L20 13v6H4zM4 13h5l1 3h4l1-3h5',
   company: 'M3 20h18M6 20V9l6-5 6 5v11M10 20v-5h4v5M10 11h4',
   trading: 'M4 20h16M5 15l4-5 4 3 6-8M15 5h4v4',
+  runs: 'M4 7h5M4 17h5M15 12h5M9 4v6h6V4zM9 14v6h6v-6zM12 10v4',
+  lab: 'M9 4h6M10 4v6l-5 9h14l-5-9V4M8 14h8',
   conversations: 'M4 5h16v11H10l-4 4v-4H4z',
   forms: 'M6 3h9l4 4v14H6zM15 3v4h4M9 12h7M9 16h5',
   documents: 'M6 3h9l4 4v14H6zM15 3v4h4M9 13l2 2 4-4',

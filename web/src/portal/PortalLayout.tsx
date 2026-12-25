@@ -17,13 +17,17 @@ const MAIN: Section[] = [
   { to: '/portal/hub', label: 'Hub', icon: 'hub' },
   { to: '/portal', label: 'Inbox', icon: 'inbox' },
   { to: '/portal/company', label: 'Bedrijf', icon: 'company' },
-  { to: '/portal/trading', label: 'Trading', icon: 'trading' },
+  { to: '/portal/runs', label: 'Opdrachten', icon: 'runs' },
 ]
 const CUSTOMERS: Section[] = [
   { to: '/portal/conversations', label: 'Gesprekken', icon: 'conversations' },
   { to: '/portal/forms', label: 'Formulieren', icon: 'forms' },
   { to: '/portal/documents', label: 'Voorstellen', icon: 'documents' },
   { to: '/portal/knowledge', label: 'Kennisbank', icon: 'knowledge' },
+]
+const LAB: Section[] = [
+  { to: '/portal/trading', label: 'Trading', icon: 'trading' },
+  { to: '/portal/trading/lab', label: 'Strategielab', icon: 'lab' },
 ]
 const RECORDS: Section[] = [
   { to: '/portal/reports', label: 'Rapporten', icon: 'reports' },
@@ -32,8 +36,9 @@ const RECORDS: Section[] = [
 const EXPORTS: Section = { to: '/portal/exports', label: 'Exporteren', icon: 'exports' }
 const TEAM: Section = { to: '/portal/team', label: 'Team', icon: 'team' }
 
+/** A page belongs to one section: the inbox is not the parent of everything, and the desk not of the lab. */
 const contains = (to: string, path: string) =>
-  to === '/portal' ? path === to : path === to || path.startsWith(`${to}/`) || (to === '/portal/company' && path.startsWith('/portal/agents/'))
+  to === '/portal' ? path === to : to === '/portal/trading' && path.startsWith('/portal/trading/lab') ? false : path === to || path.startsWith(`${to}/`) || (to === '/portal/company' && path.startsWith('/portal/agents/'))
 
 export function PortalLayout() {
   const { user, logout, can } = useAuth()
@@ -44,6 +49,7 @@ export function PortalLayout() {
 
   const groups: { title: string; sections: Section[] }[] = [
     { title: 'Klantcontact', sections: CUSTOMERS },
+    { title: 'Eigen lab, op papier', sections: LAB },
     { title: 'Verslag', sections: can('export-data') ? [...RECORDS, EXPORTS] : RECORDS },
     ...(can('manage-users') ? [{ title: 'Beheer', sections: [TEAM] }] : []),
   ]

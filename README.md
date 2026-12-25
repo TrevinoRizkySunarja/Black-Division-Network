@@ -12,12 +12,17 @@
 
 # Black Division
 
-A team of three AI agents that runs customer service for a small business. The chatbot answers from the
-business's own knowledge base, hands anything risky to a person, and nothing goes out by email until the
-owner approves it, from the web portal or from a phone. At 07:00 the owner gets a one-page report.
+A small company in nine parts, each with its own team of AI agents and one person who approves the work. Eight
+parts serve customers: AI chatbots, software and apps, research, marketing and sales, administration,
+advertising, faceless media, data analysis, and books. The ninth, trading, is a private lab that only uses paper
+money and is not for sale. Nothing goes out until the owner approves it, from the web portal or from a phone. At
+07:00 the owner gets a one-page report.
 
 ## What it does
 
+- **Assignments for a team.** Give one of the eight teams a brief. Tracker collects what is known, Predictor
+  estimates what will work, Commander decides on the plan, Maker writes the result and Reflector checks it, with at
+  most one revision. The owner approves or rejects the draft. The team cannot browse the web or send anything.
 - **Chat widget** for the business website. Answers questions from the knowledge base. Every number in an
   answer (price, time, percentage) must appear in the source text, or the bot hands the chat to a person.
 - **Handoff** with a short form (name, email, consent). The owner's approved reply shows up in the chat and
@@ -29,12 +34,17 @@ owner approves it, from the web portal or from a phone. At 07:00 the owner gets 
 - **Morning report** at 07:00 (Europe/Amsterdam), or on demand.
 - **FAQ suggestions**: a question that goes unanswered 3 times in 7 days becomes a draft FAQ entry for the owner.
 - **Activity feed** that shows the agents talking to each other.
-- **Company map** (Bedrijf): 8 departments with 41 agents. Each agent has one job, a written workflow, a status and
-  an on/off switch. Ten of them run today: the three chat agents, the retention clean-up and the six paper trading
-  agents. The other 31 have a written workflow only, and the map says so.
+- **Company map** (Bedrijf): 9 departments with 52 agents. Each agent has one job, a written workflow, a status and
+  an on/off switch. Fifteen of them run by themselves today; the others work when you give their team an assignment
+  or wait for a tool, and the map says which.
 - **Paper trading desk**: six agents practise on BTC and ETH in euros with 10,000 euro of fake money and public
   market data. Fees and spread are counted, and Risk can block every new trade. It is an experiment on paper: it
   places no real orders, and nothing it shows is advice.
+- **Strategy lab**: tests known trading rules on historical BTC and ETH candles, with costs, on periods the rule was
+  not tuned on, and says how strong the evidence is. The first full run found no evidence for any of the 72 tests.
+  See [docs/strategy-lab.md](docs/strategy-lab.md).
+- **Website as a film**: the public site is one scroll through nine 3D worlds. Every world has its own page with
+  steps, prices and questions. Visitors who ask for less motion get still pictures.
 - **Dark "night operations" theme** with a light mode toggle, bottom right.
 
 ## How it fits together
@@ -47,7 +57,7 @@ flowchart LR
   W --> A[api/ Laravel: data, auth, roles, approvals]
   M --> A
   A <-->|HTTP + service token| AG
-  subgraph AG[agents/ FastAPI: customer department]
+  subgraph AG[agents/ FastAPI: chatbots department]
     T[Tracker] <-->|bus| C[Commander]
     P[Predictor] <-->|bus| C
   end
@@ -58,10 +68,11 @@ flowchart LR
 | Folder | Stack | Job |
 |---|---|---|
 | `api/` | Laravel 13, Sanctum, Pest | Owns all data. Public chat/contact endpoints, owner API, roles, approvals, report, retention, company register, paper trading ledger |
-| `agents/` | Python 3.12+, FastAPI, BM25, Anthropic SDK | Tracker logs and spots repeats, Predictor scores risk and confidence, Commander answers, hands off or proposes. Also runs the paper trading desk |
+| `agents/` | Python 3.12+, FastAPI, BM25, Anthropic SDK | Tracker logs and spots repeats, Predictor scores risk and confidence, Commander answers, hands off or proposes. Also runs the team assignments, the paper trading desk and the strategy lab |
 | `web/` | React 19, Vite, Tailwind, Vitest | Black Division's own website with the chat widget and contact form, the embeddable `widget.js` for client sites, and the owner portal |
 | `mobile/` | Expo SDK 58, expo-router, Jest | Owner app: approvals, morning report, activity |
 | `docs/` | | [API contract](docs/api-contract.md), [architecture](docs/architecture.md), [security](docs/security.md), [privacy](docs/privacy.md), [business model canvas](docs/business-model-canvas.md), design spec and plan |
+| `studio/` | Blender 5.3, Python | Scripts that build the 3D objects and pictures of the nine worlds. Only needed to change them |
 | `brand/` | | Logo, profile photo, banner |
 
 ## Quick start (Windows)
@@ -101,7 +112,13 @@ npm run dev                          # http://localhost:5173 (site) and /portal
 ```
 
 ```powershell
-# 4. Morning report scheduler (optional, new terminal)
+# 4. Queue worker, needed for team assignments (new terminal)
+cd api
+php artisan queue:work
+```
+
+```powershell
+# 5. Morning report scheduler (optional, new terminal)
 cd api
 php artisan schedule:work
 ```
@@ -115,14 +132,15 @@ page shows the last known account.
 
 **Real AI answers:** the agents run on a free offline stand-in model by default (`LLM_PROVIDER=fake`). For
 Claude, run `ant auth login` (or set `ANTHROPIC_API_KEY`) and set `LLM_PROVIDER=anthropic` in `agents/.env`.
-The default model is `claude-opus-5-5`; `claude-haiku-5-5` is cheaper. Calls are capped at 500 per day.
+The default model is `claude-opus-5-5`; `claude-haiku-5-5` is cheaper. Calls are capped at 500 per day, and team
+assignments can use at most 60% of that, so the chat keeps working.
 
 ## Roles
 
 | Role | Can |
 |---|---|
 | Viewer | Read everything: inbox, chats, forms, knowledge base, reports, activity |
-| Manager | Viewer + approve or reject actions, edit the knowledge base |
+| Manager | Viewer + approve or reject actions, edit the knowledge base, give a team an assignment |
 | Director | Manager + generate reports, export data, switch agents on or off, edit workflows, reset the paper account |
 | Owner | Director + manage the team and roles |
 
@@ -156,15 +174,10 @@ The release process (OTAP stages, smoke test, acceptance and production checklis
 
 ## Roadmap
 
-Planned as separate modules, each with its own design first:
-
-- The workflows that are written but not running yet, one department at a time. Contracts and documents come first.
-- Books for Amazon KDP, following KDP's content and AI-disclosure rules.
-- Image and video pipeline on existing models and APIs.
-- Dropshipping and e-commerce flows.
-- Idea generation, a data-analyst agent, an upkeep agent and an engineering agent team.
-- Hub board with live KPIs, kanban columns, charts and progress rings.
-- Contract and template library (PDF/DOCX), a shared form inbox, Excel export and import.
+- Hosting with a mail service, so client links, mail and logins work outside the owner's own PC.
+- Sending proposals by mail, and agreements once a lawyer has written the text.
+- Tools for the agents that still wait for one, one department at a time.
+- Analyst and upkeep agents.
 
 ## Licence
 

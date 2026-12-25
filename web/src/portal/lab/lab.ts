@@ -47,12 +47,18 @@ export const SORTS: { key: SortKey; label: string }[] = [
 ]
 export const isSortKey = (key: string | null): key is SortKey => SORTS.some((s) => s.key === key)
 
-/** Empty values always go last. Equal verdicts are ordered by the low end of the interval: the careful side of the evidence. */
+/** The lab calls no verdict under this many trades. */
+const ENOUGH = 30
+
+/** Empty values always go last. Equal verdicts: tests with enough trades first, then by the low end of the interval
+ *  (the careful side of the evidence), so a few lucky trades never lead the list. */
 export function sorted(rows: LabRow[], { key, down }: Sort): LabRow[] {
   const low = (r: LabRow) => r.interval?.[0] ?? -Infinity
+  const weight = (a: LabRow, b: LabRow) =>
+    VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict] || Math.min(a.trades, ENOUGH) - Math.min(b.trades, ENOUGH) || (low(a) === low(b) ? 0 : low(a) - low(b))
   return [...rows].sort((a, b) => {
     if (key === 'name') return a.name.localeCompare(b.name, 'nl') * (down ? -1 : 1)
-    if (key === 'verdict') return (VERDICT_RANK[a.verdict] - VERDICT_RANK[b.verdict] || (low(a) === low(b) ? 0 : low(a) - low(b))) * (down ? -1 : 1)
+    if (key === 'verdict') return weight(a, b) * (down ? -1 : 1)
     const [x, y] = [a[key], b[key]]
     if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1
     return (x - y) * (down ? -1 : 1)

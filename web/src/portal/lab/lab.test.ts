@@ -31,3 +31,9 @@ it('makes round ticks and finds the candle of a moment', () => {
   expect([0, 10, 15, 99].map((t) => indexAt([10, 20, 30], t))).toEqual([0, 0, 0, 2])
   expect([step('ArrowRight', 4, 5), step('PageUp', 4, 5), step('Home', 4, 5), step('a', 4, 5)]).toEqual([5, 5, 0, null])
 })
+
+it('never puts a handful of lucky trades above a test with enough of them', () => {
+  const row = (id: string, trades: number, low: number) => ({ ...lab.results[0], id, verdict: 'none' as const, trades, interval: [low, low + 0.05] as [number, number] })
+  const rows = [row('lucky', 7, 0.022), row('enough', 41, -0.004), row('many', 90, -0.002), row('some', 26, -0.006)]
+  expect(sorted(rows, { key: 'verdict', down: true }).map((r) => r.id)).toEqual(['many', 'enough', 'some', 'lucky'])
+})

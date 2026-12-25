@@ -23,13 +23,15 @@ function parse(source: string): Block[] {
       code.push(raw)
       continue
     }
-    const line = raw.trim()
+    const line = raw.trim().replace(/^(>\s*)+/, '') // a quote reads as a normal line
     // Skip blanks, horizontal rules and the ruler under a table head.
     if (!line || /^[-*_]{3,}$/.test(line) || /^\|?[\s:|-]+\|[\s:|-]*$/.test(line)) continue
     const heading = /^#{1,6}\s+(.*)$/.exec(line)
     const bullet = /^[-*]\s+(.*)$/.exec(line)
     const numbered = /^(\d+)[.)]\s+(.*)$/.exec(line)
+    const task = /^\[([ xX])\]\s+(.*)$/.exec(bullet?.[1] ?? '')
     if (heading) blocks.push({ kind: 'heading', text: inline(heading[1]) })
+    else if (task) blocks.push({ kind: 'bullet', text: `${task[1] === ' ' ? '☐' : '☑'} ${inline(task[2])}` })
     else if (bullet) blocks.push({ kind: 'bullet', text: `▸ ${inline(bullet[1])}` })
     else if (numbered) blocks.push({ kind: 'numbered', text: `${numbered[1]}. ${inline(numbered[2])}` })
     else if (line.startsWith('|')) blocks.push({ kind: 'text', text: inline(line.replace(/^\||\|$/g, '').split('|').map((cell) => cell.trim()).join(' · ')) })

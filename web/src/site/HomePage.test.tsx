@@ -27,6 +27,11 @@ describe('HomePage without 3D', () => {
     expect(screen.getByRole('form', { name: /contactformulier/i })).toBeInTheDocument()
   })
 
+  it('has one footer, next to the main part, so a screen reader can jump to it', () => {
+    open()
+    expect(screen.getByRole('main')).not.toContainElement(screen.getByRole('contentinfo'))
+  })
+
   it('links every world to its own page', () => {
     open()
     for (const w of WORLDS) {

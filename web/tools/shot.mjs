@@ -21,7 +21,8 @@ await send('Runtime.enable'); await send('Network.enable'); await send('Page.ena
 const mobile = flags.includes('mobile')
 await send('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: mobile ? 2 : 1, mobile })
 if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true })
-if (flags.includes('reduced')) await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+// Always set: headless Edge otherwise follows the animation setting of this PC.
+await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: flags.includes('reduced') ? 'reduce' : 'no-preference' }] })
 await send('Page.navigate', { url }); await wait(4500)
 const shot = async (name) => writeFileSync(`${prefix}-${name}.jpg`, Buffer.from((await send('Page.captureScreenshot', { format: 'jpeg', quality: 70 })).data, 'base64'))
 for (const [i, stop] of stops.split(',').entries()) {

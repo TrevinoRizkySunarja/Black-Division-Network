@@ -86,7 +86,13 @@ html:has(.site) {
   pointer-events: none;
 }
 /* over the contact form the bar needs a ground of its own */
-:root:has(.w-film[data-after]) .site-header { background: rgb(6 6 5 / 0.94); }
+:root:has(.w-film[data-after]) .site-header,
+.site-world > .site-header { background: rgb(6 6 5 / 0.94); }
+/* On a page of one world the bar is clear over the picture at the top, and closes before the text gets there. */
+@supports (animation-timeline: scroll()) {
+  .site-world > .site-header { animation: site-header-close linear both; animation-timeline: scroll(root); animation-range: 0 14rem; }
+  @keyframes site-header-close { from { background-color: rgb(6 6 5 / 0); } }
+}
 .site-header > * > * {
   pointer-events: auto;
 }

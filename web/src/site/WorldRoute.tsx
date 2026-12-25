@@ -12,7 +12,7 @@ export default function WorldRoute() {
   const { key } = useParams()
   if (!isWorldKey(key)) return <Navigate to="/" replace />
   return (
-    <div id="top" className="site site-night">
+    <div id="top" className="site site-night site-world">
       <SiteHeader brand={brand} />
       <WorldPage worldKey={key} />
       <SiteFooter brand={brand} />

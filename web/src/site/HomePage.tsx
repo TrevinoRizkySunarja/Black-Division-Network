@@ -52,12 +52,7 @@ export function HomePage() {
     requestAnimationFrame(() => chat.current?.querySelector<HTMLInputElement>('input')?.focus())
   }
 
-  const rest = (
-    <>
-      <ContactBeat onOpenChat={openChat} />
-      <SiteFooter brand={brand} motion={webgl && !broken ? { on: film, set: play } : undefined} />
-    </>
-  )
+  const rest = <ContactBeat onOpenChat={openChat} />
   return (
     // The handler only turns clicks on real links into a cut; keyboard use arrives as a click as well.
     <div id="top" className="site site-night w-site bd-page-in" onClick={onLinkClick}>
@@ -75,6 +70,7 @@ export function HomePage() {
             </WorldsStills>
           )}
       </main>
+      <SiteFooter brand={brand} motion={webgl && !broken ? { on: film, set: play } : undefined} />
       <Opening still={!film} />
       <div ref={chat} className="site-chat"><ChatWidget widgetKey={widgetKey} /></div>
     </div>

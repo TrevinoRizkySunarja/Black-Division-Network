@@ -53,6 +53,9 @@ vec3 flood(vec2 uv) {
   float core = exp(-dist * mix(9., 1.6, clamp(uT * 1.7, 0., 1.)));
   vec3 glow = mix(uAccentA * 1.05, uLightA * 1.12, clamp(core * 1.5 + ray * .22, 0., 1.));
   glow = mix(glow, uAccentB * .95, smoothstep(.42, .85, uT));
+  // bright at the object, deep colour towards the edges: the film is dark, so a full bright frame would hurt the eyes
+  float near = exp(-dist * 3.);
+  glow = pow(glow, vec3(mix(2.6, 1.1, near))) * mix(.045, .62, near) * (.6 + .8 * ray);
   vec3 c = mix(a, glow, lit);
   float open = smoothstep(back, back - .3 * clamp(out2 * 2., 0., 1.), dist);
   float rim = open * (1. - open) * 4.;

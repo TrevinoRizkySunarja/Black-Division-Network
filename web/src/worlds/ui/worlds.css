@@ -504,6 +504,6 @@
 }
 /* a short phone: the five roles say it, the introduction above them would run into the menu */
 @media (max-width: 767px) and (max-height: 740px) {
-  .w-still-team > .w-lead { display: none; }
+  .w-still-team > .w-lead, .w-together-head p { display: none; }
   .w-still-team { gap: 0.35rem; }
 }

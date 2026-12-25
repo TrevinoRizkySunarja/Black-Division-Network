@@ -8,6 +8,7 @@ use App\Models\AgentEvent;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
 use App\Models\PaperEquityPoint;
+use App\Models\TeamRun;
 use Illuminate\Console\Command;
 
 /** AVG retention: delete personal data older than the retention period, except what an open action still needs. */
@@ -17,7 +18,7 @@ class Prune extends Command
 
     protected $signature = 'blackdivision:prune';
 
-    protected $description = 'Delete chats, contact submissions and events older than the retention period';
+    protected $description = 'Delete chats, contact submissions, assignments and events older than the retention period';
 
     public function handle(): int
     {
@@ -31,17 +32,19 @@ class Prune extends Command
         $events = AgentEvent::where('created_at', '<', $cutoff)->delete();
         // Decided actions hold emails, questions and replies too; open ones stay until decided.
         $actions = Action::where('status', '!=', 'pending')->where('created_at', '<', $cutoff)->delete();
+        // A brief can name people, and the steps repeat it (they go along by foreign key). What still waits stays.
+        $teamRuns = TeamRun::whereIn('status', ['approved', 'rejected', 'failed'])->where('created_at', '<', $cutoff)->delete();
         // The paper equity curve keeps 90 days (not personal data, so not tied to the retention setting).
         $equityPoints = PaperEquityPoint::where('at', '<', now()->subDays(self::EQUITY_DAYS))->delete();
 
         // The morning report's Archief section reads these counts.
         AgentEvent::record('archivist', 'archive.pruned',
-            "Bewaartermijn: {$conversations} gesprekken, {$submissions} formulieren, {$events} events, {$actions} acties en {$equityPoints} equity-punten verwijderd.",
+            "Bewaartermijn: {$conversations} gesprekken, {$submissions} formulieren, {$events} events, {$actions} acties, {$teamRuns} opdrachten en {$equityPoints} equity-punten verwijderd.",
             ['conversations' => $conversations, 'contact_submissions' => $submissions, 'events' => $events, 'actions' => $actions,
-                'equity_points' => $equityPoints, 'retention_days' => (int) config('blackdivision.retention_days')]);
-        Agent::where('key', 'backoffice.archivist')->update(['last_run_at' => now()]);
+                'team_runs' => $teamRuns, 'equity_points' => $equityPoints, 'retention_days' => (int) config('blackdivision.retention_days')]);
+        Agent::all()->first(fn (Agent $agent) => $agent->slug() === 'archivist')?->update(['last_run_at' => now()]);
 
-        $this->info("Pruned {$conversations} conversations, {$submissions} contact submissions, {$events} events, {$actions} actions, {$equityPoints} equity points.");
+        $this->info("Pruned {$conversations} conversations, {$submissions} contact submissions, {$events} events, {$actions} actions, {$teamRuns} assignments, {$equityPoints} equity points.");
 
         return self::SUCCESS;
     }

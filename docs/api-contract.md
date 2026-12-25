@@ -11,6 +11,7 @@ Copy it into `docs/api-contract.md` in Task 1. JSON everywhere. Timestamps are I
 | `POST /v1/chat` | `{"conversation_id":int,"session_id":str,"message":str}` | `{"decision":"answer"\|"handoff","reply":str,"confidence":float,"flags":[str],"suggested_reply":str\|null}` |
 | `POST /v1/contact` | `{"submission_id":int,"name":str,"email":str,"message":str}` | `{"suggested_reply":str,"flags":[str]}` |
 | `POST /v1/report` | `{"date":"YYYY-MM-DD"}` | `{"markdown":str}` |
+| `POST /v1/team-runs` | `{"run_id":uuid,"department","title","brief","workflows":{"tracker","predictor","commander","maker","reflector"}}` | 202; the team works in the background and reports on `/api/service/team-runs`. Too busy → 503 |
 
 Wrong or missing token → 401 `{"detail":"invalid service token"}`.
 
@@ -57,6 +58,25 @@ strings in responses; requests may send strings or numbers.
   first three carry `position_id` in the payload, and `opened` and `stop_moved` also carry `stop_price`. Equity points and
   snapshots add none, except that a change of the news state adds `trading.news_loud` or `trading.news_quiet`.
 
+**Strategy lab, agents → Laravel**: `PUT /api/service/trading/lab` with `{"made_at":ISO,"results":[Result]}` → 200
+`{"data":{"results":int}}`. It replaces the whole previous set and adds a `trading.lab` event. See "Strategy lab" below.
+
+**Team runs, agents → Laravel** (header `X-Service-Token`)
+
+| Method + path | Request | Response |
+|---|---|---|
+| `PUT /api/service/team-runs/{uuid}` | `{"status":"running"\|"review"\|"failed","result"?,"error"?}`; `review` needs a `result` | 200 `{"data":{"uuid","status"}}` |
+| `PUT /api/service/team-runs/{uuid}/steps/{position}` | `{"role","agent","status":"running"\|"done"\|"failed","output"?,"verdict"?}`; `done` needs an `output`, and from a reflector a `verdict` (`approved` or `revise`) | same |
+
+- Positions 1 to 5 are tracker, predictor, commander, maker, reflector. Positions 6 (maker) and 7 (reflector) are the one
+  revision; they only exist after step 5 said `revise`.
+- Repeating a call gives 200 and changes nothing: the first text counts. A call that would go backwards gives 409: a
+  run that already ended, a step that is done, a step before the one before it is done, or `review` before the steps
+  are done. On 404 or 409 the agents stop working on the run.
+- `output` and `result` hold at most 100,000 characters, `error` 2,000.
+- Every call is a sign of life. A run that is silent for 15 minutes becomes `failed`
+  (`blackdivision:expire-team-runs`, every minute from the scheduler). Starting a run needs a queue worker.
+
 **Public** (browser widget; `key` = `BD_WIDGET_KEY`; throttle chat 20/min/IP, contact 5/min/IP)
 
 | Method + path | Request | Response |
@@ -85,6 +105,11 @@ strings in responses; requests may send strings or numbers.
 | `GET /api/departments/{key}` | one department with its agents (no workflow text); unknown → 404 |
 | `GET /api/agents/{key}` | one agent with its workflow and last 20 events; `key` includes the department, e.g. `trading.entry` |
 | `PATCH /api/agents/{key}` | director and owner (`manage-agents`): `{"enabled"?:bool,"workflow"?:str≤5000}`, at least one → 200 `{"agent"}`. Switching off a locked agent → 422 |
+| `GET /api/team-runs?department=&status=&page=` | assignments, newest first, 20 per page, without `steps` and `result`. Both filters are optional |
+| `GET /api/team-runs/{uuid}` | `{"data":Run}`, see below |
+| `POST /api/team-runs` | manager, director and owner (`run-teams`), 10 per hour per person: `{"department","title"≤160,"brief"≤4000}` → 201 `{"data":Run}`. 422 on `department` when it is unknown, is `trading`, or has one of its five switched off |
+| `POST /api/team-runs/{uuid}/approve`, `POST /api/team-runs/{uuid}/reject` | `approve-actions`; reject needs `{"reason"≤1000}` → 200 `{"data":Run}`; 409 unless the status is `review`. Approving marks the draft approved and sends nothing |
+| `GET /api/trading/lab`, `GET /api/trading/lab/{id}` | the strategy lab, see below |
 | `GET /api/trading` | the paper trading desk, see below |
 | `POST /api/trading/reset` | director and owner, 3 per hour → 200, same shape as `GET /api/trading`. Closes open positions at the last price without a fee and sets the account to 10,000. Nothing is deleted: totals, trade log and curve count from the reset |
 
@@ -94,16 +119,16 @@ Every role can read these. A role without the ability gets 403 on the writes.
 // GET /api/company
 {
   "tools": [{"key": "inbox", "name": "Inbox", "status": "internal", "note": "Chat en formulieren van de website"}],
-  "claude": {"agents_total": 41, "agents_enabled": 41, "agents_running": 10},
-  "departments": [{"key": "sales", "name": "Sales", "mission": "...", "total": 5, "enabled": 5,
-                   "status": {"running": 0, "ready": 4, "needs_tool": 1}, "pending_approvals": 0}],
+  "claude": {"agents_total": 52, "agents_enabled": 52, "agents_running": 15},
+  "departments": [{"key": "chatbots", "name": "AI-chatbots", "mission": "...", "accent": "#A6CF6A", "for_sale": true,
+                   "total": 5, "enabled": 5, "status": {"running": 3, "ready": 2, "needs_tool": 0}, "pending_approvals": 0}],
   "knowledge": {"faq": 12, "sop": 0, "pricing": 2, "brand_voice": 1, "policy": 1, "contract": 0}  // active entries
 }
 
 // GET /api/departments/{key}
 {
   "department": {"key": "trading", "name": "Trading (papier)", "mission": "..."},
-  "agents": [{"key": "trading.risk", "slug": "risk", "name": "Risk", "job": "...", "trigger": "...", "tools": [],
+  "agents": [{"key": "trading.risk", "slug": "risk", "role": "specialist", "name": "Risk", "job": "...", "trigger": "...", "tools": [],
               "needs_approval": false, "status": "running", "enabled": true,
               "locked": true, "locked_reason": "veiligheid", "last_run_at": null}]
 }
@@ -132,6 +157,11 @@ Every role can read these. A role without the ability gets 403 on the writes.
 ```
 
 - Tool `status` ∈ `connected, internal, not_connected`; agent `status` ∈ `running, ready, needs_tool`.
+- The nine departments, in site order: `chatbots, software, growth, admin, ads, faceless, data, books, trading`. Only
+  `trading` is not `for_sale`.
+- Agent `role` ∈ `tracker, predictor, commander, maker, reflector, specialist`, listed in that order. The slug is
+  `<department>_<role>`, except `tracker`, `predictor` and `commander` of `chatbots`, which also run the live chat.
+- Departments and agents that left the register are archived: they are in no list, count or report, and give 404.
 - `pending_approvals` counts pending actions whose `proposed_by` is the slug of one of the department's agents.
 - `positions_closed` holds the last 50 and `equity_curve` the last 7 days, both since the last reset.
 - Without a snapshot from the last 10 minutes, `mark_price` is the entry price and `news` and `risk` are `null`.
@@ -140,6 +170,56 @@ Every role can read these. A role without the ability gets 403 on the writes.
 - `marks_stale` is `true` when a position is open and its price is missing or 10 minutes old or older. `equity`,
   `pnl_today`, `pnl_total` and `unrealised_pnl` can then hide a loss, so a screen must show a warning with them. The
   morning report uses the last stored equity point instead and says since when there is no current price.
+
+## Team runs
+
+```jsonc
+// Run
+{
+  "uuid": "...", "department": "ads", "title": "...", "brief": "...",
+  "status": "review",             // queued, running, review, approved, rejected, failed
+  "result": "# Concept\n...",     // markdown, null until review
+  "error": null,                  // why it failed, in Dutch
+  "decision_note": null,          // the reason of a rejection
+  "created_at": "...", "finished_at": "...", "decided_at": null,   // finished = the team is done (review or failed)
+  "steps": [{"position": 1, "role": "tracker", "agent": "ads_tracker", "status": "done", "output": "...",
+             "verdict": null, "started_at": "...", "finished_at": "..."}]   // status: waiting, running, done, failed
+}
+```
+
+- Five steps from the start, six or seven after a revision. A draft whose second check still has points also goes to
+  `review`: the owner decides.
+- Runs show in the activity feed as `team.started`, `team.step`, `team.review`, `team.failed`, `team.approved` and
+  `team.rejected`, with `run` (the uuid) and `department` in the payload, and in the morning report under "Opdrachten".
+
+## Strategy lab
+
+Paper only. It says what a rule did on old prices and how strong the evidence is, never that it will make a profit.
+
+```jsonc
+// GET /api/trading/lab: made_at is null while there is no set yet
+{"made_at": "...", "disclaimer": "Papier, geen echt geld, geen advies", "results": [Result without candles, trades_list, equity]}
+// GET /api/trading/lab/{id}: the whole Result plus made_at and disclaimer, not wrapped in "data"
+// Result
+{
+  "id": "ema_trend:BTC-EUR:1d:long",   // always strategy:pair:timeframe:side
+  "strategy": "ema_trend", "name": "EMA-trend", "rule": "...", "pair": "BTC/EUR", "timeframe": "1d", "side": "long",
+  "from": "2025-01-01", "to": "2026-12-20", "params": {"fast": 20, "slow": 50}, "combinations": 24,
+  "net_return": 0.031, "benchmark_return": 0.12, "max_drawdown": 0.08, "benchmark_drawdown": 0.3, "trades": 41,
+  "win_rate": 0.39, "profit_factor": 1.1, "sharpe": 0.4, "mean_trade": 0.0011, "interval": [-0.004, 0.006],
+  "verdict": "none", "why": "...",
+  "candles": [[1766016000, 100, 110, 95, 105.5]],
+  "trades_list": [{"side": "long", "in_ts": 1766016000, "in_price": 100, "out_ts": 1766102400, "out_price": 102, "net": 0.0149}],
+  "equity": [[1766016000, 1, 1]]
+}
+```
+
+- The whole set is refused with 422, and the old one stays, when anything is off: a missing or unknown field, a number
+  sent as text, times out of order or in milliseconds (they are whole seconds), a high below the close.
+- Sizes: 1 to 100 results; per result at most 300 candles, 300 trades and 400 equity points. Equity starts at 1 for both
+  lines. The body may be 8 MB, whatever `post_max_size` says; a web server in front needs the same limit.
+- `win_rate`, `profit_factor`, `sharpe`, `mean_trade` and `interval` may be `null`.
+- A verdict of `weak` or `strong_so_far` needs at least 30 trades and an interval that does not go below zero.
 
 ## Proposals (module 4)
 

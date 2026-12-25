@@ -6,6 +6,7 @@ use App\Models\Agent;
 use App\Models\CompanyTool;
 use App\Models\Department;
 use App\Services\Trading\Ledger;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
@@ -13,13 +14,20 @@ use RuntimeException;
 
 /**
  * Writes the company register (departments, agents, tools) from the catalogue data file, and the one
- * paper trading account if it is missing. Idempotent: upserts on `key`, never deletes.
+ * paper trading account if it is missing. Idempotent, and it never deletes: what is no longer in the file is
+ * archived (out of sight, see HidesArchived) and comes back as it was when it returns to the file.
+ *
+ * Slugs are unique across the company, so an agent is recognised by its slug: moving one to another department
+ * keeps its row, its switch and its edited workflow.
  *
  * It never touches `enabled` (Trevino's switch) and never overwrites a workflow he edited
  * (`workflow_edited_at` set). Used by `php artisan blackdivision:sync-company` and CompanySeeder.
  */
 class CompanySync
 {
+    /** @var Collection<string, Agent> every agent row by slug, archived ones too */
+    private Collection $known;
+
     /**
      * @param  array|null  $data  the catalogue; defaults to the file at config('blackdivision.company_data')
      * @return array{departments: int, agents: int, tools: int, paper_account: bool}
@@ -39,35 +47,49 @@ class CompanySync
                 ]);
             }
 
-            $agents = 0;
-            foreach ($data['departments'] as $i => $row) {
-                $department = Department::updateOrCreate(['key' => $row['key']], [
+            // Active rows last, so they win from an archived row with the same slug.
+            $this->known = Agent::withoutGlobalScope('archived')->get()
+                ->sortBy(fn (Agent $agent) => $agent->archived_at === null)
+                ->keyBy(fn (Agent $agent) => $agent->slug());
+
+            $departments = [];
+            $agents = [];
+            foreach (array_values($data['departments']) as $i => $row) {
+                $department = Department::withoutGlobalScope('archived')->updateOrCreate(['key' => $row['key']], [
                     'name' => $row['name'],
                     'mission' => $row['mission'],
+                    'accent' => $row['accent'],
+                    'for_sale' => $row['for_sale'],
                     'sort' => $row['sort'] ?? $i + 1,
+                    'archived_at' => null,
                 ]);
+                $departments[] = $department->id;
 
                 foreach (array_values($row['agents']) as $j => $agentRow) {
-                    $this->syncAgent($department, $agentRow, $j + 1);
-                    $agents++;
+                    $agents[] = $this->syncAgent($department, $agentRow, $j + 1)->id;
                 }
             }
 
+            Agent::whereNotIn('id', $agents)->update(['archived_at' => now()]);
+            Department::whereNotIn('id', $departments)->update(['archived_at' => now()]);
+
             return [
                 'departments' => count($data['departments']),
-                'agents' => $agents,
+                'agents' => count($agents),
                 'tools' => count($data['tools']),
                 'paper_account' => $this->ensurePaperAccount(),
             ];
         });
     }
 
-    private function syncAgent(Department $department, array $row, int $sort): void
+    private function syncAgent(Department $department, array $row, int $sort): Agent
     {
-        $agent = Agent::firstOrNew(['key' => $department->key.'.'.$row['slug']]);
+        $agent = $this->known->get($row['slug']) ?? new Agent;
 
         $agent->fill([
             'department_id' => $department->id,
+            'key' => $department->key.'.'.$row['slug'],
+            'role' => $row['role'],
             'name' => $row['name'],
             'job' => $row['job'],
             'trigger' => $row['trigger'],
@@ -76,6 +98,7 @@ class CompanySync
             'status' => $row['status'],
             'locked' => array_key_exists($row['slug'], Agent::LOCKED),
             'sort' => $sort,
+            'archived_at' => null,
         ]);
 
         if (! $agent->exists || $agent->workflow_edited_at === null) {
@@ -86,6 +109,8 @@ class CompanySync
         }
 
         $agent->save();
+
+        return $agent;
     }
 
     /**
@@ -134,6 +159,14 @@ class CompanySync
 
         $slugs = [];
         foreach ($data['departments'] as $department) {
+            if (! preg_match('/^#[0-9A-F]{6}$/', (string) ($department['accent'] ?? ''))) {
+                throw new InvalidArgumentException("Department {$department['key']}: accent must be a hex colour such as #A6CF6A.");
+            }
+            if (! is_bool($department['for_sale'] ?? null)) {
+                throw new InvalidArgumentException("Department {$department['key']}: for_sale must be true or false.");
+            }
+
+            $roles = [];
             foreach ($department['agents'] ?? [] as $agent) {
                 $slug = (string) ($agent['slug'] ?? '');
                 if (! preg_match('/^[a-z][a-z0-9_]*$/', $slug)) {
@@ -143,6 +176,15 @@ class CompanySync
                     throw new InvalidArgumentException("Agent slug \"{$slug}\" is used twice; slugs are unique across the company.");
                 }
                 $slugs[$slug] = true;
+
+                $role = $agent['role'] ?? null;
+                if (! in_array($role, Agent::ROLES, true)) {
+                    throw new InvalidArgumentException("Agent {$slug}: unknown role.");
+                }
+                if ($role !== 'specialist' && isset($roles[$role])) {
+                    throw new InvalidArgumentException("Department {$department['key']}: two agents with the role {$role}.");
+                }
+                $roles[$role] = true;
 
                 if (! in_array($agent['status'] ?? null, Agent::STATUSES, true)) {
                     throw new InvalidArgumentException("Agent {$slug}: unknown status.");

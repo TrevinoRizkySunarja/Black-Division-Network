@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HidesArchived;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -11,7 +12,15 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Agent extends Model
 {
+    use HidesArchived;
+
     public const STATUSES = ['running', 'ready', 'needs_tool'];
+
+    /** The five that every department has, in the order a job goes round. */
+    public const TEAM_ROLES = ['tracker', 'predictor', 'commander', 'maker', 'reflector'];
+
+    /** A specialist does one thing next to the team and is not part of a team run. */
+    public const ROLES = [...self::TEAM_ROLES, 'specialist'];
 
     /**
      * Agents that can never be switched off, with the reason the UI shows ("vergrendeld: <reason>").
@@ -31,8 +40,8 @@ class Agent extends Model
     public const WORKFLOW_MAX = 5000;
 
     protected $fillable = [
-        'department_id', 'key', 'name', 'job', 'trigger', 'tools', 'needs_approval', 'status',
-        'enabled', 'locked', 'workflow', 'workflow_edited_at', 'last_run_at', 'sort',
+        'department_id', 'key', 'role', 'name', 'job', 'trigger', 'tools', 'needs_approval', 'status',
+        'enabled', 'locked', 'workflow', 'workflow_edited_at', 'last_run_at', 'sort', 'archived_at',
     ];
 
     protected function casts(): array
@@ -45,6 +54,7 @@ class Agent extends Model
             'workflow_edited_at' => 'datetime',
             'last_run_at' => 'datetime',
             'sort' => 'integer',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -70,6 +80,7 @@ class Agent extends Model
         return [
             'key' => $this->key,
             'slug' => $this->slug(),
+            'role' => $this->role,
             'name' => $this->name,
             'job' => $this->job,
             'trigger' => $this->trigger,

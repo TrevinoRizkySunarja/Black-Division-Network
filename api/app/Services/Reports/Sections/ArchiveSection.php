@@ -14,6 +14,7 @@ class ArchiveSection implements ReportSection
         'contact_submissions' => ['formulier', 'formulieren'],
         'events' => ['event', 'events'],
         'actions' => ['actie', 'acties'],
+        'team_runs' => ['opdracht', 'opdrachten'],
         'equity_points' => ['equity-punt', 'equity-punten'],
     ];
 

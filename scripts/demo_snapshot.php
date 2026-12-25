@@ -4,7 +4,7 @@
  * Writes web/src/demo/data.json: made-up example data in the exact shapes of the API, for the static demo on
  * GitHub Pages. It runs on a throwaway in-memory database, so nothing from a real database can end up online.
  *
- *     php scripts/demo_snapshot.php
+ *     php scripts/demo_snapshot.php [other file to write to]
  */
 
 use App\Models\Action;
@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 
-foreach (['APP_ENV' => 'local', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:', 'DB_URL' => '', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync', 'MAIL_MAILER' => 'array'] as $key => $value) {
+// A cached config (artisan config:cache) would ignore all of this, so it is pointed at a file that does not exist.
+foreach (['APP_CONFIG_CACHE' => 'bootstrap/cache/demo-snapshot-has-no-config-cache.php', 'APP_ENV' => 'local', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:', 'DB_URL' => '', 'CACHE_STORE' => 'array', 'SESSION_DRIVER' => 'array', 'QUEUE_CONNECTION' => 'sync', 'MAIL_MAILER' => 'array'] as $key => $value) {
     putenv("$key=$value");
     $_ENV[$key] = $_SERVER[$key] = $value;
 }
@@ -32,9 +33,19 @@ require "$api/vendor/autoload.php";
 $app = require "$api/bootstrap/app.php";
 $kernel = $app->make(Kernel::class);
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
-if (config('database.connections.sqlite.database') !== ':memory:') {
-    exit("Refused: this is not the in-memory database.\n");
-}
+
+// This script fills tables and rewrites the event log, so it asks the open connection itself, not only the config:
+// SQLite reports an empty file name for a database in memory. Called before the first write and before the delete.
+$onlyInMemory = function (bool $empty = false) {
+    $db = Illuminate\Support\Facades\DB::connection();
+    if ($db->getDriverName() !== 'sqlite' || $db->getDatabaseName() !== ':memory:'
+        || array_filter(array_column($db->select('PRAGMA database_list'), 'file'))
+        || ($empty && $db->select("select 1 from sqlite_master where type = 'table'"))) {
+        fwrite(STDERR, "Refused: this is not an empty in-memory database. Nothing was changed.\n");
+        exit(1);
+    }
+};
+$onlyInMemory(empty: true);
 
 // Sending a proposal stores its PDF: here in a throwaway folder.
 $files = sys_get_temp_dir().'/bd-demo-'.bin2hex(random_bytes(4));
@@ -148,6 +159,213 @@ $at(1600, function () use ($proposals, $garage, $offer, $owner) {
 $publicToken = $at(90, fn () => $proposals->send($proposals->draft($shop, $offer, $owner), $owner));
 $proposals->draft($shop, ['items' => [['key' => 'abonnement']], 'intro' => null, 'valid_days' => 14], $owner);
 
+// Three assignments that went round a team, for made-up companies. The agents service is not called.
+Illuminate\Support\Facades\Http::fake(['*/v1/team-runs' => Illuminate\Support\Facades\Http::response(['status' => 'accepted'], 202)]);
+$teams = $app->make(App\Services\Teams\TeamRuns::class);
+$round = function (int $ago, array $job, array $texts, string $result) use ($at, $teams, $owner) {
+    $run = $at($ago, fn () => $teams->start($job, $owner));
+    foreach (array_values($texts) as $i => $text) {
+        $role = $teams::ORDER[$i + 1];
+        $step = ['role' => $role, 'agent' => $run->steps->firstWhere('role', $role)->agent];
+        $at($ago - $i, fn () => $teams->step($run, $i + 1, $step + ['status' => 'running']));
+        [$output, $verdict] = is_array($text) ? $text : [$text, null];
+        $at($ago - $i - 1, fn () => $teams->step($run, $i + 1, $step + ['status' => 'done', 'output' => $output, 'verdict' => $verdict]));
+    }
+
+    return $at($ago - count($texts), fn () => $teams->report($run, 'review', $result));
+};
+
+$flap = <<<'MD'
+    # Flaptekst en opgave (voorbeeld)
+
+    ## Titel
+
+    **Groente op een balkon**: een moestuin in bakken, maand voor maand
+
+    ## Flaptekst
+
+    Je hebt een balkon en je wilt er groente op. In twaalf hoofdstukken neemt dit boek je mee, van de eerste bak tot de oogst. De zaaikalender laat per maand zien wat je kunt doen, zodat je niet te vroeg zaait en niet te laat begint.
+
+    ## Trefwoorden
+
+    zaaikalender, stadstuin, kleine tuin, tuinieren voor beginners, zelf oogsten, zaaien en oogsten, eetbaar terras
+
+    ## Opgave van AI-gebruik
+
+    | Onderdeel | Gemaakt |
+    | --- | --- |
+    | Tekst, hoofdstuk 1 tot en met 12 | Door de schrijver |
+    | Zaaikalender | Met hulp van AI, nagekeken door de schrijver |
+    | Omslag | Met AI |
+
+    ## Nog zelf doen
+
+    - Lees bij elke winkel na wat je over AI moet opgeven en waar.
+    - Vul drukkosten en winkeldeel in: [bedrag] en [percentage].
+    MD;
+$books = $round(1560, [
+    'department' => 'books', 'title' => 'Flaptekst voor een tuinboek (voorbeeld)',
+    'brief' => "Een verzonnen schrijver heeft een manuscript af: Groente op een balkon, twaalf hoofdstukken, met een zaaikalender. De tekst is zelf geschreven, de zaaikalender is met hulp van AI gemaakt, de omslag met AI.\n\nMaak een flaptekst, trefwoorden en de opgave van AI-gebruik.",
+], [
+    "**Het boek:** twaalf hoofdstukken over groente op een balkon, met een zaaikalender.\n\n**AI-gebruik:** tekst zelf geschreven, zaaikalender met hulp van AI, omslag met AI.\n\n**Wat ontbreekt:** de winkels, een ISBN, drukkosten en het manuscript zelf. De inhoud per hoofdstuk is dus niet te controleren.",
+    "De lezer woont in de stad, heeft weinig ruimte en is al eens mislukt. Sterk: een kalender maakt het bruikbaar. Zwak: er bestaan veel moestuinboeken, dus de flap moet meteen zeggen dat het om een balkon gaat. Een winkel kan vragen stellen over de omslag als het AI-gebruik niet is opgegeven. Hoe zeker: redelijk, op basis van alleen de opdracht.",
+    "1. Lezer: beginner met een balkon.\n2. Belofte: weten wat je per maand doet. Die maakt de zaaikalender waar.\n3. Een titel, een flaptekst van hooguit 80 woorden en zeven trefwoorden.\n4. De opgave van AI-gebruik in een tabel, per onderdeel.\n5. Regels van winkels niet invullen, maar op de lijst om na te lezen.",
+    str_replace('Met hulp van AI, nagekeken door de schrijver', 'Door de schrijver', $flap),
+    ["Een punt is fout, dus het gaat terug.\n\n- De opgave zegt dat de zaaikalender door de schrijver is gemaakt. Volgens de opdracht is daar AI bij gebruikt.", 'revise'],
+    $flap,
+    ['De opgave klopt nu met de opdracht. De flaptekst belooft alleen wat er volgens de opdracht in het boek staat.', 'approved'],
+], $flap);
+$at(1500, fn () => $teams->approve($books, $owner));
+
+$adv = <<<'MD'
+    # Twee advertenties (voorbeeld)
+
+    **Wat verschilt:** alleen de kop. Beeld, tekst en knop zijn gelijk.
+
+    ## Versie A
+
+    - **Kop:** Je fiets vandaag gebracht, morgen gemaakt
+    - **Tekst:** Lekke band, versleten ketting of een rem die piept? Breng je fiets voor 17:00 langs. Je krijgt eerst een prijs, dan pas gaan we aan de slag.
+    - **Knop:** Bekijk de prijzen
+
+    ## Versie B
+
+    - **Kop:** Eerst de prijs, dan pas sleutelen
+    - **Tekst:** gelijk aan versie A
+    - **Knop:** Bekijk de prijzen
+
+    ## Beeld
+
+    Een fiets aan een standaard in een lichte werkplaats, van opzij, met een hand die een ketting oplegt. Geen herkenbaar gezicht, geen merk. Is het beeld met AI gemaakt, zet dat er dan bij waar het kanaal daarom vraagt.
+
+    ## Test
+
+    Zet beide versies even lang naast elkaar. Tel hoeveel mensen op de knop drukken. Looptijd: [zelf invullen]. Bedrag: [zelf invullen].
+
+    ## Bewijs per belofte
+
+    | Belofte | Waar het vandaan komt |
+    | --- | --- |
+    | Voor 17:00 gebracht, volgende dag klaar | De opdracht |
+    | Eerst een prijs | De opdracht |
+    MD;
+$round(420, [
+    'department' => 'ads', 'title' => 'Advertentie voor de werkplaats (voorbeeld)',
+    'brief' => "Fietsenzaak De Spaak (verzonnen bedrijf) wil meer reparaties. Fietsen die voor 17:00 binnen zijn, zijn de volgende dag klaar. De klant krijgt altijd eerst een prijs.\n\nMaak twee advertenties voor sociale media die we tegen elkaar kunnen testen.",
+], [
+    "**Wat we weten**\n\n- Dienst: reparaties, voor 17:00 gebracht is de volgende dag klaar.\n- De klant krijgt altijd eerst een prijs.\n\n**Wat ontbreekt**\n\n- De prijzen zelf en de pagina waar de advertentie op uitkomt.\n- Het kanaal: maten en lengtes zijn niet te controleren.\n- Of de volgende dag ook geldt als er een onderdeel besteld moet worden.",
+    "1. **Snel weer fietsen.** Sterk: iedereen herkent het. Risico: bij een besteld onderdeel klopt het niet.\n2. **Geen verrassing bij de kassa.** Sterk: het bewijs staat in de opdracht.\n3. **Klaar voor de winter.** Zwakker: daar is geen aanbod voor.\n\nIk ben redelijk zeker over 1 en 2, omdat beide beloften in de opdracht staan. Welke beter werkt is niet te zeggen zonder test.",
+    "1. Test hoek 1 tegen hoek 2. Alleen de kop verschilt.\n2. Kop hooguit 45 tekens, tekst hooguit 160.\n3. De knop gaat naar de prijzen.\n4. Geen \"altijd binnen een dag\": gebruik de belofte zoals die in de opdracht staat.\n5. Looptijd en bedrag vult de eigenaar in.",
+    $adv,
+    ['Elke belofte staat in de opdracht en de versies verschillen alleen in de kop. Een punt om na te gaan: zeg in de winkel erbij dat een besteld onderdeel langer duurt.', 'approved'],
+], $adv);
+
+$plan = <<<'MD'
+    # Heeft de zaterdagopening geholpen? (voorbeeld)
+
+    **Antwoord:** dat is met deze cijfers nog niet te zeggen.
+
+    | | Voor (4 weken) | Na (4 weken) |
+    | --- | --- | --- |
+    | Klanten per week | 41, 38, 44, 40 | 46, 39, 47, 43 |
+    | Gemiddeld | 40,75 | 43,75 |
+
+    Het gemiddelde ligt 3 klanten per week hoger. Tussen gewone weken zit al een verschil van 6 tot 8. Een verschil van 3 kan dus ook toeval zijn.
+
+    ## Wat dit niet zegt
+
+    Er zijn maar vier weken voor en vier weken na. Vakantie, weer en een actie zijn niet meegerekend, want daar stond niets over in de opdracht.
+
+    ## Wat er nodig is
+
+    - Klanten per dag in plaats van per week, zodat te zien is of zaterdag erbij komt of de vrijdag leeghaalt.
+    - Minstens acht weken na de verandering.
+    - Dezelfde weken van vorig jaar, als die er zijn.
+    MD;
+$round(95, [
+    'department' => 'data', 'title' => 'Helpt de zaterdagopening? (voorbeeld)',
+    'brief' => "Kapsalon Lok (verzonnen bedrijf) is sinds vier weken op zaterdag open. Klanten per week ervoor: 41, 38, 44, 40. Erna: 46, 39, 47, 43. Ons rekenblad geeft een gemiddelde van 40,75 ervoor en 43,75 erna.\n\nHeeft de zaterdag extra klanten gebracht?",
+], [
+    "**Vraag:** brengt de zaterdag extra klanten? De beslissing: open blijven of niet.\n\n**Gegevens:** klanten per week, vier weken voor en vier weken na.\n\n**Wat ontbreekt:** aantallen per dag, omzet, vakanties, acties en vorig jaar.",
+    "Andere verklaringen: seizoen, een actie, of klanten die van vrijdag naar zaterdag schuiven. Vier weken is weinig: de weken verschillen onderling al 6 tot 8 klanten. Een klein verschil is hier niet van toeval te onderscheiden. Daar ben ik vrij zeker van.",
+    "1. Vergelijk de twee gemiddelden uit het rekenblad.\n2. Afspraak vooraf: pas een verschil dat groter is dan de gewone schommeling (8) telt als ja.\n3. Daaronder is het antwoord \"nog niet te zeggen\".\n4. Schrijf op welke cijfers de vraag wel kunnen beantwoorden.",
+    $plan,
+    ["Naast het rekenblad gelegd: 40,75 en 43,75 kloppen. Het verschil van 3 ligt onder de grens die vooraf is afgesproken, en het antwoord zegt dat ook.", 'approved'],
+], $plan);
+
+// A small lab set on invented prices: a coin-flip walk, so the honest answer is "no evidence".
+mt_srand(20261224);
+$lab = function (string $strategy, string $name, string $rule, string $pair, string $timeframe, float $price, int $fast, int $slow) use ($now) {
+    $width = ['1h' => 3600, '4h' => 14400, '1d' => 86400][$timeframe];
+    $count = 160;
+    $first = intdiv($now->getTimestamp(), $width) * $width - $count * $width;
+    $candles = [];
+    for ($i = 0; $i < $count; $i++) {
+        $close = round($price * (1 + (mt_rand(-1000, 1000) / 1000) * 0.016), 1);
+        $candles[] = [$first + $i * $width, $price, round(max($price, $close) * (1 + mt_rand(0, 60) / 10000), 1), round(min($price, $close) * (1 - mt_rand(0, 60) / 10000), 1), $close];
+        $price = $close;
+    }
+    $mean = fn (int $end, int $n) => array_sum(array_map(fn ($c) => $c[4], array_slice($candles, $end - $n + 1, $n))) / $n;
+
+    [$cost, $cash, $in, $trades, $equity] = [0.00275, 1.0, null, [], [[$first, 1, 1]]];
+    foreach ($candles as $i => [$ts, $open, , , $close]) {
+        // The signal of the previous close is traded on this open.
+        $up = $i > $slow && $mean($i - 1, $fast) > $mean($i - 1, $slow);
+        if ($up && $in === null) {
+            $in = [$ts, $open];
+        } elseif ($in !== null && (! $up || $i === $count - 1)) {
+            $net = $open / $in[1] * (1 - $cost) ** 2 - 1;
+            $trades[] = ['side' => 'long', 'in_ts' => $in[0], 'in_price' => $in[1], 'out_ts' => $ts, 'out_price' => $open, 'net' => round($net, 6)];
+            $cash *= 1 + $net;
+            $in = null;
+        }
+        $equity[] = [$ts + $width, round($in === null ? $cash : $cash * $close / $in[1] * (1 - $cost), 5), round($close / $candles[0][1], 5)];
+    }
+    $fall = function (int $k) use ($equity) {
+        [$top, $worst] = [0, 0];
+        foreach ($equity as $row) {
+            $top = max($top, $row[$k]);
+            $worst = max($worst, 1 - $row[$k] / $top);
+        }
+
+        return round($worst, 4);
+    };
+    $nets = array_column($trades, 'net');
+    $n = count($nets);
+    $avg = array_sum($nets) / $n;
+    $sd = sqrt(array_sum(array_map(fn ($x) => ($x - $avg) ** 2, $nets)) / ($n - 1));
+    $won = array_sum(array_filter($nets, fn ($x) => $x > 0));
+    $lost = -array_sum(array_filter($nets, fn ($x) => $x < 0));
+
+    return [
+        'id' => "$strategy:".str_replace('/', '-', $pair).":$timeframe:long", 'strategy' => $strategy, 'name' => "$name (voorbeeld)", 'rule' => $rule,
+        'pair' => $pair, 'timeframe' => $timeframe, 'side' => 'long',
+        'from' => gmdate('Y-m-d\TH:i:s\Z', $first), 'to' => gmdate('Y-m-d\TH:i:s\Z', $first + $count * $width),
+        'params' => ['fast' => $fast, 'slow' => $slow], 'combinations' => 1,
+        'net_return' => round(end($equity)[1] - 1, 4), 'benchmark_return' => round(end($equity)[2] - 1, 4),
+        'max_drawdown' => $fall(1), 'benchmark_drawdown' => $fall(2), 'trades' => $n,
+        'win_rate' => round(count(array_filter($nets, fn ($x) => $x > 0)) / $n, 4), 'profit_factor' => $lost > 0 ? round($won / $lost, 3) : null,
+        'sharpe' => round($avg / $sd * sqrt($n), 3), 'mean_trade' => round($avg, 6),
+        'interval' => [round($avg - 1.645 * $sd / sqrt($n), 6), round($avg + 1.645 * $sd / sqrt($n), 6)], 'verdict' => 'none',
+        'why' => "Voorbeeld met verzonnen koersen: $n trades is minder dan de 30 die nodig zijn voor een oordeel.",
+        'candles' => $candles, 'trades_list' => $trades, 'equity' => $equity,
+    ];
+};
+$app->make(App\Services\Trading\StrategyLab::class)->replace(['made_at' => $now->copy()->subMinutes(400)->toIso8601String(), 'results' => [
+    $lab('ema_trend', 'EMA-trend', 'Koop als het snelle gemiddelde boven het trage komt, verkoop als het eronder zakt.', 'BTC/EUR', '1d', 52000.0, 5, 15),
+    $lab('momentum', 'Momentum', 'Koop als de koers van de laatste dagen boven die van langer geleden ligt.', 'ETH/EUR', '4h', 1900.0, 4, 20),
+    $lab('desk_entry', 'Instapregel van de desk', 'De regel waarmee Entry op papier instapt, over uurcandles.', 'BTC/EUR', '1h', 55500.0, 6, 18),
+]]);
+
+// The feed is ordered by id, and the examples above were not made in order of time.
+$events = AgentEvent::orderBy('created_at')->orderBy('id')->get();
+$onlyInMemory();
+AgentEvent::query()->delete();
+$events->each(function (AgentEvent $event, int $i) {
+    $row = $event->replicate()->forceFill(['id' => 1000 + $i, 'created_at' => $event->created_at]);
+    $row->save();
+});
+
 $token = $owner->createToken('demo')->plainTextToken;
 $get = function (string $path) use ($kernel, $token, $app, $publicToken) {
     $app->make('auth')->forgetGuards();
@@ -159,7 +377,7 @@ $get = function (string $path) use ($kernel, $token, $app, $publicToken) {
     return json_decode($response->getContent(), true);
 };
 
-$paths = ['/api/me', '/api/actions?status=pending', '/api/company', '/api/conversations', '/api/events', '/api/forms', '/api/forms/assignees', '/api/knowledge', '/api/reports', '/api/stats', '/api/trading', '/api/users', '/api/documents', '/api/clients', '/api/prices', '/api/public/document'];
+$paths = ['/api/me', '/api/actions?status=pending', '/api/company', '/api/conversations', '/api/events', '/api/forms', '/api/forms/assignees', '/api/knowledge', '/api/reports', '/api/stats', '/api/team-runs', '/api/trading', '/api/trading/lab', '/api/users', '/api/documents', '/api/clients', '/api/prices', '/api/public/document'];
 $data = [];
 foreach ($paths as $path) {
     $data[$path] = $get($path);
@@ -169,6 +387,12 @@ foreach ($data['/api/company']['departments'] as $d) {
     foreach ($detail['agents'] as $a) {
         $data["/api/agents/{$a['key']}"] = $get("/api/agents/{$a['key']}");
     }
+}
+foreach ($data['/api/team-runs']['data'] as $run) {
+    $data["/api/team-runs/{$run['uuid']}"] = $get("/api/team-runs/{$run['uuid']}");
+}
+foreach ($data['/api/trading/lab']['results'] as $result) {
+    $data["/api/trading/lab/{$result['id']}"] = $get("/api/trading/lab/{$result['id']}");
 }
 foreach ($data['/api/conversations']['data'] as $c) {
     $data["/api/conversations/{$c['id']}"] = $get("/api/conversations/{$c['id']}");
@@ -183,5 +407,5 @@ if ($bad = array_filter($mails[0], fn ($m) => ! str_ends_with($m, '@example.test
     exit('Refused: address that is not made up: '.implode(', ', $bad)."\n");
 }
 $json = str_replace('Trevino', 'de eigenaar', $json);
-file_put_contents(dirname(__DIR__).'/web/src/demo/data.json', $json."\n");
+file_put_contents($argv[1] ?? dirname(__DIR__).'/web/src/demo/data.json', $json."\n");
 echo count($data).' responses, '.round(strlen($json) / 1024)." KB\n";

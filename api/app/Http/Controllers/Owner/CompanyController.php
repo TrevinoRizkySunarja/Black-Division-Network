@@ -34,6 +34,8 @@ class CompanyController extends Controller
                 'key' => $department->key,
                 'name' => $department->name,
                 'mission' => $department->mission,
+                'accent' => $department->accent,
+                'for_sale' => $department->for_sale,
                 'total' => $own->count(),
                 'enabled' => $own->where('enabled', true)->count(),
                 'status' => $status,

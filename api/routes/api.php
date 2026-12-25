@@ -39,7 +39,12 @@ Route::prefix('service')->middleware(ServiceToken::class)->group(function () {
     Route::post('trading/equity', [Service\TradingController::class, 'equity']);
     Route::post('trading/halt', [Service\TradingController::class, 'halt']);
     Route::post('trading/snapshot', [Service\TradingController::class, 'snapshot']);
+    Route::put('trading/lab', Service\LabController::class);
     Route::get('agents', Service\AgentRegistryController::class);
+
+    // Team runs: the agents report each step and the end.
+    Route::put('team-runs/{run}', [Service\TeamRunController::class, 'update'])->whereUuid('run');
+    Route::put('team-runs/{run}/steps/{position}', [Service\TeamRunController::class, 'step'])->whereUuid('run')->where('position', '[1-7]');
 });
 
 // Owner: portal (cookie session) and mobile app (bearer token).
@@ -65,6 +70,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('departments/{department:key}', [Owner\DepartmentController::class, 'show']);
     Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show']);
     Route::get('trading', [Owner\TradingController::class, 'show']);
+    Route::get('trading/lab', [Owner\LabController::class, 'index']);
+    Route::get('trading/lab/{result:key}', [Owner\LabController::class, 'show']);
+    Route::get('team-runs', [Owner\TeamRunController::class, 'index']);
+    Route::get('team-runs/{run}', [Owner\TeamRunController::class, 'show'])->whereUuid('run');
     Route::get('prices', [Owner\PriceItemController::class, 'index']);
     Route::get('documents', [Owner\DocumentController::class, 'index']);
     Route::get('documents/{document}', [Owner\DocumentController::class, 'show']);
@@ -83,7 +92,10 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('can:approve-actions')->group(function () {
         Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);
         Route::post('actions/{action}/reject', [Owner\ActionController::class, 'reject']);
+        Route::post('team-runs/{run}/approve', [Owner\TeamRunController::class, 'approve'])->whereUuid('run');
+        Route::post('team-runs/{run}/reject', [Owner\TeamRunController::class, 'reject'])->whereUuid('run');
     });
+    Route::post('team-runs', [Owner\TeamRunController::class, 'store'])->middleware(['can:run-teams', 'throttle:10,60,team-runs']);
     Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware(['can:generate-reports', 'throttle:6,1']);
     Route::get('exports/{type}', Owner\ExportController::class)->middleware(['can:export-data', 'throttle:exports']);
     Route::patch('agents/{agent:key}', [Owner\AgentController::class, 'update'])->middleware('can:manage-agents');

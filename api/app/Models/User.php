@@ -21,9 +21,9 @@ class User extends Authenticatable
     /** What each role may do (checked with Gates, see AppServiceProvider). */
     public const ABILITIES = [
         'viewer' => [],
-        'manager' => ['approve-actions', 'manage-knowledge', 'manage-forms'],
-        'director' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents', 'send-documents'],
-        'owner' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents', 'send-documents'],
+        'manager' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'run-teams'],
+        'director' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents', 'send-documents', 'run-teams'],
+        'owner' => ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents', 'send-documents', 'run-teams'],
     ];
 
     /** @use HasFactory<UserFactory> */

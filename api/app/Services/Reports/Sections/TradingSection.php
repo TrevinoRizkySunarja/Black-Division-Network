@@ -4,17 +4,19 @@ namespace App\Services\Reports\Sections;
 
 use App\Http\Controllers\Owner\TradingController;
 use App\Models\AgentEvent;
+use App\Models\LabResult;
 use App\Models\PaperAccount;
 use App\Models\PaperPosition;
 use App\Services\Trading\Dec;
 use App\Services\Trading\Ledger;
+use App\Services\Trading\StrategyLab;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /** What the paper agents did in the last 24 hours. It describes; it never recommends a trade. */
 class TradingSection implements ReportSection
 {
-    public function __construct(private readonly Ledger $ledger) {}
+    public function __construct(private readonly Ledger $ledger, private readonly StrategyLab $lab) {}
 
     public function title(): string
     {
@@ -22,6 +24,24 @@ class TradingSection implements ReportSection
     }
 
     public function lines(CarbonImmutable $from, CarbonImmutable $to): array
+    {
+        $desk = $this->desk($from, $to);
+        $madeAt = LabResult::query()->value('made_at');
+        // A quiet desk only gets a section when the lab has something new.
+        if ($desk === [] && ! $madeAt?->between($from, $to)) {
+            return [];
+        }
+
+        return [
+            ...$desk,
+            ...($madeAt === null ? [] : ['- Strategielab ('.$this->local($madeAt, 'd-m H:i').'): '.$this->lab->tally()]),
+            '',
+            TradingController::DISCLAIMER,
+        ];
+    }
+
+    /** @return list<string> */
+    private function desk(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $account = PaperAccount::query()->orderBy('id')->first();
         if ($account === null) {
@@ -66,8 +86,6 @@ class TradingSection implements ReportSection
             '- Risk-stop (dagverlies): '.$this->times($halts, fn (AgentEvent $e) => isset($e->payload['until'])
                 ? 'tot '.$this->local($e->payload['until'], 'd-m H:i') : null),
             '- Nieuws luid: '.$this->times($loud, fn (AgentEvent $e) => $this->local($e->created_at, 'H:i')),
-            '',
-            TradingController::DISCLAIMER,
         ];
     }
 

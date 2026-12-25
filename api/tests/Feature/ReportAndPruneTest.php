@@ -2,13 +2,17 @@
 
 use App\Models\Action;
 use App\Models\AgentEvent;
+use App\Models\ChatMessage;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
 use App\Models\Report;
+use App\Models\TeamRun;
+use App\Models\TeamStep;
 use App\Models\User;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 it('report command stores markdown from agents', function () {
     Http::fake(['agents.test/v1/report' => Http::response(['markdown' => "# Rapport\n- 3 chats"])]);
@@ -68,7 +72,7 @@ it('prune removes only rows older than 90 days', function () {
     expect(Conversation::pluck('session_id')->all())->toBe(['session-new-0000001'])
         ->and(ContactSubmission::pluck('name')->all())->toBe(['B'])
         ->and(AgentEvent::where('type', '!=', 'archive.pruned')->pluck('summary')->all())->toBe(['new'])
-        ->and(\App\Models\ChatMessage::count())->toBe(0);
+        ->and(ChatMessage::count())->toBe(0);
 });
 
 it('prune keeps conversations and submissions with a pending action', function () {
@@ -83,6 +87,24 @@ it('prune keeps conversations and submissions with a pending action', function (
     $this->artisan('blackdivision:prune')->assertSuccessful();
 
     expect(Conversation::count())->toBe(1)->and(ContactSubmission::count())->toBe(1);
+});
+
+it('prune removes ended assignments with their steps and keeps those that still wait', function () {
+    $make = function (string $title, string $status, int $days) {
+        $run = TeamRun::create(['uuid' => (string) Str::uuid(), 'department' => 'admin', 'title' => $title, 'brief' => 'Factuur voor een klant', 'status' => $status, 'heard_at' => now()]);
+        $run->steps()->create(['position' => 1, 'role' => 'tracker', 'agent' => 'admin_tracker', 'status' => 'done', 'output' => $title]);
+        $run->forceFill(['created_at' => now()->subDays($days)])->saveQuietly();
+    };
+    foreach (['approved', 'rejected', 'failed', 'review', 'running'] as $status) {
+        $make("oud {$status}", $status, 91);
+    }
+    $make('nieuw approved', 'approved', 89);
+
+    $this->artisan('blackdivision:prune')->assertSuccessful();
+
+    expect(TeamRun::orderBy('id')->pluck('title')->all())->toBe(['oud review', 'oud running', 'nieuw approved'])
+        ->and(TeamStep::orderBy('id')->pluck('output')->all())->toBe(['oud review', 'oud running', 'nieuw approved'])
+        ->and(AgentEvent::where('type', 'archive.pruned')->sole()->payload['team_runs'])->toBe(3);
 });
 
 it('schedule contains both commands at the right times', function () {
@@ -105,5 +127,5 @@ it('fallback report counts only real contact forms', function () {
 
     $this->artisan('blackdivision:morning-report', ['--date' => now('Europe/Amsterdam')->toDateString()])->assertSuccessful();
 
-    expect(\App\Models\Report::sole()->body)->toContain('Contactformulieren: 1');
+    expect(Report::sole()->body)->toContain('Contactformulieren: 1');
 });

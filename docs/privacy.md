@@ -11,18 +11,20 @@ processing agreement (verwerkersovereenkomst) with them.
 | Chat messages | `conversations`, `chat_messages` | Answer the visitor's question | Request of the visitor (pre-contractual) |
 | Name and email after a handoff | `conversations` | Send the owner's answer | Consent checkbox, time stored in `consent_at` |
 | Contact form: name, email, message | `contact_submissions` | Answer the message | Consent checkbox, time stored in `consent_at` |
+| Assignments for a team: brief, steps and result | `team_runs`, `team_steps` | Make a draft for the owner; a brief can name people | Task of the owner; leave out names where you can |
 | Agent activity | `agent_events` | Audit trail, morning report | Legitimate interest |
 | Owner accounts | `users` | Sign in, roles | Contract |
 
 ## Retention
 
-`php artisan blackdivision:prune` runs every night at 03:00. It deletes chats, contact messages and agent
-events older than 90 days (`BD_RETENTION_DAYS`), except items that still have an open approval.
+`php artisan blackdivision:prune` runs every night at 03:00. It deletes chats, contact messages, ended
+assignments (with their steps) and agent events older than 90 days (`BD_RETENTION_DAYS`), except items that still
+wait for an approval.
 
 ## Who else sees it
 
-- **Claude API (Anthropic)**, only with `LLM_PROVIDER=anthropic`: chat messages and knowledge-base text are
-  sent to generate answers. List Anthropic as a sub-processor in the processing agreement. With the default
+- **Claude API (Anthropic)**, only with `LLM_PROVIDER=anthropic`: chat messages, assignments and knowledge-base
+  text are sent to generate answers. List Anthropic as a sub-processor in the processing agreement. With the default
   `fake` provider nothing leaves the server.
 - **Hosting and email providers** you choose for production.
 

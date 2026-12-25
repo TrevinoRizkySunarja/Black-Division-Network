@@ -48,16 +48,16 @@ beforeEach(function () {
 
 // --- The real catalogue (database/seeders/data/company.php) ---
 
-it('seeds 8 departments, 41 agents and 8 tools', function () {
+it('seeds 9 departments in site order, 52 agents and 8 tools', function () {
     config(['blackdivision.company_data' => catalogueFile()]);
 
     $this->seed(CompanySeeder::class);
 
-    expect(Department::count())->toBe(8)
-        ->and(Agent::count())->toBe(41)
+    expect(Department::count())->toBe(9)
+        ->and(Agent::count())->toBe(52)
         ->and(CompanyTool::count())->toBe(8)
         ->and(Department::orderBy('sort')->pluck('key')->all())
-        ->toBe(['sales', 'deals', 'marketing', 'customer', 'operations', 'backoffice', 'intelligence', 'trading'])
+        ->toBe(['chatbots', 'software', 'growth', 'admin', 'ads', 'faceless', 'data', 'books', 'trading'])
         ->and(CompanyTool::pluck('key')->sort()->values()->all())
         ->toBe(['books', 'calendar', 'calls', 'chat', 'crm', 'files', 'inbox', 'payments']);
 });
@@ -86,8 +86,38 @@ it('every workflow has the seven headings', function () {
 it('slugs are unique across the company', function () {
     $slugs = array_map(fn ($row) => $row[1]['slug'], catalogueAgents(catalogue()));
 
-    expect($slugs)->toHaveCount(41)
+    expect($slugs)->toHaveCount(52)
         ->and(array_unique($slugs))->toHaveCount(count($slugs));
+});
+
+it('every department has the team of five first, in order, and only the known specialists', function () {
+    $specialists = [];
+    foreach (catalogue()['departments'] as $department) {
+        $key = $department['key'];
+        $agents = collect($department['agents']);
+        expect($agents->take(5)->pluck('role')->all())->toBe(Agent::TEAM_ROLES, $key)
+            ->and($agents->take(5)->pluck('slug')->all())->toBe($key === 'chatbots'
+                ? ['tracker', 'predictor', 'commander', 'chatbots_maker', 'chatbots_reflector']
+                : array_map(fn (string $role) => "{$key}_{$role}", Agent::TEAM_ROLES));
+        $rest = $agents->skip(5);
+        expect($rest->pluck('role')->unique()->values()->all())->toBe($rest->isEmpty() ? [] : ['specialist']);
+        $specialists = [...$specialists, ...$rest->map(fn (array $a) => "{$key}.{$a['slug']}")->all()];
+    }
+
+    expect($specialists)->toBe(['admin.archivist', 'trading.entry', 'trading.scalper', 'trading.hedge', 'trading.risk', 'trading.exit', 'trading.news']);
+});
+
+it('no agent claims to search the web, send or publish', function () {
+    foreach (catalogueAgents(catalogue()) as [, $agent]) {
+        $steps = str($agent['workflow'])->between('## Stappen', '## Grenzen')->lower();
+        expect(preg_match('/zoek op internet|googel|publiceer|verstuur|plaats de (post|advertentie|video)|upload het/u', $steps))->toBe(0, $agent['slug']);
+    }
+});
+
+it('the workflows of the teams are their own texts', function () {
+    $steps = array_map(fn ($row) => str($row[1]['workflow'])->between('## Stappen', '## Grenzen')->toString(), catalogueAgents(catalogue()));
+
+    expect(array_unique($steps))->toHaveCount(52);
 });
 
 it('locked agents are tracker, predictor, commander, risk, news, archivist', function () {
@@ -163,6 +193,94 @@ it('sync takes the locked list from code, not from the data file', function () {
     expect(Agent::where('key', 'trading.risk')->value('locked'))->toBeTrue()
         ->and(Agent::where('key', 'trading.entry')->value('locked'))->toBeFalse();
 });
+
+it('a department or agent that left the file is archived, not deleted, and comes back as it was', function () {
+    app(CompanySync::class)->run();
+    $triage = Agent::where('key', 'customer.triage')->first();
+    $triage->update(['enabled' => false, 'workflow' => '## Doel mijn eigen tekst', 'workflow_edited_at' => now()]);
+
+    $data = companyFixture();
+    array_shift($data['departments']);
+    app(CompanySync::class)->run($data);
+    app(CompanySync::class)->run($data); // again: the time of archiving does not move
+
+    expect(Department::pluck('key')->all())->toBe(['trading'])->and(Agent::count())->toBe(3);
+    $row = Agent::withoutGlobalScope('archived')->find($triage->id);
+    expect($row->archived_at)->not->toBeNull()->and($row->workflow)->toBe('## Doel mijn eigen tekst')
+        ->and(Department::withoutGlobalScope('archived')->count())->toBe(2);
+
+    app(CompanySync::class)->run();
+
+    expect(Agent::where('key', 'customer.triage')->sole())->id->toBe($triage->id)->enabled->toBeFalse()
+        ->workflow->toBe('## Doel mijn eigen tekst')->archived_at->toBeNull()
+        ->and(Department::count())->toBe(2)->and(Agent::count())->toBe(6);
+});
+
+it('an agent that moves to another department keeps its row, its switch and its edited workflow', function () {
+    app(CompanySync::class)->run();
+    $before = Agent::where('key', 'customer.triage')->first();
+    $before->update(['enabled' => false, 'workflow' => '## Doel mijn eigen tekst', 'workflow_edited_at' => now()]);
+
+    $data = companyFixture();
+    $data['departments'][1]['agents'][] = array_pop($data['departments'][0]['agents']);
+    app(CompanySync::class)->run($data);
+
+    expect(Agent::where('key', 'trading.triage')->sole())->id->toBe($before->id)->enabled->toBeFalse()
+        ->workflow->toBe('## Doel mijn eigen tekst')->department->key->toBe('trading')
+        ->and(Agent::withoutGlobalScope('archived')->count())->toBe(6);
+});
+
+it('the old register becomes the nine departments without a second chat, desk or archivist', function () {
+    // The register as it was on 2026-12-23: these ten move or stay, the others are archived.
+    $old = ['customer' => ['tracker', 'predictor', 'commander', 'triage'], 'backoffice' => ['archivist', 'invoicer'],
+        'trading' => ['entry', 'scalper', 'hedge', 'risk', 'exit', 'news'], 'sales' => ['opener']];
+    foreach ($old as $key => $slugs) {
+        $department = Department::create(['key' => $key, 'name' => $key, 'mission' => 'm']);
+        foreach ($slugs as $slug) {
+            $department->agents()->create(['key' => "{$key}.{$slug}", 'name' => $slug, 'job' => 'j', 'trigger' => 't', 'tools' => [],
+                'status' => 'running', 'enabled' => $slug !== 'scalper', 'workflow' => 'oud', 'workflow_edited_at' => $slug === 'commander' ? now() : null]);
+        }
+    }
+    $ids = Agent::get()->mapWithKeys(fn (Agent $a) => [$a->slug() => $a->id]);
+
+    app(CompanySync::class)->run(catalogue());
+
+    $now = Agent::get()->keyBy(fn (Agent $a) => $a->slug());
+    foreach (['tracker' => 'chatbots', 'predictor' => 'chatbots', 'commander' => 'chatbots', 'archivist' => 'admin', 'entry' => 'trading', 'news' => 'trading'] as $slug => $department) {
+        expect($now[$slug])->id->toBe($ids[$slug])->key->toBe("{$department}.{$slug}");
+    }
+    expect($now)->toHaveCount(52)
+        ->and($now['scalper']->enabled)->toBeFalse()
+        ->and($now['commander']->workflow)->toBe('oud')
+        ->and($now['tracker']->workflow)->not->toBe('oud')
+        ->and($now->has('opener'))->toBeFalse()
+        ->and(Agent::withoutGlobalScope('archived')->whereNotNull('archived_at')->count())->toBe(3)
+        ->and(Department::withoutGlobalScope('archived')->whereNotNull('archived_at')->pluck('key')->sort()->values()->all())->toBe(['backoffice', 'customer', 'sales']);
+
+    $this->artisan('blackdivision:prune')->assertSuccessful();
+    expect(Agent::where('key', 'admin.archivist')->first()->last_run_at)->not->toBeNull();
+});
+
+it('sync rejects a wrong role, accent or for_sale', function (Closure $break) {
+    $data = companyFixture();
+    $break($data['departments'][0]);
+
+    expect(fn () => app(CompanySync::class)->run($data))->toThrow(InvalidArgumentException::class);
+    expect(Agent::count())->toBe(0);
+})->with([
+    'unknown role' => [function (array &$d) {
+        $d['agents'][0]['role'] = 'boss';
+    }],
+    'two makers' => [function (array &$d) {
+        $d['agents'][0]['role'] = $d['agents'][1]['role'] = 'maker';
+    }],
+    'accent' => [function (array &$d) {
+        $d['accent'] = 'green';
+    }],
+    'for_sale' => [function (array &$d) {
+        unset($d['for_sale']);
+    }],
+]);
 
 it('sync rejects an unknown agent or tool status', function () {
     $data = companyFixture();

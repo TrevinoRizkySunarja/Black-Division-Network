@@ -1,8 +1,13 @@
 <?php
 
+use App\Http\Middleware\BodySize;
+use App\Http\Middleware\SecurityHeaders;
+use App\Services\Approvals\ActionNotPending;
+use App\Services\Teams\TeamRunConflict;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Middleware\ValidatePostSize;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -14,11 +19,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
-        $middleware->append(\App\Http\Middleware\SecurityHeaders::class);
+        $middleware->replace(ValidatePostSize::class, BodySize::class);
+        $middleware->append(SecurityHeaders::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A double approval is expected (phone and portal): the 409 is the answer, not an error to log.
-        $exceptions->dontReport(\App\Services\Approvals\ActionNotPending::class);
+        $exceptions->dontReport([ActionNotPending::class, TeamRunConflict::class]);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

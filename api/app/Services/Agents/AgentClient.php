@@ -4,6 +4,7 @@ namespace App\Services\Agents;
 
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
+use App\Models\TeamRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -62,6 +63,22 @@ class AgentClient
         }
 
         return $data['markdown'];
+    }
+
+    /**
+     * Hands over an assignment. The service answers 202 and reports back on /api/service/team-runs.
+     *
+     * @param  array<string, string>  $workflows  role => workflow
+     */
+    public function teamRun(TeamRun $run, array $workflows): void
+    {
+        $this->post('/v1/team-runs', [
+            'run_id' => $run->uuid,
+            'department' => $run->department,
+            'title' => $run->title,
+            'brief' => $run->brief,
+            'workflows' => $workflows,
+        ]);
     }
 
     /** @return array<string, mixed> */

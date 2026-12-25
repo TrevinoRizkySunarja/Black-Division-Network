@@ -14,7 +14,8 @@ Prefer the environment variable for the service token: a flag shows up in the pr
 Secrets and passwords are never printed.
 
 What a run changes: it resets the paper trading account (the API allows 3 resets per hour), and books one
-small paper trade under the agent name "smoke". It keeps one withdrawn proposal for the client "Smoke test", because
+small paper trade under the agent name "smoke". It asks one team for a draft, which stays as an approved example, and
+replaces the strategy lab's set with one example (the set that was there is put back). It keeps one withdrawn proposal for the client "Smoke test", because
 sent proposals are never deleted. The agent it switches off is put back as it was.
 """
 import argparse
@@ -246,17 +247,18 @@ def run(args):
         s, _b, _h = c.request("GET", "/api/exports/forms", token=state["viewer_token"])
         expect(s, 403, "viewer export")
 
-    @step("company map has 8 departments")
+    @step("company map has 9 departments")
     def _():
         s, b, _h = c.request("GET", "/api/company", token=state["token"])
         expect(s, 200, "company")
         for k in ("tools", "claude", "departments", "knowledge"):
             check(k in b, f"company missing '{k}'")
         count = len(b["departments"])
-        check(count == 8, f"expected 8 departments, got {count} (run: php artisan blackdivision:sync-company)")
+        check(count == 9, f"expected 9 departments, got {count} (run: php artisan blackdivision:sync-company)")
         total = sum(d["total"] for d in b["departments"])
         check(total == b["claude"]["agents_total"], "the agents per department do not add up to agents_total")
         state["departments"] = [d["key"] for d in b["departments"]]
+        check([d["key"] for d in b["departments"] if not d["for_sale"]] == ["trading"], "only trading is not for sale")
 
     @step("owner switches an agent off and on, a viewer cannot")
     def _():
@@ -281,6 +283,77 @@ def run(args):
             expect(s, 200, "agent detail")
             check(b["agent"]["enabled"] is wanted, f"{agent['key']} should have enabled={wanted}")
         del state["agent_restore"]
+
+    @step("a team makes a draft and the owner approves it")
+    def _():
+        own, mine = {"token": state["token"]}, {"service": args.service_token}
+        job = {"department": "ads", "title": "Smoke test " + run_id,
+               "brief": "Schrijf een korte advertentie voor een verzonnen fietsenzaak. Dit is een test."}
+        s, _b, _h = c.request("POST", "/api/team-runs", job, token=state["viewer_token"])
+        expect(s, 403, "viewer starts a team run")
+        s, _b, _h = c.request("POST", "/api/team-runs", {**job, "department": "trading"}, **own)
+        expect(s, 422, "team run for trading")
+        s, b, _h = c.request("POST", "/api/team-runs", job, **own)
+        check(s != 429, "team run: the API allows 10 per hour, try again later")
+        expect(s, 201, "start a team run")
+        path = f"/api/team-runs/{b['data']['uuid']}"
+        check([x["role"] for x in b["data"]["steps"]] == ["tracker", "predictor", "commander", "maker", "reflector"],
+              "a new run should have the five steps in order")
+
+        deadline, current = time.time() + args.team_timeout, b["data"]
+        while current["status"] in ("queued", "running") and time.time() < deadline:
+            time.sleep(1)
+            s, b, _h = c.request("GET", path, **own)
+            expect(s, 200, "team run")
+            current = b["data"]
+        check(current["status"] != "queued", "the run was not picked up; is a queue worker running (php artisan queue:work)?")
+        check(current["status"] == "review", f"the run should wait for approval, is {current['status']!r}: {current['error']}")
+        check(current["result"], "the draft is empty")
+        check(len(current["steps"]) in (5, 6, 7) and all(x["status"] == "done" and x["output"] for x in current["steps"]),
+              "not every step is done with a text")
+
+        s, _b, _h = c.request("PUT", "/api/service" + path[4:], {"status": "running"}, **mine)
+        expect(s, 409, "a late call about a finished run")
+        s, _b, _h = c.request("POST", path + "/approve", token=state["viewer_token"])
+        expect(s, 403, "viewer approves a draft")
+        s, b, _h = c.request("POST", path + "/approve", **own)
+        expect(s, 200, "approve the draft")
+        check(b["data"]["status"] == "approved", "the draft is not approved")
+        s, _b, _h = c.request("POST", path + "/approve", **own)
+        expect(s, 409, "approving a draft twice")
+
+    @step("strategy lab stores a set and always shows the disclaimer")
+    def _():
+        own, mine = {"token": state["token"]}, {"service": args.service_token}
+        s, before, _h = c.request("GET", "/api/trading/lab", **own)
+        expect(s, 200, "lab")
+        results = []
+        for row in before["results"]:
+            s, full, _h = c.request("GET", "/api/trading/lab/" + row["id"], **own)
+            expect(s, 200, "lab result")
+            results.append({k: v for k, v in full.items() if k not in ("made_at", "disclaimer")})
+        if results:
+            state["lab"] = {"made_at": before["made_at"], "results": results}
+
+        example = {
+            "id": "ema_trend:BTC-EUR:1d:long", "strategy": "ema_trend", "name": "Smoke test (voorbeeld)", "rule": "Verzonnen cijfers.",
+            "pair": "BTC/EUR", "timeframe": "1d", "side": "long", "from": "2026-01-01", "to": "2026-01-02", "params": {"fast": 20},
+            "combinations": 1, "net_return": 0.02, "benchmark_return": 0.02, "max_drawdown": 0, "benchmark_drawdown": 0,
+            "trades": 1, "win_rate": 1, "profit_factor": None, "sharpe": 0, "mean_trade": 0.02, "interval": [-0.1, 0.1],
+            "verdict": "none", "why": "Voorbeeld van de rooktest.", "candles": [[1767225600, 100, 103, 99, 102]],
+            "trades_list": [], "equity": [[1767225600, 1, 1], [1767312000, 1.02, 1.02]]}
+        made_at = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        s, _b, _h = c.request("PUT", "/api/service/trading/lab", {"made_at": made_at, "results": [{**example, "verdict": "weak"}]}, **mine)
+        expect(s, 422, "a verdict without evidence")
+        s, _b, _h = c.request("PUT", "/api/service/trading/lab", {"made_at": made_at, "results": [example]}, **mine)
+        expect(s, 200, "store a lab set")
+        s, b, _h = c.request("GET", "/api/trading/lab", token=state["viewer_token"])
+        expect(s, 200, "viewer reads the lab")
+        check([r["id"] for r in b["results"]] == [example["id"]] and "candles" not in b["results"][0], "the list is not the new set")
+        s, d, _h = c.request("GET", "/api/trading/lab/" + example["id"], **own)
+        expect(s, 200, "lab detail")
+        check(len(d["candles"]) == 1 and len(d["equity"]) == 2, "the detail misses its series")
+        check(b["disclaimer"] == d["disclaimer"] == "Papier, geen echt geld, geen advies", "the paper disclaimer is missing")
 
     @step("paper account is 10,000 euro after a reset")
     def _():
@@ -393,6 +466,8 @@ def run(args):
         if state.get("position"):
             cleanup("close the smoke position", (200, 409), "PATCH", state["position"],
                     {"exit_price": "50000", "fee": "0", "reason": "Smoke test opgeruimd"}, service=args.service_token)
+        if state.get("lab"):
+            cleanup("put the lab results back", (200,), "PUT", "/api/service/trading/lab", state["lab"], service=args.service_token)
         if state.get("agent_restore"):
             path, enabled = state["agent_restore"]
             cleanup(f"set {path} back to enabled={enabled}", (200,), "PATCH", path, {"enabled": enabled}, token=state["token"])
@@ -427,6 +502,7 @@ def main():
                    help="owner password (env SMOKE_OWNER_PASSWORD)")
     p.add_argument("--service-token", default=os.environ.get("BD_SERVICE_TOKEN", "change-me-service-token"),
                    help="service token (env BD_SERVICE_TOKEN, preferred over the flag)")
+    p.add_argument("--team-timeout", type=int, default=120, help="seconds to wait for a team run (default 120)")
     args = p.parse_args()
     try:
         return run(args)

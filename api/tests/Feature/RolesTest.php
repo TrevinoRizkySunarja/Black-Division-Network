@@ -3,6 +3,8 @@
 use App\Models\Action;
 use App\Models\Conversation;
 use App\Models\User;
+use Database\Seeders\DemoSeeder;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 
@@ -33,12 +35,12 @@ it('me returns the role and the abilities', function () {
         ->getJson('/api/me')
         ->assertOk()
         ->assertJsonPath('role', 'manager')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'run-teams']);
 
     $this->actingAs(userWithRole('director'), 'sanctum')->getJson('/api/me')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents', 'send-documents']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'export-data', 'manage-agents', 'send-documents', 'run-teams']);
     $this->actingAs(userWithRole('owner'), 'sanctum')->getJson('/api/me')
-        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents', 'send-documents']);
+        ->assertJsonPath('abilities', ['approve-actions', 'manage-knowledge', 'manage-forms', 'generate-reports', 'manage-users', 'export-data', 'manage-agents', 'send-documents', 'run-teams']);
 });
 
 it('viewer can read but not act', function () {
@@ -100,12 +102,12 @@ it('the last owner cannot be demoted', function () {
 
 it('manage-agents is granted to director and owner only', function () {
     foreach (['viewer' => false, 'manager' => false, 'director' => true, 'owner' => true] as $role => $allowed) {
-        expect(\Illuminate\Support\Facades\Gate::forUser(userWithRole($role))->allows('manage-agents'))->toBe($allowed, $role);
+        expect(Gate::forUser(userWithRole($role))->allows('manage-agents'))->toBe($allowed, $role);
     }
 });
 
 it('the demo seed owner has the owner role', function () {
-    $this->seed(\Database\Seeders\DemoSeeder::class);
+    $this->seed(DemoSeeder::class);
 
     expect(User::where('email', 'owner@example.test')->value('role'))->toBe('owner');
 });

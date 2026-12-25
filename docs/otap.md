@@ -31,7 +31,7 @@ Four stages. Every change walks through all of them, in order.
 - Web: type-check, Vitest, both builds and `npm audit`.
 - Mobile: type-check, Jest and `npm audit`.
 - **Smoke:** boots the API on SQLite and the agents on the fake model with the trading loop off, writes the
-  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (18 steps).
+  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (20 steps).
 
 Run the smoke test yourself against local servers (API on 8000, a second API on 8001, agents on 8100):
 
@@ -74,7 +74,7 @@ Use a production-like local setup: fresh database, `php artisan migrate:fresh --
 - [ ] Team and roles: add a user, change a role, remove a user. The last owner cannot be demoted.
 
 **Bedrijf (company map)**
-- [ ] The map shows 8 tools, 8 departments and the knowledge base. The numbers match the department pages.
+- [ ] The map shows 8 tools, 9 departments and the knowledge base. The numbers match the department pages.
 - [ ] A department opens its agents, and an agent opens its workflow and recent events.
 - [ ] As director: switch an agent off and on, and edit a workflow. The change shows in the activity feed.
 - [ ] A locked agent (Tracker, Predictor, Commander, Risk, News, Archivist) cannot be switched off.
@@ -158,7 +158,7 @@ Deploy:
 
 After the release:
 - [ ] Log in, open the hub, send a test chat and a test contact form.
-- [ ] Bedrijf shows 8 departments and 41 agents.
+- [ ] Bedrijf shows 9 departments and 52 agents.
 - [ ] Check `storage/logs/laravel.log` for errors.
 - [ ] Take a fresh backup.
 

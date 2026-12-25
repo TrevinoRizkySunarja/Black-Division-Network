@@ -12,13 +12,14 @@ use App\Services\Agents\AgentUnavailable;
 use App\Services\Reports\Sections\ArchiveSection;
 use App\Services\Reports\Sections\CompanySection;
 use App\Services\Reports\Sections\ReportSection;
+use App\Services\Reports\Sections\TeamRunsSection;
 use App\Services\Reports\Sections\TradingSection;
 use Carbon\CarbonImmutable;
 use Throwable;
 
 /**
  * The 07:00 one-page report: written by the Commander agent, with a plain fallback. Laravel then appends
- * fixed sections it builds itself (Trading (papier), Bedrijf, Archief), so the paper-trading disclaimer is
+ * fixed sections it builds itself (Opdrachten, Trading (papier), Bedrijf, Archief), so the paper-trading disclaimer is
  * always there. A section with nothing to report is left out.
  */
 class ReportService
@@ -28,11 +29,12 @@ class ReportService
 
     public function __construct(
         private readonly AgentClient $agents,
+        TeamRunsSection $runs,
         TradingSection $trading,
         CompanySection $company,
         ArchiveSection $archive,
     ) {
-        $this->sections = [$trading, $company, $archive];
+        $this->sections = [$runs, $trading, $company, $archive];
     }
 
     public function generate(CarbonImmutable $date): Report

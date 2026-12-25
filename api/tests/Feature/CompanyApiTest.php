@@ -3,11 +3,10 @@
 use App\Models\Action;
 use App\Models\Agent;
 use App\Models\AgentEvent;
-use App\Models\CompanyTool;
-use App\Models\Department;
 use App\Models\KnowledgeEntry;
 use App\Models\User;
 use App\Services\Company\CompanySync;
+use App\Services\Reports\Sections\CompanySection;
 use Illuminate\Support\Facades\Schema;
 
 function companyUser(string $role): User
@@ -34,18 +33,22 @@ it('viewer reads company, department and agent', function () {
         ->assertJsonStructure([
             'tools' => [['key', 'name', 'status', 'note']],
             'claude' => ['agents_total', 'agents_enabled', 'agents_running'],
-            'departments' => [['key', 'name', 'mission', 'total', 'enabled', 'status' => ['running', 'ready', 'needs_tool'], 'pending_approvals']],
+            'departments' => [['key', 'name', 'mission', 'accent', 'for_sale', 'total', 'enabled', 'status' => ['running', 'ready', 'needs_tool'], 'pending_approvals']],
             'knowledge' => ['faq', 'sop', 'pricing', 'brand_voice', 'policy', 'contract'],
         ])
         ->assertJsonPath('tools.0.key', 'inbox')
         ->assertJsonPath('departments.0.key', 'customer')
-        ->assertJsonPath('departments.1.key', 'trading');
+        ->assertJsonPath('departments.1.key', 'trading')
+        ->assertJsonPath('departments.1.accent', '#3DDC97')
+        ->assertJsonPath('departments.0.for_sale', true)
+        ->assertJsonPath('departments.1.for_sale', false);
 
     $this->getJson('/api/departments/trading')->assertOk()
         ->assertJsonPath('department', ['key' => 'trading', 'name' => 'Trading (papier)', 'mission' => 'Oefenen met nepgeld.'])
         ->assertJsonCount(3, 'agents')
         ->assertJsonPath('agents.0.key', 'trading.entry')
         ->assertJsonPath('agents.0.slug', 'entry')
+        ->assertJsonPath('agents.0.role', 'specialist')
         ->assertJsonPath('agents.0.status', 'running')
         ->assertJsonPath('agents.0.enabled', true)
         ->assertJsonPath('agents.0.last_run_at', null)
@@ -85,25 +88,41 @@ it('company counts agents per status and pending approvals per department', func
 });
 
 it('company map serves the real catalogue', function () {
-    // beforeEach synced the fixture; the sync never deletes, so start from an empty register here.
-    Agent::query()->delete();
-    Department::query()->delete();
-    CompanyTool::query()->delete();
     config(['blackdivision.company_data' => database_path('seeders/data/company.php')]);
     app(CompanySync::class)->run();
 
     $this->actingAs(companyUser('viewer'), 'sanctum');
     $response = $this->getJson('/api/company')->assertOk()
         ->assertJsonCount(8, 'tools')
-        ->assertJsonCount(8, 'departments');
+        ->assertJsonCount(9, 'departments');
 
-    // Spec §2: running = tracker, predictor, commander, archivist and the six trading agents.
-    expect($response->json('claude'))->toBe(['agents_total' => 41, 'agents_enabled' => 41, 'agents_running' => 10])
-        ->and(collect($response->json('departments'))->sum('total'))->toBe(41);
+    // Running: the live chat (3), the archivist, the paper desk (6) and the daily lab (5).
+    expect($response->json('claude'))->toBe(['agents_total' => 52, 'agents_enabled' => 52, 'agents_running' => 15])
+        ->and(collect($response->json('departments'))->sum('total'))->toBe(52)
+        ->and(collect($response->json('departments'))->where('for_sale', false)->pluck('key')->all())->toBe(['trading']);
 
-    $this->getJson('/api/departments/trading')->assertOk()->assertJsonCount(6, 'agents');
+    $trading = $this->getJson('/api/departments/trading')->assertOk();
+    expect(collect($trading->json('agents'))->pluck('role')->all())
+        ->toBe(['tracker', 'predictor', 'commander', 'maker', 'reflector', ...array_fill(0, 6, 'specialist')]);
     $this->getJson('/api/agents/trading.risk')->assertOk()->assertJsonPath('agent.locked_reason', 'veiligheid');
-    $this->getJson('/api/agents/backoffice.archivist')->assertOk()->assertJsonPath('agent.locked_reason', 'wettelijk');
+    $this->getJson('/api/agents/admin.archivist')->assertOk()->assertJsonPath('agent.locked_reason', 'wettelijk');
+});
+
+it('archived departments and agents are out of sight everywhere', function () {
+    Agent::where('key', 'customer.triage')->update(['enabled' => false, 'workflow_edited_at' => now()]);
+    Action::create(['type' => 'kb_suggestion', 'proposed_by' => 'triage', 'payload' => ['title' => 't']]);
+    $data = require base_path('tests/Fixtures/company.php');
+    array_shift($data['departments']);
+    app(CompanySync::class)->run($data);
+    $this->actingAs(companyUser('owner'), 'sanctum');
+
+    $company = $this->getJson('/api/company')->assertOk()->assertJsonCount(1, 'departments');
+    expect($company->json('claude.agents_total'))->toBe(3)->and($company->json('claude.agents_enabled'))->toBe(3);
+    $this->getJson('/api/departments/customer')->assertNotFound();
+    $this->getJson('/api/agents/customer.triage')->assertNotFound();
+    $this->patchJson('/api/agents/customer.triage', ['enabled' => true])->assertNotFound();
+    $this->getJson('/api/service/agents', companyService())->assertOk()->assertJsonCount(3, 'data');
+    expect(app(CompanySection::class)->lines(now()->subDay()->toImmutable(), now()->toImmutable()))->toBe([]);
 });
 
 it('company does not depend on the trading tables', function () {

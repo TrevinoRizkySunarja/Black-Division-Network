@@ -151,7 +151,7 @@ it('archive section shows the prune counts of the last 24 hours', function () {
     $body = reportBody();
 
     expect($body)->toContain("\n\n## Archief\n")
-        ->toContain('Opgeschoond (bewaartermijn): 0 gesprekken, 0 formulieren, 2 events, 0 acties, 0 equity-punten');
+        ->toContain('Opgeschoond (bewaartermijn): 0 gesprekken, 0 formulieren, 2 events, 0 acties, 0 opdrachten, 0 equity-punten');
 });
 
 it('trading section counts only trades since the last reset', function () {

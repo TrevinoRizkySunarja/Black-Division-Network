@@ -139,7 +139,7 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
   }
 
   function drawFixed() {
-    DEPARTMENTS.forEach(({ name }, i) => write(i, 'center', (ctx, x) => {
+    DEPARTMENTS.forEach(({ short: name }, i) => write(i, 'center', (ctx, x) => {
       ctx.font = '600 15px Archivo, sans-serif'
       tracking(ctx, '0.1px')
       parts.widths[i] = ctx.measureText(name).width / 2
@@ -207,7 +207,7 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
     const small = size.width < 560
     const zoom = small ? 0.86 : 1
     // the other names are gone before the agents' names arrive
-    const others = 1 - ramp(0, 0.3, open)
+    const others = (1 - ramp(0, 0.3, open)) * (state.names ?? 1)
     let i = 0
     const put = (
       x: number, y: number, z: number, cellIndex: number,
@@ -231,7 +231,7 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
     const tops = DEPARTMENTS.map(({ key }) => {
       const [x, , z] = towerPosition(key)
       const focused = state.focus === key
-      const y = TOWER_HEIGHTS[key] + 0.1 + (key === 'intelligence' ? 1.1 : 0) + (focused ? lift[DECKS - 1] : 0)
+      const y = TOWER_HEIGHTS[key] + 0.1 + (key === 'data' ? 1.1 : 0) + (focused ? lift[DECKS - 1] : 0)
       const lit = ramp(0.35, 0.8, clamp01(state.activation[key] ?? 0))
       const wanted = hover === key || focused
         ? 1

@@ -167,7 +167,7 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
         >
           <Stage
             className="absolute inset-0"
-            label="Kaart van het hoofdkantoor met acht afdelingen. Elke afdeling heeft hieronder een eigen knop."
+            label="Kaart van het hoofdkantoor met negen afdelingen. Elke afdeling heeft hieronder een eigen knop."
             fallback={<div className="absolute inset-y-0 left-0" style={{ right: `${covered * 100}%` }}><HQMap state={hq} hover={hover ?? peek} /></div>}
           >
             <CameraRig pose={pose} offset={[-covered / 2, 0]} />
@@ -273,9 +273,9 @@ const Rail = memo(function Rail({ agents, pending, current, hover, buttons, go, 
     <ul
       role="list"
       aria-label="Afdelingen"
-      className="mt-2 grid grid-cols-2 gap-px overflow-hidden rounded-card border border-line bg-line @3xl:grid-cols-4 @min-[72rem]:grid-cols-8"
+      className="mt-2 grid grid-cols-1 gap-px overflow-hidden rounded-card border border-line bg-line @xs:grid-cols-3 @min-[72rem]:grid-cols-9"
     >
-      {DEPARTMENTS.map(({ key, name }) => {
+      {DEPARTMENTS.map(({ key, short }) => {
         const list = agents[key] ?? NO_AGENTS
         const waiting = pending?.[key] ?? 0
         const active = current === key
@@ -292,7 +292,7 @@ const Rail = memo(function Rail({ agents, pending, current, hover, buttons, go, 
               onBlur={(e) => { e.currentTarget.removeAttribute('data-quiet'); onPeek(null) }}
               className={`relative flex min-h-14 w-full flex-col justify-center gap-0.5 px-3 py-2 text-left outline-offset-[-3px]! data-quiet:outline-none! transition-colors duration-[var(--bd-dur-hover)] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:origin-left before:bg-signal before:transition-transform before:duration-[var(--bd-dur-state)] before:ease-bd-out hover:bg-raised ${active ? 'bg-raised before:scale-x-100' : 'before:scale-x-0'} ${hover === key ? 'bg-raised' : ''}`}
             >
-              <span className="text-sm font-medium">{name}</span>{' '}
+              <span className="text-sm font-medium">{short}</span>{' '}
               <span className={`flex items-center gap-1.5 text-xs ${waiting ? 'text-warn' : 'text-muted'}`}>
                 <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${waiting ? 'bg-warn' : DOT[towerStatus(list)]}`} />
                 {waiting ? `${waiting} te keuren` : summary(list)}

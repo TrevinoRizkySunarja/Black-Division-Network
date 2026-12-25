@@ -13,9 +13,9 @@ const fromHash = (): DeptKey | null => {
 }
 const query = new URLSearchParams(window.location.search)
 const agents = query.has('off')
-  ? { ...CATALOGUE, trading: CATALOGUE.trading.map((a) => (a.name === 'Scalper' ? { ...a, enabled: false } : a)) }
+  ? { ...CATALOGUE, trading: CATALOGUE.trading.map((a) => (a.name === 'Maker' ? { ...a, enabled: false } : a)) }
   : CATALOGUE
-const pending = query.has('pending') ? { customer: 2, sales: 1 } : undefined
+const pending = query.has('pending') ? { chatbots: 2, ads: 1 } : undefined
 const custom = (key: DeptKey) => (
   <div className="grid gap-3 text-sm">
     <p>Eigen inhoud voor {key}.</p>

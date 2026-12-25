@@ -1,74 +1,87 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockFetch } from '../test/fetch'
+import { WORLDS } from '../worlds/worlds'
 import { HomePage } from './HomePage'
 
-describe('HomePage', () => {
-  it('presents Black Division with its agents, safety rules, contact form and chat', async () => {
-    mockFetch([{ path: '/api/widget/config', body: { business_name: 'Black Division', greeting: 'Waarmee kan Black Division je helpen?', primary_color: '#3F6212', language: 'nl' } }])
+// jsdom has no WebGL, so this is the version in standing pictures: the whole story without 3D
+describe('HomePage without 3D', () => {
+  const scrollTo = vi.fn()
+  beforeEach(() => { scrollTo.mockClear(); vi.stubGlobal('scrollTo', scrollTo) })
+  afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs() })
+
+  function open() {
+    mockFetch([{ path: '/api/widget/config', body: { business_name: 'Black Division', greeting: 'Hoi', primary_color: '#3F6212', language: 'nl' } }])
     render(<MemoryRouter><HomePage /></MemoryRouter>)
-
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/klantenservice/i)
-    for (const agent of ['Tracker', 'Predictor', 'Commander']) {
-      expect(screen.getByRole('heading', { name: agent })).toBeInTheDocument()
-    }
-    expect(screen.getAllByText(/zonder jouw akkoord/i).length).toBeGreaterThan(0)
-    expect(screen.getByRole('form', { name: /contactformulier/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /chat met ons/i })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /inloggen/i })).toHaveAttribute('href', '/portal')
-    expect(screen.queryByText(/fiets/i)).not.toBeInTheDocument()
-  })
-
-  function open(path = '/') {
-    mockFetch([])
-    render(<MemoryRouter initialEntries={[path]}><HomePage /></MemoryRouter>)
     return userEvent.setup()
   }
 
-  it('renders all section headings', () => {
+  it('tells the whole story as text: nine worlds, one team, contact', () => {
     open()
-    for (const name of ['Kijk binnen bij elke afdeling.', 'Jij hebt het laatste woord.', 'Om 07:00 ligt je rapport klaar.', 'Wat de chatbot nooit doet.', 'Wat het kost.', 'Vragen vooraf.', 'Neem contact op.']) {
-      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Negen werelden. Eén bedrijf.')
+    const main = within(screen.getByRole('main'))
+    for (const w of WORLDS) expect(main.getByRole('heading', { level: 2, name: w.name })).toBeInTheDocument()
+    for (const role of ['Tracker', 'Predictor', 'Commander', 'Maker', 'Reflector']) expect(main.getByRole('heading', { level: 3, name: role })).toBeInTheDocument()
+    expect(screen.getByRole('form', { name: /contactformulier/i })).toBeInTheDocument()
+  })
+
+  it('links every world to its own page', () => {
+    open()
+    for (const w of WORLDS) {
+      const links = [...document.getElementById(w.key)!.querySelectorAll('a')]
+      expect(links.map((a) => a.getAttribute('href')), w.key).toEqual([`/diensten/${w.key}`])
     }
   })
 
-  it('shows the prices as indicative ranges', () => {
+  it('says that trading is paper and not for sale', () => {
     open()
-    const [, setup, monthly] = within(screen.getByRole('table', { name: 'Indicatieve prijzen' })).getAllByRole('row')
-    expect(setup).toHaveTextContent(/€\s250\s–\s€\s500\s*indicatief, inclusief btw/)
-    expect(monthly).toHaveTextContent(/per maand.*€\s49\s–\s€\s99\s*indicatief, inclusief btw/)
+    const trading = document.getElementById('trading')!
+    expect(trading).toHaveTextContent(/niet te koop/)
+    expect(trading).toHaveTextContent(/geen echt geld, geen advies/)
   })
 
-  it('says which agents run, and that trading is paper and not for sale', () => {
+  it('names no price outside the pages of the services', () => {
     open()
-    expect(screen.getByText('draaien er 10')).toBeInTheDocument()
-    expect(screen.getByText(/geen echt geld in om, het is geen advies en we verkopen het niet/)).toBeInTheDocument()
+    expect(screen.getByRole('main')).not.toHaveTextContent('€')
   })
 
-  it('opens the department from the address', () => {
-    open('/#afdeling=sales')
-    expect(screen.getByRole('button', { name: /^Sales/, expanded: true })).toBeInTheDocument()
+  it('steps through the story with the arrow keys, but never while someone is typing', () => {
+    open()
+    scrollTo.mockClear()
+    act(() => { fireEvent.keyDown(document.body, { key: 'ArrowRight' }) })
+    expect(scrollTo).toHaveBeenCalledTimes(1)
+    act(() => { fireEvent.keyDown(screen.getByLabelText('Naam'), { key: 'ArrowRight' }) })
+    expect(scrollTo).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores an unknown department in the address', () => {
-    open('/#afdeling=onzin')
-    expect(screen.queryByRole('button', { name: /^(Sales|Klant|Deals)/, expanded: true })).toBeNull()
-  })
-
-  it('lets the visitor walk through the approval example', async () => {
+  it('goes to a world from the dock and marks it', async () => {
     const user = open()
-    await user.click(screen.getByRole('button', { name: 'Jij' }))
-    await user.click(screen.getByRole('button', { name: 'Goedkeuren' }))
-    expect(screen.getByText('Goedgekeurd.')).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Opnieuw proberen' }))
-    expect(screen.getByRole('button', { name: 'Goedkeuren' })).toHaveFocus()
+    const dock = within(screen.getByRole('navigation', { name: 'Werelden' }))
+    expect(dock.getAllByRole('link')).toHaveLength(9)
+    await user.click(dock.getByRole('link', { name: 'Administratie' }))
+    expect(dock.getByRole('link', { name: 'Administratie' })).toHaveAttribute('aria-current', 'true')
+  })
+
+  it('offers no film where the browser cannot play it', () => {
+    open()
+    expect(screen.queryByRole('button', { name: 'Met beweging bekijken' })).toBeNull()
+  })
+
+  it('shows the business address only when the build has one', () => {
+    vi.stubEnv('VITE_CONTACT_EMAIL', '')
+    const { unmount } = render(<MemoryRouter><HomePage /></MemoryRouter>)
+    expect(document.querySelector('a[href^="mailto:"]')).toBeNull()
+    unmount()
+    vi.stubEnv('VITE_CONTACT_EMAIL', 'info@example.test')
+    open()
+    expect(document.querySelector('.w-contact a[href^="mailto:"]')).toHaveAttribute('href', 'mailto:info@example.test')
   })
 
   it('opens the chat from the contact section', async () => {
     const user = open()
     await user.click(screen.getByRole('button', { name: 'Open de chat' }))
-    expect(screen.getByRole('button', { name: 'Sluiten' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Sluiten', expanded: true })).toBeInTheDocument()
   })
 })

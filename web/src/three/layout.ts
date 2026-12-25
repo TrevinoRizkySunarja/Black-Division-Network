@@ -1,19 +1,26 @@
 /** Where everything in the headquarters stands. Pure data and maths: no three.js here, so any page may import it. */
 
-export type DeptKey =
-  | 'sales' | 'deals' | 'marketing' | 'customer' | 'operations' | 'backoffice' | 'intelligence' | 'trading'
+import { WORLDS, type WorldKey } from '../worlds/worlds'
+
+/** The departments are the nine worlds of the site: same keys, names and order (worlds/worlds.ts). */
+export type DeptKey = WorldKey
 export type ToolKey = 'inbox' | 'crm' | 'calendar' | 'chat' | 'payments' | 'books' | 'files' | 'calls'
 
-export const DEPARTMENTS: { key: DeptKey; name: string; line: string }[] = [
-  { key: 'sales', name: 'Sales', line: 'Zoekt bedrijven die passen en bereidt het eerste contact voor.' },
-  { key: 'deals', name: 'Deals', line: 'Brengt een prospect van demo naar getekende overeenkomst.' },
-  { key: 'marketing', name: 'Marketing', line: 'Maakt posts die eerlijk laten zien wat de chatbot doet.' },
-  { key: 'customer', name: 'Klant', line: 'Beantwoordt bezoekers dag en nacht uit de eigen kennisbank.' },
-  { key: 'operations', name: 'Operatie', line: 'Zet nieuwe klanten live en houdt hun kennisbank bij.' },
-  { key: 'backoffice', name: 'Backoffice', line: 'Regelt facturen, herinneringen, kosten en boekhouding.' },
-  { key: 'intelligence', name: 'Intelligence', line: 'Levert de cijfers en het onderzoek achter elke beslissing.' },
-  { key: 'trading', name: 'Trading (papier)', line: 'Oefent handelsregels met nepgeld en echte koersen.' },
-]
+const ABOUT: Record<DeptKey, { short: string; line: string }> = {
+  chatbots: { short: 'Chatbots', line: 'Beantwoordt bezoekers dag en nacht uit de eigen kennisbank.' },
+  software: { short: 'Software', line: 'Ontwerpt en bouwt websites, apps en koppelingen.' },
+  growth: { short: 'Marketing en sales', line: 'Zoekt uit wie er past en bereidt het eerste contact voor.' },
+  admin: { short: 'Administratie', line: 'Brengt facturen, bestanden en terugkerend papierwerk op orde.' },
+  ads: { short: 'Advertising', line: 'Maakt advertenties, met een bron achter elke claim.' },
+  faceless: { short: 'Faceless', line: "Maakt video's zonder gezicht of stem van een echt persoon." },
+  data: { short: 'Data', line: 'Haalt uit ruwe cijfers wat er speelt, en hoe zeker dat is.' },
+  books: { short: 'Boeken', line: 'Maakt een boek klaar voor de winkel, van idee tot uitgave.' },
+  trading: { short: 'Trading', line: 'Oefent handelsregels met nepgeld en echte koersen.' },
+}
+
+/** `short` is for the names in the 3D scene and other tight places. */
+export const DEPARTMENTS: { key: DeptKey; name: string; short: string; line: string }[] =
+  WORLDS.map(({ key, name }) => ({ key, name, ...ABOUT[key] }))
 
 export const TOOLS: { key: ToolKey; name: string }[] = [
   { key: 'inbox', name: 'Inbox' },
@@ -33,13 +40,14 @@ export const CORE_HEIGHT = 6.3
 
 /** Closed height of each tower. The silhouettes in hq/towerGeometry.ts are built to exactly these values. */
 export const TOWER_HEIGHTS: Record<DeptKey, number> = {
-  sales: 5.0,
-  deals: 4.1,
-  marketing: 4.5,
-  customer: 3.3,
-  operations: 3.2,
-  backoffice: 2.7,
-  intelligence: 4.7,
+  chatbots: 3.3,
+  software: 3.2,
+  growth: 5.0,
+  admin: 2.7,
+  ads: 4.5,
+  faceless: 3.8,
+  data: 4.7,
+  books: 4.1,
   trading: 4.2,
 }
 

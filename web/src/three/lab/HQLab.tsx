@@ -6,6 +6,7 @@ import { HQScene, type AgentDot, type HQState } from '../hq/HQScene'
 import { defaultHQState } from '../hq/state'
 import { DEPARTMENTS, type DeptKey } from '../layout'
 import { Stage } from '../Stage'
+import { CATALOGUE } from '../zoom/lab/catalogue'
 
 /** Dev only, at /lab/hq. Tooling text is English on purpose; it is never shipped. */
 
@@ -30,15 +31,7 @@ declare global {
 
 const on = (value: number) => Object.fromEntries(DEPARTMENTS.map((d) => [d.key, value])) as Record<DeptKey, number>
 
-const agent = (key: string, name: string, status: AgentDot['status'], locked = false, enabled = true): AgentDot =>
-  ({ key, name, status, locked, enabled })
-const SAMPLE: Partial<Record<DeptKey, AgentDot[]>> = {
-  sales: [agent('p', 'Prospector', 'needs_tool'), agent('s', 'Scorer', 'ready'), agent('o', 'Opener', 'ready'), agent('d', 'Demo', 'ready'), agent('l', 'Logger', 'ready')],
-  customer: [agent('t', 'Tracker', 'running', true), agent('p', 'Predictor', 'running', true), agent('c', 'Commander', 'running', true), agent('r', 'Triage', 'ready'), agent('u', 'Pulse', 'ready')],
-  intelligence: [agent('a', 'Analyst', 'ready'), agent('p', 'Profiler', 'needs_tool'), agent('r', 'Pricer', 'needs_tool'), agent('w', 'Watcher', 'needs_tool'), agent('v', 'Vetter', 'ready')],
-  trading: [agent('e', 'Entry', 'running'), agent('s', 'Scalper', 'running', false, false), agent('h', 'Hedge', 'running'), agent('r', 'Risk', 'running', true), agent('x', 'Exit', 'running'), agent('n', 'News', 'running', true)],
-  deals: [agent('s', 'Scheduler', 'needs_tool'), agent('p', 'Proposer', 'ready'), agent('f', 'Follower', 'ready'), agent('c', 'Contract', 'ready'), agent('i', 'Pipeline', 'ready')],
-}
+const SAMPLE: Partial<Record<DeptKey, AgentDot[]>> = CATALOGUE
 
 export function HQLab() {
   const [state, setState] = useState<HQState>({ ...defaultHQState, toolsLit: 1, coreFlow: 1, activation: on(1), agents: SAMPLE })

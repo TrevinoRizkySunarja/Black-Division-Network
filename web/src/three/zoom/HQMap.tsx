@@ -53,7 +53,7 @@ const BEHIND = RING.filter((d) => near(d.at[0], d.at[2]) < 0)
 const FRONT = RING.filter((d) => near(d.at[0], d.at[2]) >= 0)
 
 export const HQMap = memo(function HQMap({ state, hover }: { state: HQState; hover: DeptKey | null }) {
-  const tower = (d: (typeof RING)[number]) => <Tower key={d.key} dept={d.key} name={d.name} at={d.at} state={state} lit={hover === d.key} />
+  const tower = (d: (typeof RING)[number]) => <Tower key={d.key} dept={d.key} name={d.short} at={d.at} state={state} lit={hover === d.key} />
   const slab = Array.from({ length: 32 }, (_, i): Point => {
     const a = (i / 32) * Math.PI * 2
     return project(Math.sin(a) * (RING_RADIUS + 1.9), 0, Math.cos(a) * (RING_RADIUS + 1.9))

@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { REFLECT_LAYER } from '../materials'
+import { useStage } from '../stageContext'
 
 /**
  * A mirror image of the scene in the plane y = 0, for the wet floor. Rendered at a fixed small size with mipmaps:
@@ -10,6 +11,7 @@ import { REFLECT_LAYER } from '../materials'
 export function useReflection() {
   const gl = useThree((s) => s.gl)
   const scene = useThree((s) => s.scene)
+  const { active } = useStage()
   const r = useMemo(() => {
     const target = new THREE.WebGLRenderTarget(1024, 576, {
       type: THREE.HalfFloatType,
@@ -32,6 +34,7 @@ export function useReflection() {
   useEffect(() => () => r.target.dispose(), [r])
 
   useFrame(({ camera }) => {
+    if (!active) return
     const v = r.camera
     camera.updateMatrixWorld()
     const p = camera.position

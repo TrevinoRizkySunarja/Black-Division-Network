@@ -9,7 +9,7 @@ const agent = (name: string, over: Partial<ExplorerAgent> = {}): ExplorerAgent =
   ({ key: name.toLowerCase(), name, status: 'ready', enabled: true, locked: false, ...over })
 
 const AGENTS: Partial<Record<DeptKey, ExplorerAgent[]>> = {
-  sales: [
+  chatbots: [
     agent('Prospector', { status: 'needs_tool', job: 'Maakt een lijst van lokale bedrijven.' }),
     agent('Scorer'),
   ],
@@ -30,7 +30,7 @@ const panel = (name: string) => screen.findByRole('region', { name })
 
 describe('DepartmentPanel', () => {
   it('lists agents with Dutch status labels', () => {
-    render(<DepartmentPanel dept="sales" agents={AGENTS.sales!} onClose={() => {}} />)
+    render(<DepartmentPanel dept="chatbots" agents={AGENTS.chatbots!} onClose={() => {}} />)
     const [first, second] = screen.getAllByRole('listitem')
     expect(first).toHaveTextContent('Prospector')
     expect(first).toHaveTextContent('wacht op tool')
@@ -50,7 +50,7 @@ describe('DepartmentPanel', () => {
   })
 
   it('names waiting approvals and copes with a department without agents', () => {
-    render(<DepartmentPanel dept="deals" agents={[]} pending={2} onClose={() => {}} />)
+    render(<DepartmentPanel dept="books" agents={[]} pending={2} onClose={() => {}} />)
     expect(screen.getByText('2 acties wachten op goedkeuring')).toBeInTheDocument()
     expect(screen.getByText('Geen agents in deze afdeling.')).toBeInTheDocument()
   })
@@ -61,12 +61,12 @@ describe('DepartmentExplorer', () => {
     const user = userEvent.setup()
     render(<DepartmentExplorer agents={AGENTS} />)
     const rail = within(screen.getByRole('list', { name: 'Afdelingen' }))
-    expect(rail.getAllByRole('button')).toHaveLength(8)
+    expect(rail.getAllByRole('button')).toHaveLength(9)
     await user.tab()
-    expect(dept(/^Sales/)).toHaveFocus()
+    expect(dept(/^Chatbots/)).toHaveFocus()
     await user.keyboard('{Enter}')
-    expect(await panel('Sales')).toHaveTextContent('Prospector')
-    expect(dept(/^Sales/)).toHaveAttribute('aria-expanded', 'true')
+    expect(await panel('AI-chatbots')).toHaveTextContent('Prospector')
+    expect(dept(/^Chatbots/)).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('moves focus into the panel, and Escape closes and gives it back to the button', async () => {
@@ -85,7 +85,7 @@ describe('DepartmentExplorer', () => {
       <>
         <input aria-label="elders" />
         <DepartmentExplorer
-          agents={AGENTS} initial="sales" onChange={onChange}
+          agents={AGENTS} initial="chatbots" onChange={onChange}
           renderPanel={() => <input aria-label="binnen" onKeyDown={(e) => e.preventDefault()} />}
         />
       </>,
@@ -99,17 +99,17 @@ describe('DepartmentExplorer', () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<DepartmentExplorer agents={AGENTS} onChange={onChange} />)
-    await user.click(dept(/^Sales/))
+    await user.click(dept(/^Chatbots/))
     await user.click(dept(/^Trading/))
     await user.click(screen.getByRole('button', { name: 'Terug naar overzicht' }))
-    expect(onChange.mock.calls).toEqual([['sales'], ['trading'], [null]])
+    expect(onChange.mock.calls).toEqual([['chatbots'], ['trading'], [null]])
   })
 
   it('opens on a tower of the map and closes on a click beside it, but not after a drag', async () => {
     const onChange = vi.fn()
     render(<DepartmentExplorer agents={AGENTS} onChange={onChange} />)
     const map = screen.getByRole('group', { name: /kaart/i })
-    const tower = map.querySelector('[data-tower="sales"]')!
+    const tower = map.querySelector('[data-tower="chatbots"]')!
     const tap = (el: Element, dx = 0) => {
       fireEvent.pointerDown(el, { clientX: 100, clientY: 100 })
       fireEvent.pointerUp(el, { clientX: 100 + dx, clientY: 100 })
@@ -118,7 +118,7 @@ describe('DepartmentExplorer', () => {
     tap(tower, 40)
     expect(onChange).not.toHaveBeenCalled()
     tap(tower, 3)
-    expect(onChange).toHaveBeenLastCalledWith('sales')
+    expect(onChange).toHaveBeenLastCalledWith('chatbots')
     tap(map, 40)
     expect(onChange).toHaveBeenCalledTimes(1)
     tap(map, 3)
@@ -127,8 +127,8 @@ describe('DepartmentExplorer', () => {
 
   it('starts opened with initial, without taking focus or firing onChange, and follows later changes', async () => {
     const onChange = vi.fn()
-    const { rerender } = render(<DepartmentExplorer agents={AGENTS} initial="sales" onChange={onChange} />)
-    expect(await panel('Sales')).toBeInTheDocument()
+    const { rerender } = render(<DepartmentExplorer agents={AGENTS} initial="chatbots" onChange={onChange} />)
+    expect(await panel('AI-chatbots')).toBeInTheDocument()
     expect(document.body).toHaveFocus()
     rerender(<DepartmentExplorer agents={AGENTS} initial="trading" onChange={onChange} />)
     expect(await panel('Trading (papier)')).toBeInTheDocument()
@@ -138,15 +138,15 @@ describe('DepartmentExplorer', () => {
   })
 
   it('renderPanel replaces the agent list and keeps the heading and the way back', async () => {
-    render(<DepartmentExplorer agents={AGENTS} initial="sales" renderPanel={(key) => <p>live {key}</p>} />)
-    expect(await panel('Sales')).toHaveTextContent('live sales')
+    render(<DepartmentExplorer agents={AGENTS} initial="chatbots" renderPanel={(key) => <p>live {key}</p>} />)
+    expect(await panel('AI-chatbots')).toHaveTextContent('live chatbots')
     expect(screen.queryByText('Prospector')).toBeNull()
     expect(screen.getByRole('button', { name: 'Terug naar overzicht' })).toBeInTheDocument()
   })
 
   it('is instant under reduced motion', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
-    render(<DepartmentExplorer agents={AGENTS} initial="sales" />)
+    render(<DepartmentExplorer agents={AGENTS} initial="chatbots" />)
     act(() => screen.getByRole('button', { name: 'Terug naar overzicht' }).click())
     expect(screen.queryByRole('region')).toBeNull()
     vi.unstubAllGlobals()

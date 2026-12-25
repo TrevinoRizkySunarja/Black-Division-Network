@@ -327,3 +327,88 @@ about 70 % fogged): night `#0E0E0C`, density 0.035; dawn `#3B342D`, density 0.02
 - Animating `width`, `height`, `top` or `left`; layout shift from late fonts.
 - Information that only exists in 3D or only in colour (status always has a word).
 - Names, logos, insignia or assets from any game or brand; fake clients, numbers or testimonials.
+
+## v3 worlds (public home page, 2026-12-25)
+
+Extends v2 for the home page only: every v2 token keeps working, and the portal does not change. Where v2 and
+v3 disagree (one accent colour, no glow, no camera moves), v3 wins inside `.w-site` and v2 everywhere else.
+Source of the values: `web/src/worlds/worlds.ts` (names, words, colours), `web/src/worlds/ui/worlds.css` (page),
+`web/src/worlds/engine/` (light) and `web/src/worlds/film/timeline.ts` (time).
+
+### Colour per world
+
+One world owns the window at a time. The accent goes on the button, the active light in the dock, the hero
+object and the lit edges of the word. The light is for highlights and small coloured text.
+
+| World | Word | Accent `--a` | Light `--l` | Accent on `#0B0B0A`, and `#0B0B0A` on accent |
+|---|---|---|---|---|
+| AI-chatbots | ANTWOORD | `#A6CF6A` | `#E9F5D2` | 11.0 |
+| Software en apps | BOUWEN | `#5B9DFF` | `#C9DEFF` | 7.2 |
+| Research, marketing en sales | VINDEN | `#FF8A4C` | `#FFD9BF` | 8.4 |
+| Administratie | OP ORDE | `#E3D6B4` | `#FFFFFF` | 13.6 |
+| Advertising | GEZIEN | `#FF4D6D` | `#FFC2CC` | 6.1 |
+| Faceless media | ZONDER GEZICHT | `#9B7BFF` | `#DDD2FF` | 6.3 |
+| Data-analyse en data science | INZICHT | `#63D8E6` | `#E2FBFF` | 11.7 |
+| Boekverkoop | UITGEVEN | `#F2B04A` | `#FFE7BD` | 10.4 |
+| Trading (papier) | BEWIJS | `#3DDC97` | `#FF6B5E` | 11.1 |
+
+### Light
+
+- The room is near black. Colour comes from lamps: a faint glow behind the object, one lamp on the left, and
+  both again in a wet floor.
+- Order of brightness: hero object, lit edges of the word, loose parts, letter faces, room. Pale materials
+  (paper, pages) get a low `lamp` and `paper` in `recipes.ts`, or they burn out in the bloom.
+- Large parts in the accent colour get a low `tint`.
+- The city is night at the start and first light at the end. It never becomes full day behind text.
+
+### Type
+
+- The giant word is 3D: extruded Archivo, wide on landscape and condensed in two lines on portrait. It is
+  decoration, so the name of the world is always real text as well.
+- Real text stays in HTML: status, name (`.w-name`), line (`.w-lead`), three facts, one line per role.
+- Colours of text: `#ECE9E1` for headings, `#DCD8CE` for running text. Coloured text only for the status line
+  and the names of the roles.
+
+### Layout
+
+- The scene fills the window. No picture column, no lines between blocks, no black bands at any width.
+- Landscape: name bottom left, button bottom right, dock bottom centre, facts around the object. The towers of
+  the city stand right of the words.
+- Portrait: object in the upper half, then text, button and dock, in that order.
+- Text, button, dock, menu and chat button never overlap, also while scrolling. Loose parts shrink to nothing
+  before they reach text or menu (`roomFor` in `engine/Flock.ts`).
+- Targets are at least 44 px. One element scrolls: the page.
+
+### Motion
+
+- Native scroll is the clock; nothing is pinned to a step and nothing blocks the scroll. The film follows with a
+  short glide and runs the same way backwards.
+- Per world 3.3 screens: arrival, inside (the object opens), team (five lights pass a job on), exit.
+- Text arrives from above its place and only trails upwards at speed.
+- Pointer: lamp and camera lean. Drag or swipe turns the object. Left and right arrow keys go to the next world.
+- Per-frame variables (`--v`, `--px`) go on the visible text only. On the page itself they restyle everything
+  in every frame.
+
+### Transitions
+
+A transition is something from the scene that fills the window and is the next scene.
+
+| Kind | Where | What fills the window |
+|---|---|---|
+| flood | city → chatbots, ads → faceless, together → contact | light from the core, the horn, the sunrise |
+| silhouette | chatbots → software, faceless → data | the shape of the object becomes a window |
+| particles | software → growth, data → books | the object falls into points that gather into the next one |
+| iris | growth → admin, trading → together | the lens opens |
+| sheets | admin → ads, books → trading | paper and pages turn |
+
+### Without motion
+
+With `prefers-reduced-motion`, without WebGL, or by choice, the same frame shows standing shots of the film
+(`web/src/site/assets/stills/`), each with a soft fade. The old text is gone before the new text comes. "Met
+beweging bekijken" sits in the first view and the choice is remembered. Take new shots when the light changes.
+
+### Budget
+
+First view under 300 kB of script before 3D loads. Only the current world and its neighbours are in memory.
+Phones start on a light tier and never climb to refraction or shadows, because making those shaders halfway
+stops the film for a second.

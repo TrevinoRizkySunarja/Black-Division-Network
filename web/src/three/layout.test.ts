@@ -12,14 +12,14 @@ import {
 } from './layout'
 
 describe('layout', () => {
-  it('towerPosition places 8 towers on a ring of RING_RADIUS, evenly spaced', () => {
-    expect(DEPARTMENTS).toHaveLength(8)
+  it('towerPosition places 9 towers on a ring of RING_RADIUS, evenly spaced', () => {
+    expect(DEPARTMENTS).toHaveLength(9)
     const points = DEPARTMENTS.map((d) => towerPosition(d.key))
     for (const [x, y, z] of points) {
       expect(y).toBe(0)
       expect(Math.hypot(x, z)).toBeCloseTo(RING_RADIUS, 6)
     }
-    const chord = 2 * RING_RADIUS * Math.sin(Math.PI / 8)
+    const chord = 2 * RING_RADIUS * Math.sin(Math.PI / 9)
     points.forEach((p, i) => {
       const q = points[(i + 1) % points.length]
       expect(Math.hypot(p[0] - q[0], p[2] - q[2])).toBeCloseTo(chord, 6)
@@ -28,7 +28,7 @@ describe('layout', () => {
 
   it('keeps the departments and tools in the agreed order', () => {
     expect(DEPARTMENTS.map((d) => d.key)).toEqual([
-      'sales', 'deals', 'marketing', 'customer', 'operations', 'backoffice', 'intelligence', 'trading',
+      'chatbots', 'software', 'growth', 'admin', 'ads', 'faceless', 'data', 'books', 'trading',
     ])
     expect(TOOLS.map((t) => t.key)).toEqual(['inbox', 'crm', 'calendar', 'chat', 'payments', 'books', 'files', 'calls'])
   })

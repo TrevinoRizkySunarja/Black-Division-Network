@@ -70,6 +70,6 @@ describe('agentPlace', () => {
   })
 
   it('hides the agents while the tower is closed', () => {
-    expect(agentPlace('sales', 0, 5, [0, 0, 0, 0]).shown).toBe(0)
+    expect(agentPlace('growth', 0, 5, [0, 0, 0, 0]).shown).toBe(0)
   })
 })

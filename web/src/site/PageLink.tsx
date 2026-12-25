@@ -1,15 +1,16 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useHref, useNavigate } from 'react-router'
 import { cut, isPlainClick } from './motion'
 
 /** A link to another page of the app, with the page transition. */
-export function PageLink({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+export function PageLink({ to, className, style, children }: { to: string; className?: string; style?: CSSProperties; children: ReactNode }) {
   const href = useHref(to)
   const navigate = useNavigate()
   return (
     <a
       href={href}
       className={className}
+      style={style}
       onClick={(e) => {
         if (!isPlainClick(e)) return
         e.preventDefault()

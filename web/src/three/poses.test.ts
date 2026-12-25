@@ -16,7 +16,7 @@ describe('poses', () => {
 
   it('lerpPose at 0 and 1 returns the ends', () => {
     const a = POSES.overview
-    const b = towerPose('operations')
+    const b = towerPose('software')
     expect(lerpPose(a, b, 0)).toEqual(a)
     expect(lerpPose(a, b, 1)).toEqual(b)
   })
@@ -33,7 +33,7 @@ describe('poses', () => {
   })
 
   it('dampPose converges, and does not depend on the frame rate', () => {
-    const goal = towerPose('sales')
+    const goal = towerPose('growth')
     let fine = POSES.overview
     let coarse = POSES.overview
     for (let i = 0; i < 120; i++) fine = dampPose(fine, goal, 4, 1 / 120)

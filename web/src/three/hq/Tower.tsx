@@ -2,6 +2,7 @@ import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { memo, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { DECKS, DECK_GAP, DEPARTMENTS, TOWER_HEIGHTS, clamp01, towerPosition, type DeptKey } from '../layout'
+import { WORLDS } from '../../worlds/worlds'
 import { MAT, REFLECT_MASK, STATUS, color, glow } from '../materials'
 import type { FrameRef } from './frame'
 import { NOISE } from './glsl'
@@ -148,7 +149,7 @@ type Props = {
   onHover?: (key: DeptKey | null) => void
 }
 
-/** The eight department towers: one mesh to draw, plus eight invisible boxes to point at. */
+/** The nine department towers: one mesh to draw, plus nine invisible boxes to point at. */
 export const Towers = memo(function Towers({ frame, onSelect, onHover }: Props) {
   const parts = useMemo(() => {
     const uniforms: Uniforms = {
@@ -197,9 +198,12 @@ export const Towers = memo(function Towers({ frame, onSelect, onHover }: Props) 
         ? MAT.pending.low + (MAT.pending.high - MAT.pending.low) * pulse
         : 0
       const status = towerStatus(state.agents?.[key])
-      u.uStrip.value[i]
-        .set(STATUS[status].color)
-        .multiplyScalar(STATUS[status].strip * (status === 'running' ? breathe : 1))
+      if (state.colours) u.uStrip.value[i].set(WORLDS[i].accent).multiplyScalar(2.3)
+      else {
+        u.uStrip.value[i]
+          .set(STATUS[status].color)
+          .multiplyScalar(STATUS[status].strip * (status === 'running' ? breathe : 1))
+      }
       u.uHatch.value[i] = status === 'off' ? 1 : 0
     })
   }, -1)

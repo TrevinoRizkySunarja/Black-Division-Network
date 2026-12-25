@@ -27,6 +27,10 @@ export type HQState = {
   pending?: Partial<Record<DeptKey, number>>
   /** the floor conduit to this tower pulses */
   pulse?: DeptKey | null
+  /** every status strip in the colour of its own world, for the public site; without it the strips show status */
+  colours?: boolean
+  /** 0..1, the names in the scene; left out they are on */
+  names?: number
 }
 
 export const defaultHQState: HQState = {

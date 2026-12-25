@@ -20,19 +20,19 @@ type Tower = {
 
 const times = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i))
 
-/** Eight silhouettes, one language: thin slabs, set-back glass, blades. Local +z faces away from the core. */
+/** Nine silhouettes, one language: thin slabs, set-back glass, blades. Local +z faces away from the core. */
 const TOWERS: Record<DeptKey, Tower> = {
   // The tallest and slimmest: three setbacks towards a point.
-  sales: {
+  growth: {
     foot: rect(1.5, 1.5, 0.22),
     strips: [[0.12, 1], [-0.12, -1]],
     storeys: times(15, (i) => {
       const s = i < 6 ? 1.32 : i < 11 ? 1.06 : i < 14 ? 0.78 : 0.5
-      return [{ outline: rect(s, s, s * 0.17), skin: 'fins', spacing: 0.15, depth: 0.07 }]
+      return [{ outline: rect(s, s, s * 0.17), skin: 'fins', spacing: 0.17, depth: 0.07 }]
     }),
   },
-  // Two parties: twin slabs of different height, joined by two bridges.
-  deals: {
+  // Two covers and what joins them: twin slabs of different height with two bridges.
+  books: {
     foot: rect(1.75, 1.6, 0.1),
     strips: [[-0.5, 1], [-0.5, -1]],
     storeys: times(12, (i) => {
@@ -46,7 +46,7 @@ const TOWERS: Record<DeptKey, Tower> = {
     }),
   },
   // A square plan that turns a few degrees per storey.
-  marketing: {
+  ads: {
     foot: rect(1.55, 1.55, 0.14),
     strips: [[0, 1], [0, -1]],
     storeys: times(13, (i) => [
@@ -54,7 +54,7 @@ const TOWERS: Record<DeptKey, Tower> = {
     ]),
   },
   // A round, open drum with a waist: the public face of the company.
-  customer: {
+  chatbots: {
     foot: ngon(24, 1.02),
     strips: [[0.12, 1], [-0.12, -1]],
     storeys: times(9, (i) => {
@@ -63,7 +63,7 @@ const TOWERS: Record<DeptKey, Tower> = {
     }),
   },
   // Long blocks stacked crosswise, like freight.
-  operations: {
+  software: {
     foot: rect(1.9, 1.7, 0.08),
     strips: [[0.3, 1], [-0.3, -1]],
     storeys: times(9, (i) => {
@@ -73,7 +73,7 @@ const TOWERS: Record<DeptKey, Tower> = {
     }),
   },
   // The archive: heavy, closed, stepped.
-  backoffice: {
+  admin: {
     foot: rect(2.0, 1.9, 0.06),
     strips: [[0.24, 1], [-0.24, -1]],
     storeys: times(8, (i) => {
@@ -82,7 +82,7 @@ const TOWERS: Record<DeptKey, Tower> = {
     }),
   },
   // A tapering hexagon with a mast.
-  intelligence: {
+  data: {
     foot: ngon(6, 1.06, Math.PI / 6),
     strips: [[0.1, 1], [-0.1, -1]],
     storeys: times(13, (i) => [
@@ -93,6 +93,15 @@ const TOWERS: Record<DeptKey, Tower> = {
       b.plate(ngon(12, 0.17), y + 0.34, y + 0.37, 0.006)
       b.plate(ngon(12, 0.11), y + 0.58, y + 0.605, 0.006)
     },
+  },
+  // A smooth, closed shell that narrows at the neck: no windows but one slit per storey.
+  faceless: {
+    foot: ngon(10, 0.96),
+    strips: [[0, 1], [0, -1]],
+    storeys: times(7, (i) => {
+      const r = [0.7, 0.58, 0.58, 0.7, 0.82, 0.86, 0.64][i]
+      return [{ outline: ngon(10, r), skin: 'solid' }]
+    }),
   },
   // A wedge with a roof that rises to one sharp corner.
   trading: {
@@ -205,7 +214,7 @@ export function deckPlan(key: DeptKey, deck: number): { x: number; z: number; sp
   return { x, z, spread: Math.min(0.5, r * 0.66), front: r * 0.35, twin: false }
 }
 
-/** All eight towers in one geometry. */
+/** All nine towers in one geometry. */
 export function buildTowers(): THREE.BufferGeometry {
   const b = new Builder()
   DEPARTMENTS.forEach(({ key }, t) => {

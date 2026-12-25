@@ -1,60 +1,81 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { ChatWidget } from '../widget/ChatWidget'
+import { chooseMotion, deviceReducesMotion, useReducedMotion } from '../three/motion'
+import { supportsWebGL } from '../three/webgl'
+import { ContactBeat } from '../worlds/ui/ContactBeat'
+import { Opening } from '../worlds/ui/Opening'
+import { WorldsFilm } from '../worlds/ui/WorldsFilm'
+import { WorldsStills } from '../worlds/ui/WorldsStills'
+import '../worlds/ui/worlds.css'
+import { isWorldKey } from '../worlds/worlds'
 import { SiteFooter } from './SiteFooter'
 import { SiteHeader } from './SiteHeader'
-import { departmentFromHash } from './departmentHash'
 import { goTo, useAwayWhileReading, useSectionLinks } from './motion'
-import { Approval } from './sections/Approval'
-import { Contact } from './sections/Contact'
-import { Explore } from './sections/Explore'
-import { Morning } from './sections/Morning'
-import { Never } from './sections/Never'
-import { Prices } from './sections/Prices'
-import { Questions } from './sections/Questions'
-import { ScrollFilm } from './sections/ScrollFilm'
 import './site.css'
 
 const widgetKey = (import.meta.env.VITE_WIDGET_KEY as string | undefined) ?? ''
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
+const TITLE = 'Black Division | Negen werelden, één bedrijf'
 
-/** Black Division's own website. Its chat and contact form run on the agents themselves. */
+/** Black Division's own website: a film through nine worlds, or the same story in still pictures. */
 export function HomePage() {
   const onLinkClick = useSectionLinks()
   const chat = useRef<HTMLDivElement>(null)
   useAwayWhileReading(chat)
+  const still = useReducedMotion()
+  const [webgl] = useState(supportsWebGL)
+  const [broken, setBroken] = useState(false)
+  const film = webgl && !broken && !still
 
   // The page is drawn after the browser looked for the address' #section, so go there now.
   useEffect(() => {
-    const { hash } = window.location
-    const id = departmentFromHash(hash) ? 'afdelingen' : hash.slice(1)
-    const target = id && document.getElementById(id)
+    document.title = TITLE
+    const id = window.location.hash.slice(1)
+    // the film finds its own worlds
+    if (!id || (film && isWorldKey(id))) return
+    const target = document.getElementById(id)
     if (target) goTo(target)
+    // only on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  /** The two versions have different lengths, so both start at the beginning. */
+  function play(on: boolean) {
+    flushSync(() => chooseMotion(on))
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
+  }
 
   function openChat() {
     chat.current?.querySelector<HTMLButtonElement>('button[aria-expanded="false"]')?.click()
     requestAnimationFrame(() => chat.current?.querySelector<HTMLInputElement>('input')?.focus())
   }
 
+  const rest = (
+    <>
+      <ContactBeat onOpenChat={openChat} />
+      <SiteFooter brand={brand} motion={webgl && !broken ? { on: film, set: play } : undefined} />
+    </>
+  )
   return (
     // The handler only turns clicks on real links into a cut; keyboard use arrives as a click as well.
-    <div id="top" className="site bd-page-in" onClick={onLinkClick}>
-      <a href="#inhoud" className="site-skip">Naar de inhoud</a>
+    <div id="top" className="site site-night w-site bd-page-in" onClick={onLinkClick}>
+      <a href="#contact" className="site-skip">Naar contact</a>
       <SiteHeader brand={brand} />
-      <main>
-        <h1 className="sr-only">{brand}: AI-klantenservice voor kleine bedrijven</h1>
-        <div id="film"><ScrollFilm /></div>
-        <div id="inhoud">
-          <Explore />
-          <Approval />
-          <Morning />
-          <Never />
-          <Prices />
-          <Questions />
-          <Contact onOpenChat={openChat} />
-        </div>
+      <main tabIndex={-1}>
+        {film
+          ? <WorldsFilm onStill={() => play(false)} onFail={() => setBroken(true)}>{rest}</WorldsFilm>
+          : (
+            <WorldsStills
+              onPlay={webgl && !broken ? () => play(true) : null}
+              reason={deviceReducesMotion() ? 'Je apparaat vraagt om minder beweging, dus deze pagina staat stil.' : 'Je hebt de beweging uitgezet, dus deze pagina staat stil.'}
+            >
+              {rest}
+            </WorldsStills>
+          )}
       </main>
-      <SiteFooter brand={brand} />
+      <Opening still={!film} />
       <div ref={chat} className="site-chat"><ChatWidget widgetKey={widgetKey} /></div>
     </div>
   )

@@ -133,21 +133,40 @@ describe('RunsPage, a new assignment', () => {
     expect(await screen.findByText(/10 opdrachten per uur/)).toBeInTheDocument()
   })
 
+  const mine = { title: 'Winteractie', brief: 'Drie advertenties.' }
   it.each([
-    ['is there', [running], /^$/],
-    ['is not there', [], /Er is niets gestart/],
-  ])('after a lost connection it looks whether the assignment %s', async (_, runs, text) => {
-    mockFetch([MANAGER, { path: LIST, body: page(runs.map((r) => ({ ...r, title: 'Winteractie' }))) }])
+    ['arrived', [], [{ ...running, ...mine }], true],
+    ['arrived and already failed', [], [{ ...running, ...mine, status: 'failed' as const }], true],
+    ['did not arrive', [], [], false],
+    ['did not arrive, next to an older one with the same text', [{ ...running, ...mine }], [{ ...running, ...mine }], false],
+    ['did not arrive, next to a new one with another text', [], [{ ...running, title: mine.title }], false],
+  ])('after a lost connection it sees that the assignment %s', async (_, before, after, arrived) => {
+    const current: Mock = { path: LIST, body: page(before) }
+    mockFetch([MANAGER, current])
     const inner = fetch
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-      if (init?.method === 'POST') throw new TypeError('Failed to fetch')
+      if (init?.method === 'POST') {
+        current.body = page(after)
+        throw new TypeError('Failed to fetch')
+      }
       return inner(input, init)
     })
     const user = userEvent.setup()
     renderPage('/portal/runs?nieuw=')
     await fill(user)
     await user.click(screen.getByRole('button', { name: 'Start het team' }))
-    if (runs.length) expect(await screen.findByText('pagina opdracht')).toBeInTheDocument()
-    else expect(await screen.findByText(text)).toBeInTheDocument()
+    if (arrived) expect(await screen.findByText('pagina opdracht')).toBeInTheDocument()
+    else expect(await screen.findByText(/Er is niets gestart/)).toBeInTheDocument()
+  })
+
+  it('starts nothing when the server is already unreachable', async () => {
+    const api = mockFetch([MANAGER, list])
+    const user = userEvent.setup()
+    renderPage('/portal/runs?nieuw=')
+    await fill(user)
+    vi.stubGlobal('fetch', async () => { throw new TypeError('Failed to fetch') })
+    await user.click(screen.getByRole('button', { name: 'Start het team' }))
+    expect(await screen.findByText(/Geen verbinding met de server\. Er is niets gestart/)).toBeInTheDocument()
+    expect(api.callsTo(LIST, 'POST')).toHaveLength(0)
   })
 })

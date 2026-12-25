@@ -16,6 +16,7 @@ from blackdivision.departments.trading.feed import FeedError, KrakenFeed
 from blackdivision.departments.trading.history import _save
 from blackdivision.departments.trading.lab import run as lab_run
 from blackdivision.departments.trading.lab import service
+from blackdivision.departments.trading.lab import __main__ as cli
 from blackdivision.departments.trading.lab.data import cached_minutes, check, extend, fetch
 from blackdivision.departments.trading.lab.simulate import Costs
 from blackdivision.departments.trading.lab.strategies import STRATEGIES
@@ -172,3 +173,14 @@ async def test_the_set_is_replaced_in_laravel():
         await LaravelClient("http://laravel.test", "s").replace_lab(at, [{"id": "x"}])
     assert route.calls[0].request.headers["X-Service-Token"] == "s"
     assert json.loads(route.calls[0].request.content) == {"made_at": "2026-12-24T01:00:00+00:00", "results": [{"id": "x"}]}
+
+
+def test_minutes_with_a_short_history_give_a_hint_and_no_crash(monkeypatch, capsys):
+    async def nothing(*args, **kwargs):
+        return []
+
+    monkeypatch.setattr(cli, "run_and_post", nothing)
+    monkeypatch.setattr(cli, "report", lambda *args: "")
+    monkeypatch.setattr(cli, "cached_minutes", lambda pair: random_walk(600, 1))
+    assert cli.main(["--minutes"]) == 0
+    assert "te weinig" in capsys.readouterr().out

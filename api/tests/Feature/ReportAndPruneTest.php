@@ -107,6 +107,18 @@ it('prune removes ended assignments with their steps and keeps those that still 
         ->and(AgentEvent::where('type', 'archive.pruned')->sole()->payload['team_runs'])->toBe(3);
 });
 
+it('counts the 90 days of an assignment from the day it ended, not from the day it started', function () {
+    $make = fn (string $title, string $status, array $dates) => TeamRun::create(['uuid' => (string) Str::uuid(), 'department' => 'admin', 'title' => $title, 'brief' => 'x', 'status' => $status, 'heard_at' => now()])
+        ->forceFill(['created_at' => now()->subDays(100), ...$dates])->saveQuietly();
+    $make('laat goedgekeurd', 'approved', ['finished_at' => now()->subDays(100), 'decided_at' => now()->subDay()]);
+    $make('lang geleden goedgekeurd', 'approved', ['finished_at' => now()->subDays(100), 'decided_at' => now()->subDays(91)]);
+    $make('net mislukt', 'failed', ['finished_at' => now()->subDay()]);
+
+    $this->artisan('blackdivision:prune')->assertSuccessful();
+
+    expect(TeamRun::orderBy('id')->pluck('title')->all())->toBe(['laat goedgekeurd', 'net mislukt']);
+});
+
 it('schedule contains both commands at the right times', function () {
     $events = collect(app(Schedule::class)->events());
 

@@ -61,7 +61,7 @@ def simulate(candles: list[Candle], segments: list[Segment], costs: Costs, short
         nonlocal money, position
         p = position
         fill = price * (1 - p.sign * half)
-        net = (p.sign * (fill - p.fill) - costs.fee * (p.fill + fill)) / p.fill
+        net = max((p.sign * (fill - p.fill) - costs.fee * (p.fill + fill)) / p.fill, -1.0)
         money = max(p.money * (1 + net), FLOOR)
         trades.append(Trade("long" if p.sign > 0 else "short", p.index, p.ts, p.fill, ts, fill, net))
         position = None
@@ -71,7 +71,7 @@ def simulate(candles: list[Candle], segments: list[Segment], costs: Costs, short
             c, last = candles[i], i - 1  # everything decided here comes from candle `last`, which is closed
             if position and (position.plan.leave_long if position.sign > 0 else position.plan.leave_short)[last]:
                 close(c.open, c.ts)
-            if position is None:
+            if position is None and money > FLOOR:
                 sign = segment.plan.enter[last]
                 if sign > 0 or (sign < 0 and shorts):
                     stop, target = segment.plan.stop, segment.plan.target
@@ -85,7 +85,10 @@ def simulate(candles: list[Candle], segments: list[Segment], costs: Costs, short
                     close(p.target, c.ts)
             if position:
                 p = position
-                equity.append(max(p.money * (1 + p.sign * (c.close - p.fill) / p.fill - costs.fee), FLOOR))
+                value = p.money * (1 + p.sign * (c.close - p.fill) / p.fill - costs.fee)
+                if value <= FLOOR:  # the account is gone: no waiting until the price comes back
+                    close(c.close, c.ts)
+                equity.append(max(value, FLOOR))
             else:
                 equity.append(money)
     if position:  # still open at the end: counted at the last price, with costs

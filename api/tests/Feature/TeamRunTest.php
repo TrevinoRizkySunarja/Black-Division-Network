@@ -373,5 +373,7 @@ it('runs show in the activity feed and in the morning report', function () {
     ])->and(AgentEvent::where('type', 'team.review')->sole()->summary)->toBe('Advertising, "Najaarsactie": concept wacht op goedkeuring');
 
     $this->artisan('blackdivision:morning-report')->assertSuccessful();
-    expect(Report::sole()->body)->toContain("## Opdrachten\n\n- Teams: 2 nieuw\n- Concept wacht op goedkeuring: Najaarsactie (Advertising)\n- Mislukt: Flaptekst (Boekverkoop)");
+    expect(Report::sole()->body)->toContain("## Opdrachten\n\n- Teams: 2 nieuw\n- Concept wacht op goedkeuring: 1 (Advertising)\n- Mislukt: 1 (Boekverkoop)")
+        // A title can name a person, and reports are kept longer than assignments.
+        ->not->toContain('Najaarsactie')->not->toContain('Flaptekst');
 });

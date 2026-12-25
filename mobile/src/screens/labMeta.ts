@@ -5,7 +5,7 @@ import type { Tone } from './ui'
 export const VERDICTS: Record<Verdict, { label: string; tone: Tone; means: string }> = {
   strong_so_far: { label: 'Tot nu toe sterk bewijs', tone: 'text', means: 'De regel hield stand op koersen die hij niet kende. Dat zegt niet dat het zo blijft.' },
   weak: { label: 'Zwak bewijs', tone: 'warn', means: 'Er zit misschien iets in, maar toeval is nog niet uitgesloten.' },
-  none: { label: 'Geen bewijs', tone: 'muted', means: 'Dit resultaat kan net zo goed toeval zijn.' },
+  none: { label: 'Geen bewijs', tone: 'muted', means: 'Er is geen voordeel aangetoond.' },
 }
 export const VERDICT_ORDER: Verdict[] = ['strong_so_far', 'weak', 'none']
 
@@ -49,7 +49,7 @@ export function evidence(r: LabSummary): { title: string; text: string }[] {
       text: `${r.trades} trades${r.win_rate === null ? '' : `, waarvan ${plain(r.win_rate * 100, 0)}% met winst sloot`}.${r.trades < 30 ? ' Met minder dan 30 trades valt er niets te bewijzen.' : ''}`,
     },
   ]
-  if (r.interval) {
+  if (r.interval && r.trades >= 30) { // from fewer trades the range comes out far too narrow
     const [low, high] = r.interval
     lines.push({
       title: 'Kan het toeval zijn?',

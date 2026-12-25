@@ -5,7 +5,7 @@ import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
 import { accentStyle } from '../company/labels'
 import type { Paginated, Run, RunRow } from '../types'
 import { Field } from '../ui'
-import { BRIEF_MAX, HINTS, RUN_WORLDS, TITLE_MAX, demoMessage, isActive, isUnknown } from './runs'
+import { BRIEF_MAX, HINTS, RUN_WORLDS, TITLE_MAX, demoMessage, isUnknown } from './runs'
 
 type Key = keyof typeof HINTS
 const isKey = (key: WorldKey | string): key is Key => Object.hasOwn(HINTS, key)
@@ -26,11 +26,12 @@ export function NewRun({ department: preset, onClose }: { department: string; on
 
   useEffect(() => { heading.current?.focus() }, [])
 
-  /** The answer got lost: look in the list whether the team did get the job. */
-  async function lookUp() {
+  const newest = async () => (await apiFetch<Paginated<RunRow>>(`/api/team-runs?department=${department}&page=1`)).data
+
+  /** The answer got lost: look whether the list has a new one with this text, whatever became of it. */
+  async function lookUp(before: Set<string>) {
     try {
-      const { data } = await apiFetch<Paginated<RunRow>>(`/api/team-runs?department=${department}&page=1`)
-      const found = data.find((r) => r.title === title.trim() && isActive(r))
+      const found = (await newest()).find((r) => !before.has(r.uuid) && r.title === title.trim() && r.brief === brief.trim())
       if (found) {
         void navigate(`/portal/runs/${found.uuid}`, { state: { said: 'De verbinding viel even weg, maar je opdracht is aangekomen.' } })
         return
@@ -56,6 +57,15 @@ export function NewRun({ department: preset, onClose }: { department: string; on
       return
     }
     setBusy(true)
+    // What is there now, so an older assignment with the same text is never taken for this one.
+    let before = new Set<string>()
+    try {
+      before = new Set((await newest()).map((r) => r.uuid))
+    } catch (err) {
+      setError(isUnknown(err) ? 'Geen verbinding met de server. Er is niets gestart; probeer het opnieuw.' : 'Starten lukte niet. Er is niets gestart; probeer het opnieuw.')
+      setBusy(false)
+      return
+    }
     try {
       const { data } = await apiFetch<{ data: Run }>('/api/team-runs', { method: 'POST', json: { department, title: title.trim(), brief: brief.trim() } })
       void navigate(`/portal/runs/${data.uuid}`)
@@ -67,7 +77,7 @@ export function NewRun({ department: preset, onClose }: { department: string; on
         if (!fields.department && !fields.title && !fields.brief) setError(Object.values(fields)[0] ?? err.body.message ?? 'Deze opdracht kan zo niet starten.')
       } else if (err instanceof ApiError && err.status === 429) setError('Je kunt 10 opdrachten per uur starten. Deze is niet gestart; probeer het later opnieuw.')
       else if (err instanceof ApiError && err.status === 403) setError('Geen toegang: je rol mag geen opdrachten starten.')
-      else if (isUnknown(err)) await lookUp()
+      else if (isUnknown(err)) await lookUp(before)
       else setError('Starten lukte niet. Er is niets gestart; probeer het opnieuw.')
     } finally {
       setBusy(false)

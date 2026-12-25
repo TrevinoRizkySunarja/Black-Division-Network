@@ -94,6 +94,7 @@ describe('evidence in words', () => {
 
   it('says that few trades prove nothing, and copes with missing figures', () => {
     expect(text({ trades: 12 })).toContain('Met minder dan 30 trades valt er niets te bewijzen.')
+    expect(text({ trades: 12 })).not.toContain('90%-interval')
     expect(text()).not.toContain('Met minder dan 30')
     expect(text({ trades: 0, win_rate: null, profit_factor: null, sharpe: null, mean_trade: null, interval: null })).not.toMatch(/NaN|null|undefined/)
   })

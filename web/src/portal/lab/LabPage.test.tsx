@@ -150,3 +150,11 @@ describe('LabDetailPage', () => {
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/bestaat niet meer/))
   })
 })
+
+it('gives no range for a handful of trades', async () => {
+  const few = row({ id: 'few', trades: 7, interval: [0.022, 0.093], mean_trade: 0.05 })
+  mockFetch([VIEWER, { path: '/api/trading/lab', body: { ...lab, results: [few] } }])
+  at('/portal/trading/lab')
+  expect(await screen.findByText('+5,00%')).toBeInTheDocument()
+  expect(screen.queryByText(/2,20%/)).not.toBeInTheDocument()
+})

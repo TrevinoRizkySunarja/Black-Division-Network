@@ -32,8 +32,10 @@ class Prune extends Command
         $events = AgentEvent::where('created_at', '<', $cutoff)->delete();
         // Decided actions hold emails, questions and replies too; open ones stay until decided.
         $actions = Action::where('status', '!=', 'pending')->where('created_at', '<', $cutoff)->delete();
-        // A brief can name people, and the steps repeat it (they go along by foreign key). What still waits stays.
-        $teamRuns = TeamRun::whereIn('status', ['approved', 'rejected', 'failed'])->where('created_at', '<', $cutoff)->delete();
+        // A brief can name people, and the steps repeat it (they go along by foreign key). What still waits stays,
+        // and the days count from the end, so a draft that waited long is not gone the night after its approval.
+        $teamRuns = TeamRun::whereIn('status', ['approved', 'rejected', 'failed'])
+            ->whereRaw('COALESCE(decided_at, finished_at, created_at) < ?', [$cutoff])->delete();
         // The paper equity curve keeps 90 days (not personal data, so not tied to the retention setting).
         $equityPoints = PaperEquityPoint::where('at', '<', now()->subDays(self::EQUITY_DAYS))->delete();
 

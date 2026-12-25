@@ -5,7 +5,7 @@ import { PaperBanner } from '../company/ui'
 import { formatTime, type Lab, type LabRow, type Timeframe, type Verdict as VerdictValue } from '../types'
 import { Crumbs, Loading, Notice, PageHeader } from '../ui'
 import { usePolling } from '../usePolling'
-import { LAB_COMMAND, SIDE, SORTS, TIMEFRAME, VERDICT_LABEL, between, change, change2, isSortKey, share, sorted, type Sort, type SortKey } from './lab'
+import { LAB_COMMAND, MIN_TRADES, SIDE, SORTS, TIMEFRAME, VERDICT_LABEL, between, change, change2, isSortKey, share, sorted, type Sort, type SortKey } from './lab'
 import { Verdict } from './Verdict'
 import '../worlds.css'
 
@@ -55,7 +55,7 @@ function Empty() {
     <div className="p-card pt-key grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
       <h2 className="text-xl font-semibold">Nog geen uitslagen</h2>
       <p className="text-[0.9375rem] text-pretty text-soft">
-        Het lab haalt oude koersen van Kraken op, speelt zes handelsregels na en vergelijkt ze met kopen en vasthouden. Dat gebeurt vanzelf: een paar minuten nadat de agents starten, en daarna één keer per dag. De uitslag verschijnt dan hier.
+        Het lab haalt oude koersen van Kraken op, speelt zes handelsregels na en vergelijkt ze met kopen en vasthouden. Staat de trading desk aan (<code className="font-mono">TRADING_ENABLED=true</code>), dan gebeurt dat vanzelf: een paar minuten nadat de agents starten, en daarna één keer per dag. De uitslag verschijnt dan hier.
       </p>
       <div>
         <p className="text-sm text-soft">Niet wachten? Draai dit in de map <code className="font-mono">agents</code>:</p>
@@ -130,7 +130,7 @@ function Results({ results }: { results: LabRow[] }) {
                 <td role="cell" data-label="Trades" className="num right">{r.trades}</td>
                 <td role="cell" data-label="Gemiddelde trade" className="num right avg">
                   {r.trades ? change2(r.mean_trade) : '–'}
-                  {r.interval && r.trades > 0 && <span className="block text-muted">{between(r.interval)}</span>}
+                  {r.interval && r.trades >= MIN_TRADES && <span className="block text-muted">{between(r.interval)}</span>}
                 </td>
                 <td role="cell" data-label="Resultaat" className="num right">{change(r.net_return)}</td>
                 <td role="cell" data-label="Vasthouden" className="num right">{change(r.benchmark_return)}</td>
@@ -142,7 +142,7 @@ function Results({ results }: { results: LabRow[] }) {
         </table>
       </div>
       <p className="max-w-3xl text-sm text-pretty text-muted">
-        Alle cijfers zijn na kosten. Onder de gemiddelde trade staat het bereik waarin het echte gemiddelde met 90% zekerheid ligt. Vasthouden is wat je had gehad door aan het begin te kopen en niets te doen.
+        Alle cijfers zijn na kosten. Onder de gemiddelde trade staat de marge: tussen welke cijfers het echte gemiddelde waarschijnlijk ligt (90%-interval). Onder de {MIN_TRADES} trades is zo'n marge niet te vertrouwen en staat hij er niet. Vasthouden is wat je had gehad door aan het begin te kopen en niets te doen.
       </p>
     </>
   )

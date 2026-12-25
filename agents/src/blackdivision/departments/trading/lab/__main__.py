@@ -45,11 +45,12 @@ def main(argv: list[str] | None = None) -> int:
         print("\nDe set in Laravel is vervangen.")
     if args.minutes:
         series = {(pair, "5m"): candles for pair in settings.trading_pairs if (candles := resample(cached_minutes(pair), 5))}
-        if not series:
-            print("\nGeen gedownloade minuten; draai eerst python -m blackdivision.departments.trading.history --days 30.")
+        todo = jobs(series, costs)  # empty as well when the history is too short to test on
+        if not todo:
+            print("\nGeen (of te weinig) gedownloade minuten; draai eerst python -m blackdivision.departments.trading.history --days 30.")
         else:
             extra = run_all(series, costs, args.workers)
-            print("\n" + report(extra, costs, jobs(series, costs)[0].tried, "Extra: 5 minuten, uit de gedownloade geschiedenis"))
+            print("\n" + report(extra, costs, todo[0].tried, "Extra: 5 minuten, uit de gedownloade geschiedenis"))
     print(f"\n{DISCLAIMER}. Een test op oude koersen belooft niets over nieuwe.")
     return 0
 

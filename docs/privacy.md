@@ -17,9 +17,10 @@ processing agreement (verwerkersovereenkomst) with them.
 
 ## Retention
 
-`php artisan blackdivision:prune` runs every night at 03:00. It deletes chats, contact messages, ended
-assignments (with their steps) and agent events older than 90 days (`BD_RETENTION_DAYS`), except items that still
-wait for an approval.
+`php artisan blackdivision:prune` runs every night at 03:00. It deletes chats, contact messages and agent events
+older than 90 days (`BD_RETENTION_DAYS`), and assignments (with their steps) 90 days after they ended. Items that
+still wait for an approval stay. Morning reports are kept; they give numbers per department and never the title or
+text of an assignment.
 
 ## Who else sees it
 

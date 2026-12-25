@@ -98,8 +98,8 @@ function Result({ r }: { r: LabResult }) {
 }
 
 function Evidence({ r }: { r: LabResult }) {
-  // Without trades the API sends zeros; that is no average and no range.
-  const interval = r.trades > 0 ? r.interval : null
+  // Without trades the API sends zeros; that is no average. A range from a few trades comes out far too narrow, so it stays away.
+  const interval = r.trades >= MIN_TRADES ? r.interval : null
   const mean = r.trades > 0 ? r.mean_trade : null
   const meaning = !interval ? null
     : interval[0] > 0 ? 'Het hele bereik ligt boven nul. In deze test hield de regel dus iets over; of dat zo blijft, weet niemand.'
@@ -117,7 +117,7 @@ function Evidence({ r }: { r: LabResult }) {
               We stelden heel vaak een nieuwe reeks samen uit stukken van deze trades. In 90% van die reeksen lag het gemiddelde tussen {change2(interval[0])} en {change2(interval[1])}. {meaning}
             </p>
           </>
-        ) : <p className="text-[0.9375rem] text-pretty text-soft">Er waren te weinig trades om te berekenen hoe zeker dit gemiddelde is.</p>}
+        ) : <p className="text-[0.9375rem] text-pretty text-soft">Er waren te weinig trades om te berekenen hoe zeker dit gemiddelde is. Het kan toeval zijn.</p>}
       </div>
       <dl className="lb-why">
         <div>

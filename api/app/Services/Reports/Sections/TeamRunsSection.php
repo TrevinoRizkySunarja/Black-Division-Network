@@ -7,11 +7,10 @@ use App\Models\TeamRun;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
-/** Assignments: which drafts wait for approval, and what started, was decided or failed in the last 24 hours. */
+/** Assignments: how many drafts wait for approval, and what started, was decided or failed in the last 24 hours.
+ *  No titles: they can name a person, and a report stays when the assignment is deleted after 90 days. */
 class TeamRunsSection implements ReportSection
 {
-    private const NAMED = 5;
-
     public function title(): string
     {
         return 'Opdrachten';
@@ -22,8 +21,8 @@ class TeamRunsSection implements ReportSection
         $started = TeamRun::whereBetween('created_at', [$from, $to])->count();
         $busy = TeamRun::whereIn('status', TeamRun::LIVE)->count();
         $decided = TeamRun::whereBetween('decided_at', [$from, $to])->get(['status'])->countBy('status');
-        $failed = TeamRun::where('status', 'failed')->whereBetween('finished_at', [$from, $to])->oldest('id')->get();
-        $waiting = TeamRun::where('status', 'review')->oldest('id')->get();
+        $failed = TeamRun::where('status', 'failed')->whereBetween('finished_at', [$from, $to])->oldest('id')->pluck('department');
+        $waiting = TeamRun::where('status', 'review')->oldest('id')->pluck('department');
 
         $counts = array_filter([
             'nieuw' => $started, 'bezig' => $busy,
@@ -32,20 +31,19 @@ class TeamRunsSection implements ReportSection
 
         return array_values(array_filter([
             $counts === [] ? null : '- Teams: '.collect($counts)->map(fn (int $n, string $what) => "{$n} {$what}")->implode(', '),
-            $this->named('Concept wacht op goedkeuring', $waiting),
-            $this->named('Mislukt', $failed),
+            $this->counted('Concept wacht op goedkeuring', $waiting),
+            $this->counted('Mislukt', $failed),
         ]));
     }
 
-    private function named(string $label, Collection $runs): ?string
+    /** @param Collection<int, string> $departments the department of each assignment */
+    private function counted(string $label, Collection $departments): ?string
     {
-        if ($runs->isEmpty()) {
+        if ($departments->isEmpty()) {
             return null;
         }
         $names = Department::pluck('name', 'key');
-        $list = $runs->take(self::NAMED)->map(fn (TeamRun $run) => "{$run->title} (".($names[$run->department] ?? $run->department).')')->implode('; ');
-        $more = $runs->count() - self::NAMED;
 
-        return "- {$label}: {$list}".($more > 0 ? " en nog {$more}" : '');
+        return "- {$label}: {$departments->count()} (".$departments->unique()->map(fn (string $key) => $names[$key] ?? $key)->implode(', ').')';
     }
 }

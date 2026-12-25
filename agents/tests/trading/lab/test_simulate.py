@@ -97,3 +97,10 @@ def test_benchmark_and_risk_figures():
     assert drawdown([0.9]) == pytest.approx(0.1)  # measured from the start as well
     assert returns([1.1, 0.99]) == pytest.approx([0.1, -0.1])
     assert sharpe([0.0, 0.0], 365) == 0.0 and sharpe([0.01, 0.03], 1) == pytest.approx(2)
+
+
+def test_a_short_that_loses_the_whole_account_ends_there():
+    candles = flat([100, 150, 230, 300, 150, 60, 50], opens=[100, 100, 150, 230, 300, 150, 60])
+    out = play(candles, plan([-1, 0, 0, 0, 1, 0, 0], []), shorts=True)
+    assert [t.net for t in out.trades] == [-1]  # never the profit of the fall after the account was gone
+    assert out.equity[1:] == pytest.approx([0] * 5, abs=1e-6)

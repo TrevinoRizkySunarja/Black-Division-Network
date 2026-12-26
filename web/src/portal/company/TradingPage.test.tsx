@@ -8,7 +8,6 @@ import { trading } from './fixtures'
 import { TradingPage } from './TradingPage'
 
 const renderPage = () => renderWithAuth(<MemoryRouter><TradingPage /></MemoryRouter>)
-const DISCLAIMER = 'Papier, geen echt geld, geen advies'
 
 const setVisibility = (state: 'visible' | 'hidden') => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
@@ -20,23 +19,6 @@ afterEach(() => {
 })
 
 describe('TradingPage', () => {
-  it('trading page always shows the PAPIER banner and disclaimer', async () => {
-    mockFetch([VIEWER, { path: '/api/trading', body: trading }])
-    const first = renderPage()
-    // Before the data arrives the banner is already there.
-    expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent('PAPIER')
-    expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent(DISCLAIMER)
-    await screen.findByTestId('tile-equity')
-    expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent(DISCLAIMER)
-    first.unmount()
-
-    mockFetch([VIEWER, { path: '/api/trading', status: 500, body: { message: 'boom' } }])
-    renderPage()
-    expect(await screen.findByRole('alert')).toHaveTextContent(/laden lukte niet/i)
-    expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent('PAPIER')
-    expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent(DISCLAIMER)
-  })
-
   it('warns when there is no current price and shows no result as if it were current', async () => {
     mockFetch([VIEWER, { path: '/api/trading', body: { ...trading, marks_stale: true, marks_at: '2026-12-22T08:00:00Z' } }])
     renderPage()
@@ -180,7 +162,7 @@ describe('TradingPage', () => {
   it('leads to the strategy lab', async () => {
     mockFetch([VIEWER, { path: '/api/trading', body: trading }])
     renderPage()
-    expect(await screen.findByRole('link', { name: 'Strategielab' })).toHaveAttribute('href', '/portal/trading/lab')
+    expect(await screen.findByRole('link', { name: 'Strategielab' })).toHaveAttribute('href', '/portal/company/trading/lab')
   })
 
   it('switches and reset are hidden without manage-agents', async () => {

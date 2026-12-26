@@ -1,9 +1,8 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { ApiError, apiFetch } from '../../lib/api'
-import { PaperBanner } from '../company/ui'
 import type { LabResult } from '../types'
-import { Crumbs, Loading, Notice, PageHeader } from '../ui'
+import { Crumbs, Loading, Notice, TabHead } from '../ui'
 import { usePolling } from '../usePolling'
 import { CandleChart } from './CandleChart'
 import { EquityChart } from './EquityChart'
@@ -34,9 +33,8 @@ function Detail({ id }: { id: string }) {
   usePolling(load, null)
 
   return (
-    <section>
-      <PaperBanner />
-      <Crumbs trail={[{ to: '/portal/trading', label: 'Trading' }, { to: '/portal/trading/lab', label: 'Strategielab' }]} here={data?.name} />
+    <>
+      <Crumbs label="Plek in het lab" trail={[{ to: '/portal/company/trading/lab', label: 'Strategielab' }]} here={data?.name} />
       {error === 'missing' && <Notice tone="danger">Deze uitslag bestaat niet meer. Elke nieuwe proef vervangt de vorige; kijk in het lab voor de laatste.</Notice>}
       {error === 'failed' && (
         <div className="flex flex-wrap items-center gap-3">
@@ -46,18 +44,20 @@ function Detail({ id }: { id: string }) {
       )}
       {!data && !error && <Loading tall />}
       {data && <Result r={data} />}
-    </section>
+    </>
   )
 }
 
 function Result({ r }: { r: LabResult }) {
   return (
     <>
-      <PageHeader label={`${r.pair}, candles van ${TIMEFRAME[r.timeframe]}`} title={r.name} sub={r.rule} />
+      <TabHead title={r.name} sub={r.rule}>
+        <p className="pt-meta">{r.pair}, candles van {TIMEFRAME[r.timeframe]}</p>
+      </TabHead>
 
       <div className="p-card pt-key grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <div>
-          <h2 className="sr-only">Oordeel</h2>
+          <h3 className="sr-only">Oordeel</h3>
           <p><Verdict value={r.verdict} large /></p>
           <p className="mt-3 text-[0.9375rem] text-pretty text-soft">{r.why}</p>
           <p className="mt-2 text-sm text-pretty text-muted">Dit gaat over oude koersen van {day(r.from)} tot {day(r.to)}. Het zegt niet wat de regel morgen doet.</p>
@@ -71,19 +71,19 @@ function Result({ r }: { r: LabResult }) {
       </div>
 
       <section aria-labelledby="candles-title" className="p-card">
-        <h2 id="candles-title" className="p-label mb-4">De trades op de koers</h2>
+        <h3 id="candles-title" className="p-label mb-4">De trades op de koers</h3>
         <CandleChart candles={r.candles} trades={r.trades_list} timeframe={r.timeframe} label={`Koers van ${r.pair} met ${r.trades_list.length} trades`} />
       </section>
 
       <section aria-labelledby="equity-title" className="p-card">
-        <h2 id="equity-title" className="p-label mb-4">Naast kopen en vasthouden</h2>
+        <h3 id="equity-title" className="p-label mb-4">Naast kopen en vasthouden</h3>
         <EquityChart points={r.equity} />
       </section>
 
       <Evidence r={r} />
 
       <section aria-labelledby="numbers-title">
-        <h2 id="numbers-title" className="p-label mb-3">Overige cijfers</h2>
+        <h3 id="numbers-title" className="p-label mb-3">Overige cijfers</h3>
         <dl className="pt-cells sm:grid-cols-2 lg:grid-cols-3">
           <Small label="Trades met een plus" value={r.trades ? share(r.win_rate) : '–'}>Zegt alleen iets samen met hoe groot de plussen en minnen zijn.</Small>
           <Small label="Plussen gedeeld door minnen" value={number(r.profit_factor)}>Onder 1 kostten de minnen meer dan de plussen opbrachten.</Small>
@@ -108,7 +108,7 @@ function Evidence({ r }: { r: LabResult }) {
   return (
     <section aria-labelledby="evidence-title" className="p-card grid gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
       <div className="grid content-start gap-4">
-        <h2 id="evidence-title" className="p-label">Hoe zeker is dit?</h2>
+        <h3 id="evidence-title" className="p-label">Hoe zeker is dit?</h3>
         <h3 className="text-lg font-semibold">De gemiddelde trade: {change2(mean)}</h3>
         {interval && mean !== null ? (
           <>

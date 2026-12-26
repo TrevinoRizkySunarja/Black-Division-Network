@@ -1,11 +1,12 @@
 /** Test fixtures in the exact JSON shapes of the plan's contract (GET /api/company, departments, agents, trading). */
 import { ROLES, WORLDS, type Role, type WorldKey } from '../../worlds/worlds'
-import type { AgentDetail, AgentSummary, Company, DepartmentDetail, Trading } from '../types'
+import type { Route } from '../../test/fetch'
+import type { AgentDetail, AgentSummary, Company, DepartmentDetail, Trading, Levels } from '../types'
 
 const dept = (key: WorldKey, status: { running: number; ready: number; needs_tool: number }, pending = 0) => {
   const world = WORLDS.find((w) => w.key === key)!
   const total = status.running + status.ready + status.needs_tool
-  return { key, name: world.name, mission: `Missie van ${world.name}`, accent: world.accent, for_sale: world.forSale, total, enabled: total, status, pending_approvals: pending }
+  return { key, name: world.name, mission: `Missie van ${world.name}`, accent: world.accent, for_sale: world.forSale, total, enabled: total, status, pending_approvals: pending, access: 'lead' as const }
 }
 
 export const company: Company = {
@@ -42,7 +43,16 @@ const agent = (dept: string, slug: string, name: string, extra: Partial<AgentSum
 const team = (dept: string, extra: Partial<Record<Role, Partial<AgentSummary>>> = {}) =>
   ROLES.map(({ key, name }) => agent(dept, `${dept}_${key}`, name, { role: key, ...extra[key] }))
 
+/** What every department answers besides its team. */
+export const inside = {
+  access: 'lead' as const,
+  handbook: { body: '## Grenzen\n\n- Geen claim zonder bron.', updated_at: '2026-12-24T09:00:00Z', updated_by: 'Demo' },
+  counts: { board: 0, files: 0, knowledge: 0, runs_review: 0 },
+  page: null,
+}
+
 export const ads: DepartmentDetail = {
+  ...inside,
   department: { key: 'ads', name: 'Advertising', mission: 'Advertenties met een bron achter elke claim.' },
   agents: team('ads', {
     predictor: { status: 'needs_tool', tools: ['web'] },
@@ -53,16 +63,19 @@ export const ads: DepartmentDetail = {
 
 const lock = { status: 'running', locked: true, locked_reason: 'veiligheid' } as const
 export const chatbots: DepartmentDetail = {
+  ...inside,
   department: { key: 'chatbots', name: 'AI-chatbots', mission: 'Elke klantvraag beantwoord.' },
   agents: team('chatbots', { tracker: { key: 'chatbots.tracker', slug: 'tracker', ...lock }, predictor: { key: 'chatbots.predictor', slug: 'predictor', ...lock }, commander: { key: 'chatbots.commander', slug: 'commander', ...lock } }),
 }
 
 export const admin: DepartmentDetail = {
+  ...inside,
   department: { key: 'admin', name: 'Administratie', mission: 'De administratie op orde.' },
   agents: [...team('admin'), agent('admin', 'archivist', 'Archivist', { status: 'running', locked: true, locked_reason: 'wettelijk' })],
 }
 
 export const tradingTeam: DepartmentDetail = {
+  ...inside,
   department: { key: 'trading', name: 'Trading (papier)', mission: 'Handelsregels toetsen met nepgeld.' },
   agents: [...team('trading'), agent('trading', 'entry', 'Entry', { status: 'running' }), agent('trading', 'risk', 'Risk', lock)],
 }
@@ -138,3 +151,9 @@ export const trading: Trading = {
   ],
   disclaimer: 'Papier, geen echt geld, geen advies',
 }
+
+/** The same person, with these levels. */
+export const withLevels = (person: Route, departments: Levels): Route => ({ ...person, body: { ...(person.body as object), departments } })
+/** Everywhere the same level, the way the migration leaves existing people. */
+export const everywhere = (person: Route, level: 'view' | 'edit' | 'lead'): Route =>
+  withLevels(person, Object.fromEntries(['chatbots', 'software', 'growth', 'admin', 'ads', 'faceless', 'data', 'books', 'trading'].map((k) => [k, level])))

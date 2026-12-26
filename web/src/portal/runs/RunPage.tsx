@@ -7,7 +7,7 @@ import { Markdown } from '../Markdown'
 import { formatTime, type Run } from '../types'
 import { Crumbs, Field, LiveState, Loading, Notice, PageHeader, Tag, type Tone } from '../ui'
 import { usePolling } from '../usePolling'
-import { DOES, RUN_LABEL, RUN_TONE, chain, demoMessage, duration, isActive, isUnknown, lastVerdict, preview, progress, type Link as Pass } from './runs'
+import { DOES, RUN_LABEL, RUN_TONE, chain, demoMessage, duration, isActive, isUnknown, labelFor, lastVerdict, preview, progress, type Link as Pass } from './runs'
 import '../worlds.css'
 
 const POLL_MS = 3_000
@@ -21,7 +21,6 @@ export function RunPage() {
 
 function RunView({ uuid }: { uuid: string }) {
   const path = `/api/team-runs/${encodeURIComponent(uuid)}`
-  const canApprove = useAuth().can('approve-actions')
   const arrived = (useLocation().state as { said?: string } | null)?.said
   const [run, setRun] = useState<Run | null>(null)
   const [at, setAt] = useState<Date | null>(null)
@@ -40,7 +39,8 @@ function RunView({ uuid }: { uuid: string }) {
       setStale(false)
       return data
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) setMissing(true)
+      // 403: an assignment of a department that is locked for this person.
+      if (err instanceof ApiError && (err.status === 404 || err.status === 403)) setMissing(true)
       setStale(true)
       return null
     }
@@ -65,7 +65,7 @@ function RunView({ uuid }: { uuid: string }) {
       } else if (demoMessage(err)) {
         setSaid({ tone: 'warn', text: demoMessage(err)! })
       } else if (err instanceof ApiError && err.status === 403) {
-        setSaid({ tone: 'danger', text: 'Geen toegang: je rol mag niet goedkeuren of afwijzen.' })
+        setSaid({ tone: 'danger', text: 'Geen toegang: je mag bij deze afdeling niet goedkeuren of afwijzen.' })
       } else if (err instanceof ApiError && err.status === 429) {
         setSaid({ tone: 'danger', text: 'Te veel verzoeken achter elkaar. Je keuze is niet opgeslagen; wacht een minuut en probeer het opnieuw.' })
       } else {
@@ -82,10 +82,14 @@ function RunView({ uuid }: { uuid: string }) {
   }
 
   const department = run?.department ?? ''
+  const canApprove = useAuth().may(department, 'lead')
   return (
     <section>
-      <Crumbs trail={[{ to: '/portal/runs', label: 'Opdrachten' }]} here={run?.title} />
-      {missing && <Notice tone="danger">Deze opdracht bestaat niet.</Notice>}
+      <Crumbs
+        trail={run ? [{ to: `/portal/company/${department}`, label: DEPARTMENT_NAME[department] ?? department }, { to: `/portal/company/${department}/runs`, label: 'Opdrachten' }] : [{ to: '/portal/runs', label: 'Opdrachten' }]}
+        here={run?.title}
+      />
+      {missing && <Notice tone="danger">Deze opdracht bestaat niet, of hoort bij een afdeling waar je geen toegang hebt.</Notice>}
       {!run && !missing && !stale && <Loading tall />}
       {!run && !missing && stale && <Notice tone="danger">Laden lukte niet. We proberen het elke paar seconden opnieuw.</Notice>}
       {run && (
@@ -94,13 +98,13 @@ function RunView({ uuid }: { uuid: string }) {
             label="Opdracht" title={run.title}
             sub={<><Link to={`/portal/company/${department}`} className="wd-name" style={accentStyle(department)}>{DEPARTMENT_NAME[department] ?? department}</Link> · gestart {formatTime(run.created_at)}</>}
           >
-            {active ? <LiveState at={at} stale={stale} /> : <Tag tone={RUN_TONE[run.status]}>{RUN_LABEL[run.status]}</Tag>}
+            {active ? <LiveState at={at} stale={stale} /> : <Tag tone={RUN_TONE[run.status]}>{labelFor(run.status, canApprove)}</Tag>}
           </PageHeader>
           {said && active && <Notice key={said.text} tone={said.tone}>{said.text}</Notice>}
           {active && stale && <Notice tone="warn">Geen verbinding. Dit is de laatst bekende stand; we blijven het proberen. Het team werkt door.</Notice>}
 
           <div className="rn">
-            <Baton run={run} />
+            <Baton run={run} decides={canApprove} />
             {run.result !== null && run.status !== 'failed' && <Result run={run} />}
             {run.status === 'failed' && <Failed run={run} />}
             {!active && (
@@ -130,7 +134,7 @@ const stateOf = (run: Run, { step }: Pass): { word: string; tone: Tone; now: 'wa
 }
 
 /** The five in a row, passing the job on. The sentence under it is what a screen reader hears. */
-function Baton({ run }: { run: Run }) {
+function Baton({ run, decides }: { run: Run; decides: boolean }) {
   const links = chain(run.steps)
   const revising = links.length > 5
   return (
@@ -148,7 +152,7 @@ function Baton({ run }: { run: Run }) {
           )
         })}
       </ol>
-      <p role="status" className="mt-4 text-[0.9375rem] text-pretty">{progress(run)}</p>
+      <p role="status" className="mt-4 text-[0.9375rem] text-pretty">{progress(run, decides)}</p>
       {revising && <p className="mt-1 text-[0.8125rem] text-muted">De Reflector stuurde het werk één keer terug naar de Maker.</p>}
     </div>
   )
@@ -193,7 +197,7 @@ function Decision({ run, canApprove, busy, reasonError, onDecide }: {
   if (run.status !== 'review') {
     return (
       <section aria-labelledby="choice-title" className="p-card grid content-start gap-3">
-        <h2 id="choice-title" className="p-label">Jouw keuze</h2>
+        <h2 id="choice-title" className="p-label">{canApprove ? 'Jouw keuze' : 'De keuze'}</h2>
         <p className="font-display text-lg font-semibold">
           {run.status === 'approved' ? 'Goedgekeurd' : 'Afgewezen'}
           {run.decided_at && <span className="block text-[0.8125rem] font-normal text-muted">{formatTime(run.decided_at)}</span>}
@@ -211,14 +215,14 @@ function Decision({ run, canApprove, busy, reasonError, onDecide }: {
 
   return (
     <section aria-labelledby="choice-title" className="p-card grid content-start gap-4">
-      <h2 id="choice-title" className="p-label">Jouw keuze</h2>
+      <h2 id="choice-title" className="p-label">{canApprove ? 'Jouw keuze' : 'De keuze'}</h2>
       {verdict === 'approved' && <p className="text-sm text-pretty"><Tag tone="soft">De Reflector keurt het goed</Tag></p>}
       {verdict === 'revise' && (
         <p className="text-sm text-pretty text-warn">Let op: de Reflector is ook na de herziening niet tevreden. Lees eerst zijn redenen bij de stappen.</p>
       )}
       <p className="text-sm text-pretty text-soft">Goedkeuren verstuurt en publiceert niets. Je legt alleen vast dat dit resultaat klopt; jij bepaalt daarna wat ermee gebeurt.</p>
       {!canApprove ? (
-        <p className="text-sm text-muted">Alleen lezen: je rol mag niet goedkeuren of afwijzen.</p>
+        <p className="text-sm text-muted">Alleen lezen: goedkeuren of afwijzen doet wie deze afdeling leidt.</p>
       ) : rejecting ? (
         <form
           className="grid gap-3"
@@ -258,10 +262,10 @@ function Failed({ run }: { run: Run }) {
 
 /** Back to the form with the same text, so a second try does not start from an empty page. */
 function Again({ run }: { run: Run }) {
-  if (!useAuth().can('run-teams')) return null
+  if (!useAuth().may(run.department, 'edit')) return null
   return (
     <p>
-      <Link to={`/portal/runs?nieuw=${run.department}`} state={{ title: run.title, brief: run.brief }} className="p-button-ghost">Nieuwe opdracht met deze tekst</Link>
+      <Link to={`/portal/company/${run.department}/runs?nieuw`} state={{ title: run.title, brief: run.brief }} className="p-button-ghost">Nieuwe opdracht met deze tekst</Link>
     </p>
   )
 }

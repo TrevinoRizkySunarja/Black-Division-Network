@@ -29,7 +29,7 @@ function AgentView({ agentKey: key }: { agentKey: string }) {
     let cancelled = false
     apiFetch<AgentDetail>(`/api/agents/${encodeURIComponent(key)}`)
       .then((d) => !cancelled && setData(d))
-      .catch((err) => !cancelled && setLoadError(err instanceof ApiError && err.status === 404 ? 'Agent niet gevonden.' : 'Laden lukte niet.'))
+      .catch((err) => !cancelled && setLoadError(err instanceof ApiError && err.status === 404 ? 'Agent niet gevonden.' : err instanceof ApiError && err.status === 403 ? 'Deze agent hoort bij een afdeling waar je geen toegang hebt.' : 'Laden lukte niet.'))
     return () => { cancelled = true }
   }, [key])
 

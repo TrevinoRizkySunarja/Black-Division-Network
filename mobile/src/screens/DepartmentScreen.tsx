@@ -1,14 +1,16 @@
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState, type ReactNode } from 'react'
 import { Switch, View } from 'react-native'
-import { api } from '../lib/api'
+import { api, ApiError } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { hitSize, mono, radius, space, useTheme } from '../lib/theme'
+import { Board } from './Board'
 import { AGENT_STATUS, lockLabel, STATUS_TONE, statusColor } from './companyMeta'
-import { accentOf, ROLES } from './departments'
+import { accentOf, departmentName, ROLES } from './departments'
+import { LockMark } from './LockMark'
 import { PaperBanner } from './PaperBanner'
-import type { AgentSummary, DepartmentDetail } from './types'
-import { Button, Card, Label, Notice, Reveal, ScreenScroll, Section, Status, styles, Tap, Title, Txt } from './ui'
+import type { AgentSummary, BoardItem, DepartmentDetail } from './types'
+import { Button, Card, Label, Notice, Reveal, ScreenScroll, Section, Status, styles, Tap, Tile, Title, Txt } from './ui'
 
 type Props = { agent: AgentSummary; manage: boolean; busy: boolean; onToggle: (a: AgentSummary, next: boolean) => void }
 
@@ -75,10 +77,12 @@ function TeamLink({ index, last, accent, children }: { index: number; last: bool
 const LAMP = 28
 
 export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
-  const { can } = useAuth()
+  const { can, may } = useAuth()
   const [data, setData] = useState<DepartmentDetail | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
+  const [locked, setLocked] = useState(false)
+  const [items, setItems] = useState<BoardItem[] | 'failed' | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [refreshing, setRefreshing] = useState(false)
@@ -89,14 +93,29 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
     try {
       setData(await fetchDepartment())
       setError(false)
+      setLocked(false)
       setNotice(null)
-    } catch {
+    } catch (e) {
+      // Somebody can lose access while the screen is open: then nothing of the department stays behind.
+      if (e instanceof ApiError && e.status === 403) {
+        setLocked(true)
+        setData(null)
+        setItems(null)
+        setError(false)
+        return
+      }
       setError(true)
+      return
     } finally {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [fetchDepartment])
+    try {
+      setItems((await api<{ data: BoardItem[] }>(`/api/departments/${encodeURIComponent(departmentKey)}/items`)).data)
+    } catch {
+      setItems((prev) => (Array.isArray(prev) ? prev : 'failed'))
+    }
+  }, [departmentKey, fetchDepartment])
   useFocusEffect(
     useCallback(() => {
       void load()
@@ -147,6 +166,13 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
       <Label>Afdeling</Label>
       {loading && !data && <Txt tone="muted">Laden…</Txt>}
       {error && <Notice>Kon de afdeling niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
+      {locked && (
+        <>
+          <Title>{departmentName(departmentKey)}</Title>
+          <LockMark />
+          <Txt tone="soft">Je ziet dat deze afdeling bestaat, maar niet wat er binnen gebeurt. De eigenaar of de directie kan je toegang geven.</Txt>
+        </>
+      )}
       {data && (
         <>
           <Title>{data.department.name}</Title>
@@ -154,8 +180,18 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
           {notice && <Notice>{notice}</Notice>}
           {!manage && <Txt kind="small" tone="muted">Alleen lezen: je rol mag agents niet aan- of uitzetten.</Txt>}
           {trading && <Button title="Naar het strategielab" variant="ghost" onPress={() => router.push('/lab')} />}
-          {!trading && can('run-teams') && (
+          {!trading && may(departmentKey, 'edit') && (
             <Button title="Nieuwe opdracht" onPress={() => router.push({ pathname: '/runs/new', params: { department: departmentKey } })} />
+          )}
+          {data.counts && (
+            <>
+              <Section>Zo staat het ervoor</Section>
+              <View style={[styles.wrap, { gap: space.sm }]}>
+                {!trading && <Tile label="Te keuren" value={data.counts.runs_review} tone={data.counts.runs_review > 0 ? 'warn' : undefined} note="opdrachten" />}
+                <Tile label="Op het bord" value={data.counts.board} note={data.counts.files === 1 ? 'waarvan 1 bestand' : `waarvan ${data.counts.files} bestanden`} />
+                <Tile label="Eigen kennis" value={data.counts.knowledge} note={data.counts.knowledge === 1 ? 'tekst' : 'teksten'} />
+              </View>
+            </>
           )}
           {team.length > 0 && <Section>Het team</Section>}
           {team.map(({ agent, index }, i) => (
@@ -171,6 +207,9 @@ export function DepartmentScreen({ departmentKey }: { departmentKey: string }) {
               {card(a)}
             </Reveal>
           ))}
+          {items !== null && <Section>Bord</Section>}
+          {items === 'failed' && <Txt tone="muted">Het bord laadt niet. Trek omlaag om opnieuw te proberen.</Txt>}
+          {Array.isArray(items) && <Board items={items} />}
         </>
       )}
     </ScreenScroll>

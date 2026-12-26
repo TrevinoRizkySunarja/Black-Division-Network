@@ -52,7 +52,7 @@ describe('CompanyPage', () => {
     expect(within(ads).getByText('te koop')).toBeInTheDocument()
     expect(await within(ads).findByText('2 opdrachten lopen')).toBeInTheDocument()
     expect(within(screen.getByTestId('dept-books')).queryByText(/loopt|lopen/)).not.toBeInTheDocument()
-    expect(within(screen.getByTestId('dept-books')).getByRole('link', { name: '1 resultaat te keuren' })).toHaveAttribute('href', '/portal/runs?afdeling=books')
+    expect(within(screen.getByTestId('dept-books')).getByRole('link', { name: '1 resultaat wacht op een keuze' })).toHaveAttribute('href', '/portal/company/books/runs')
     expect(within(screen.getByTestId('dept-trading')).getByText('eigen lab, niet te koop')).toBeInTheDocument()
   })
 
@@ -63,7 +63,17 @@ describe('CompanyPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(/laden lukte niet/i)
   })
 
-  it('nav shows Bedrijf and Trading for every role', async () => {
+  it('shows a locked department with its name only, and leads to the page that says who can open it', async () => {
+    const locked = { key: 'ads', name: 'Advertising', accent: '#FF4D6D', for_sale: true, access: null }
+    mockFetch([VIEWER, { path: '/api/company', body: { ...company, departments: company.departments.map((d) => (d.key === 'ads' ? locked : d)) } }])
+    renderPage()
+    const ads = await screen.findByTestId('dept-ads')
+    expect(within(ads).getByText('op slot')).toBeInTheDocument()
+    expect(within(ads).getByText(/eigenaar of de directie/)).toBeInTheDocument()
+    expect(within(ads).getByRole('link', { name: 'Advertising' })).toHaveAttribute('href', '/portal/company/ads')
+  })
+
+  it('nav shows Bedrijf for every role', async () => {
     mockFetch([VIEWER])
     renderWithAuth(
       <MemoryRouter initialEntries={['/portal/hub']}>
@@ -72,6 +82,5 @@ describe('CompanyPage', () => {
     )
 
     expect(await screen.findByRole('link', { name: 'Bedrijf' })).toHaveAttribute('href', '/portal/company')
-    expect(screen.getByRole('link', { name: 'Trading' })).toHaveAttribute('href', '/portal/trading')
   })
 })

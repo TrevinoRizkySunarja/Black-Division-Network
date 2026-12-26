@@ -3,6 +3,7 @@
  * when VITE_STATIC_DEMO=1. Regenerate the data with `php scripts/demo_snapshot.php`. */
 import { ApiError } from '../lib/api'
 import snapshot from './data.json'
+import { fillSections, sectionRequest } from './section'
 
 type Json = Record<string, unknown>
 type Row = Json & { id: number }
@@ -10,11 +11,16 @@ const NOTHING_SENT = 'Dit is een testversie met voorbeeldgegevens. Er is niets v
 const DATE = /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}.*)?$/
 const DAY = 86_400_000
 
-let store: Record<string, unknown> = structuredClone(snapshot.responses)
+function start() {
+  const filled: Record<string, unknown> = structuredClone(snapshot.responses)
+  fillSections(filled, snapshot.made_at)
+  return filled
+}
+let store = start()
 let asked = 0
 
 export function resetDemo() {
-  store = structuredClone(snapshot.responses)
+  store = start()
 }
 
 /** Shifts every date by the age of the snapshot, so "vandaag" stays today. */
@@ -90,7 +96,7 @@ const COMMON = words('hebben kunnen jullie mijn jouw deze zijn wordt worden welk
 
 function chat(message: string) {
   const question = [...words(message)].filter((w) => !COMMON.has(w))
-  const open = rows('/api/knowledge').filter((k) => ['faq', 'pricing', 'policy'].includes(k.category as string))
+  const open = rows('/api/knowledge').filter((k) => !k.department && ['faq', 'pricing', 'policy'].includes(k.category as string))
   const best = open
     .map((k) => ({ k, score: question.filter((w) => words(`${k.title} ${k.body}`).has(w)).length }))
     .sort((a, b) => b.score - a.score)[0]
@@ -103,6 +109,9 @@ function chat(message: string) {
 export async function demoFetch(url: string, method: string, body?: unknown, now = new Date()): Promise<unknown> {
   const [path, search = ''] = url.split('?')
   const input = (body ?? {}) as Json
+
+  const section = sectionRequest(store, snapshot.made_at, path, method, new URLSearchParams(search), input)
+  if (section !== undefined) return fresh(structuredClone(section), now)
 
   if (method === 'GET') {
     if (path === '/api/widget/config')

@@ -4,7 +4,9 @@ import { Link, useLocation } from 'react-router'
 import { ThemeToggle } from '../theme/ThemeToggle'
 import { useAuth } from './auth'
 import { Icon, type IconName } from './icons'
-import { ROLE_LABEL } from './UsersPage'
+import { accentStyle, SHORT_NAME } from './company/labels'
+import { WORLDS, type WorldKey } from '../worlds/worlds'
+import { ROLE_LABEL } from './roles'
 import { usePageTransition } from './usePageTransition'
 
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
@@ -25,10 +27,6 @@ const CUSTOMERS: Section[] = [
   { to: '/portal/documents', label: 'Voorstellen', icon: 'documents' },
   { to: '/portal/knowledge', label: 'Kennisbank', icon: 'knowledge' },
 ]
-const LAB: Section[] = [
-  { to: '/portal/trading', label: 'Trading', icon: 'trading' },
-  { to: '/portal/trading/lab', label: 'Strategielab', icon: 'lab' },
-]
 const RECORDS: Section[] = [
   { to: '/portal/reports', label: 'Rapporten', icon: 'reports' },
   { to: '/portal/activity', label: 'Activiteit', icon: 'activity' },
@@ -36,12 +34,15 @@ const RECORDS: Section[] = [
 const EXPORTS: Section = { to: '/portal/exports', label: 'Exporteren', icon: 'exports' }
 const TEAM: Section = { to: '/portal/team', label: 'Team', icon: 'team' }
 
-/** A page belongs to one section: the inbox is not the parent of everything, and the desk not of the lab. */
+/** A page belongs to one section: the inbox is not the parent of everything. */
 const contains = (to: string, path: string) =>
-  to === '/portal' ? path === to : to === '/portal/trading' && path.startsWith('/portal/trading/lab') ? false : path === to || path.startsWith(`${to}/`) || (to === '/portal/company' && path.startsWith('/portal/agents/'))
+  to === '/portal' ? path === to : path === to || path.startsWith(`${to}/`) || (to === '/portal/company' && path.startsWith('/portal/agents/'))
+const departmentTo = (key: WorldKey) => `/portal/company/${key}`
+/** Its section, and the pages of its agents. */
+const inDepartment = (key: WorldKey, path: string) => contains(departmentTo(key), path) || path.startsWith(`/portal/agents/${key}.`)
 
 export function PortalLayout() {
-  const { user, logout, can } = useAuth()
+  const { user, logout, can, levelAt } = useAuth()
   const { pathname } = useLocation()
   const { page, pageKey, className } = usePageTransition()
   const [open, setOpen] = useState(false)
@@ -49,20 +50,21 @@ export function PortalLayout() {
 
   const groups: { title: string; sections: Section[] }[] = [
     { title: 'Klantcontact', sections: CUSTOMERS },
-    { title: 'Eigen lab, op papier', sections: LAB },
     { title: 'Verslag', sections: can('export-data') ? [...RECORDS, EXPORTS] : RECORDS },
     ...(can('manage-users') ? [{ title: 'Beheer', sections: [TEAM] }] : []),
   ]
   const hidden = groups.flatMap((g) => g.sections)
   const path = pathname.replace(/\/+$/, '')
   const current = [...MAIN, ...hidden].find((s) => contains(s.to, path))
+  const departments = WORLDS.filter((w) => levelAt(w.key))
+  const department = WORLDS.find((w) => contains(departmentTo(w.key), path))
+  const label = department?.name ?? current?.label
 
-  useEffect(() => {
-    if (!current) return
-    const before = document.title
-    document.title = `${current.label} · ${brand}`
-    return () => { document.title = before }
-  }, [current])
+  const [before] = useState(() => document.title)
+  useEffect(() => () => { document.title = before }, [before])
+  // The section of a department names its own tab.
+  const title = department ? null : current?.label
+  useEffect(() => { if (title) document.title = `${title} · ${brand}` }, [title])
 
   useEffect(() => {
     if (!open) return
@@ -116,6 +118,23 @@ export function PortalLayout() {
             <span>Meer</span>
           </button>
           <div id="meer" className="pt-sheet" data-open={open || undefined}>
+            {departments.length > 0 && (
+              <div role="group" aria-label="Afdelingen">
+                <p className="pt-nav-title" aria-hidden="true">Afdelingen</p>
+                <ul role="list" className="pt-nav-departments">
+                  {departments.map((w) => (
+                    <li key={w.key} style={accentStyle(w.key)}>
+                      <Link
+                        to={departmentTo(w.key)} className="pt-nav-link" onClick={() => setOpen(false)}
+                        aria-current={path === departmentTo(w.key) ? 'page' : inDepartment(w.key, path) ? 'true' : undefined}
+                      >
+                        <span>{SHORT_NAME[w.key]}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             {groups.map((g) => (
               <div key={g.title} role="group" aria-label={g.title}>
                 <p className="pt-nav-title" aria-hidden="true">{g.title}</p>
@@ -136,7 +155,7 @@ export function PortalLayout() {
       <div className="min-w-0">
         <header className="pt-bar">
           <span className="pt-bar-mark"><Mark /></span>
-          <p className="truncate text-sm font-medium">{current?.label ?? brand}</p>
+          <p className="truncate text-sm font-medium">{label ?? brand}</p>
           <Clock />
           <ThemeToggle className="pt-theme" />
         </header>

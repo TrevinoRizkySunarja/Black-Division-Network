@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { apiFetch } from '../../lib/api'
-import { PaperBanner } from '../company/ui'
 import { formatTime, type Lab, type LabRow, type Timeframe, type Verdict as VerdictValue } from '../types'
-import { Crumbs, Loading, Notice, PageHeader } from '../ui'
+import { Loading, Notice, TabHead } from '../ui'
 import { usePolling } from '../usePolling'
 import { LAB_COMMAND, MIN_TRADES, SIDE, SORTS, TIMEFRAME, VERDICT_LABEL, between, change, change2, isSortKey, share, sorted, type Sort, type SortKey } from './lab'
 import { Verdict } from './Verdict'
@@ -16,7 +15,7 @@ const RIGHT = new Set<SortKey>(['trades', 'mean_trade', 'net_return', 'benchmark
 /** What the first tap on a column shows: the strongest evidence, the shallowest dip, A before Z, otherwise the highest. */
 const DOWN_FIRST: Record<SortKey, boolean> = { verdict: true, name: false, trades: true, mean_trade: true, net_return: true, benchmark_return: true, max_drawdown: false }
 
-/** The strategy lab: which trading rules would have worked, and how sure that is. Paper only. */
+/** The strategy lab: which trading rules would have worked, and how sure that is. Paper only; a tab in Trading. */
 export function LabPage() {
   const [lab, setLab] = useState<Lab | null>(null)
   const [error, setError] = useState(false)
@@ -31,12 +30,10 @@ export function LabPage() {
   usePolling(load, null)
 
   return (
-    <section>
-      <PaperBanner />
-      <Crumbs trail={[{ to: '/portal/trading', label: 'Trading' }]} here="Strategielab" />
-      <PageHeader label="Onderzoek op oude koersen" title="Strategielab" sub="Zouden deze handelsregels hebben gewerkt, en hoe zeker is dat? Alleen koersen die een regel bij het afstellen niet had gezien, tellen mee.">
+    <>
+      <TabHead title="Strategielab" sub="Zouden deze handelsregels hebben gewerkt, en hoe zeker is dat? Alleen koersen die een regel bij het afstellen niet had gezien, tellen mee.">
         {lab?.made_at && <p className="pt-meta">uitslag van {formatTime(lab.made_at)}</p>}
-      </PageHeader>
+      </TabHead>
       {error && (
         <div className="flex flex-wrap items-center gap-3">
           <Notice tone="danger">Laden lukte niet.</Notice>
@@ -46,14 +43,14 @@ export function LabPage() {
       {!lab && !error && <Loading tall />}
       {lab && lab.results.length === 0 && <Empty />}
       {lab && lab.results.length > 0 && <Results results={lab.results} />}
-    </section>
+    </>
   )
 }
 
 function Empty() {
   return (
     <div className="p-card pt-key grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
-      <h2 className="text-xl font-semibold">Nog geen uitslagen</h2>
+      <h3 className="text-xl font-semibold">Nog geen uitslagen</h3>
       <p className="text-[0.9375rem] text-pretty text-soft">
         Het lab haalt oude koersen van Kraken op, speelt zes handelsregels na en vergelijkt ze met kopen en vasthouden. Staat de trading desk aan (<code className="font-mono">TRADING_ENABLED=true</code>), dan gebeurt dat vanzelf: een paar minuten nadat de agents starten, en daarna één keer per dag. De uitslag verschijnt dan hier.
       </p>
@@ -124,7 +121,7 @@ function Results({ results }: { results: LabRow[] }) {
               <tr key={r.id} role="row" className="pt-go">
                 <td role="cell" className="wide"><Verdict value={r.verdict} /></td>
                 <td role="cell" className="wide">
-                  <Link to={`/portal/trading/lab/${encodeURIComponent(r.id)}`} className="pt-stretch font-medium">{r.name}</Link>
+                  <Link to={`/portal/company/trading/lab/${encodeURIComponent(r.id)}`} className="pt-stretch font-medium">{r.name}</Link>
                   <span className="mt-0.5 block text-[0.8125rem] text-muted">{r.pair}, {TIMEFRAME[r.timeframe]}, {SIDE[r.side]}</span>
                 </td>
                 <td role="cell" data-label="Trades" className="num right">{r.trades}</td>

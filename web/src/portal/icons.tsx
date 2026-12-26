@@ -19,6 +19,11 @@ const PATHS = {
   back: 'M20 12H4m6-6-6 6 6 6',
   next: 'M4 12h16m-6-6 6 6-6 6',
   lock: 'M5 11h14v9H5zM8 11V8a4 4 0 0 1 8 0v3',
+  note: 'M5 4h14v11l-5 5H5zM14 20v-5h5M9 9h6',
+  link: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
+  file: 'M6 3h9l4 4v14H6zM15 3v4h4',
+  add: 'M12 5v14M5 12h14',
+  move: 'M12 3v18M3 12h18M12 3 9.5 5.5M12 3l2.5 2.5M12 21l-2.5-2.5M12 21l2.5-2.5M3 12l2.5-2.5M3 12l2.5 2.5M21 12l-2.5-2.5M21 12l-2.5 2.5',
 } as const
 export type IconName = keyof typeof PATHS
 

@@ -2,11 +2,16 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MANAGER, VIEWER, renderWithAuth } from '../../test/auth'
+import { MANAGER as SOMEONE, VIEWER as NOBODY, renderWithAuth } from '../../test/auth'
 import { mockFetch, type Route as Mock } from '../../test/fetch'
+import { everywhere, withLevels } from '../company/fixtures'
 import { page, run, running } from './fixtures'
 import { RunsPage } from './RunsPage'
 import { HINTS, RUN_WORLDS } from './runs'
+
+/** Inside a department the level counts, not the role. */
+const MANAGER = everywhere(SOMEONE, 'lead')
+const VIEWER = everywhere(NOBODY, 'view')
 
 const LIST = '/api/team-runs'
 const list: Mock = { path: LIST, body: page([running, run({ uuid: 'bbbb-2', department: 'books', title: 'Opzet kookboek' })]) }
@@ -41,6 +46,16 @@ describe('RunsPage, the list', () => {
     expect(rows[1]).toHaveTextContent('wacht op jou')
     expect(within(rows[1]).getByRole('link', { name: 'Opzet kookboek' })).toHaveAttribute('href', '/portal/runs/bbbb-2')
     expect(screen.getByText('1 opdracht wacht op jou.')).toBeInTheDocument()
+  })
+
+  it('offers only the departments this person can open, and starts only where they may', async () => {
+    const api = mockFetch([withLevels(SOMEONE, { ads: 'edit', books: 'view' }), list, { method: 'POST', path: LIST, status: 201, body: { data: run() } }])
+    renderPage('/portal/runs?nieuw=books')
+    const filter = await screen.findByRole('group', { name: 'Afdeling' })
+    expect(within(filter).getAllByRole('button').map((b) => b.textContent)).toEqual(['Alle', 'Advertising', 'Boekverkoop'])
+    expect(screen.getAllByRole('radio').map((r) => r.getAttribute('value') ?? (r as HTMLInputElement).value)).toHaveLength(1)
+    expect(screen.getByText('1 opdracht wacht op een keuze.')).toBeInTheDocument()
+    expect(api.callsTo(LIST, 'POST')).toHaveLength(0)
   })
 
   it('filters by department through the address', async () => {
@@ -120,7 +135,7 @@ describe('RunsPage, a new assignment', () => {
     await fill(user)
     await user.click(screen.getByRole('button', { name: 'Start het team' }))
     expect(await screen.findByText(/De Maker van Advertising staat uit\./)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Bekijk het team' })).toHaveAttribute('href', '/portal/company/ads')
+    expect(screen.getByRole('link', { name: 'Bekijk het team' })).toHaveAttribute('href', '/portal/company/ads/team')
     expect(screen.getByLabelText('Titel')).toHaveValue('Winteractie')
   })
 

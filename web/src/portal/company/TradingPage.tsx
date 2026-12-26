@@ -5,16 +5,19 @@ import { useAuth } from '../auth'
 import { LineChart } from '../charts/LineChart'
 import { Icon } from '../icons'
 import { Ticker } from '../Ticker'
-import { LiveState, Loading, Notice, PageHeader, Tag } from '../ui'
+import { LiveState, Loading, Notice, TabHead, Tag } from '../ui'
 import { formatTime, type ClosedPosition, type OpenPosition, type Trading } from '../types'
 import { amount, eur, eurSigned, isLocked, patchAgent, pct, pnlTone, slugOf } from './labels'
-import { AgentSwitch, PaperBanner } from './ui'
+import { AgentSwitch } from './ui'
 
 const POLL_MS = 30_000
 const LOG_PAGE = 20
 const SAFE_URL = /^https?:\/\//i
 
-/** The paper trading desk: account, equity curve, positions, trade log, news, Risk meter, switches and reset. */
+/**
+ * The paper trading desk: account, equity curve, positions, trade log, news, Risk meter, switches and reset. A tab in the
+ * section of Trading, which always carries the PAPIER banner.
+ */
 export function TradingPage() {
   const canManage = useAuth().can('manage-agents')
   const [data, setData] = useState<Trading | null>(null)
@@ -87,11 +90,10 @@ export function TradingPage() {
   const agentName = (slug: string) => data?.agents.find((a) => slugOf(a.key) === slug)?.name ?? slug
 
   return (
-    <section>
-      <PaperBanner />
-      <PageHeader label="Papieren handelsdesk" title="Trading" sub="Het team oefent op BTC en ETH in euro, met nepgeld en echte koersen, fees en spread. Ververst elke 30 seconden.">
+    <>
+      <TabHead title="De desk" sub="Het team oefent op BTC en ETH in euro, met nepgeld en echte koersen, fees en spread. Ververst elke 30 seconden.">
         <LiveState at={at} stale={error} />
-      </PageHeader>
+      </TabHead>
       {error && <Notice tone="danger">Laden lukte niet.</Notice>}
       {actionError && <Notice tone="danger">{actionError}</Notice>}
       {notice && <Notice key={notice}>{notice}</Notice>}
@@ -117,7 +119,7 @@ export function TradingPage() {
           </div>
 
           <div className="p-card pt-key">
-            <h2 className="p-label mb-4">Equity, 7 dagen</h2>
+            <h3 className="p-label mb-4">Equity, 7 dagen</h3>
             <LineChart
               label="Equity-curve"
               points={data.equity_curve.map((p) => ({ at: p.at, value: Number(p.equity) }))}
@@ -133,7 +135,7 @@ export function TradingPage() {
           </div>
 
           <div>
-            <h2 className="p-label mb-3">Open posities</h2>
+            <h3 className="p-label mb-3">Open posities</h3>
             {data.positions_open.length === 0 ? (
               <p className="pt-rows pt-empty">Geen open posities.</p>
             ) : (
@@ -142,20 +144,20 @@ export function TradingPage() {
           </div>
 
           <div>
-            <h2 className="p-label mb-3">Tradelog</h2>
+            <h3 className="p-label mb-3">Tradelog</h3>
             <TradeLog positions={data.positions_closed} agentName={agentName} />
           </div>
 
           <section aria-labelledby="lab-title" className="p-card relative flex items-center justify-between gap-x-6 transition-colors hover:bg-raised">
             <div className="min-w-0">
-              <h2 id="lab-title" className="text-lg font-semibold"><Link to="/portal/trading/lab" className="pt-stretch">Strategielab</Link></h2>
+              <h3 id="lab-title" className="text-lg font-semibold"><Link to="/portal/company/trading/lab" className="pt-stretch">Strategielab</Link></h3>
               <p className="mt-1 text-sm text-pretty text-soft">Welke regels zouden op oude koersen hebben gewerkt, en hoe zeker is dat? Met de trades op de candles.</p>
             </div>
             <Icon name="next" />
           </section>
 
           <section aria-label="Agents">
-            <h2 className="p-label mb-3">Agents</h2>
+            <h3 className="p-label mb-3">Agents</h3>
             <ul className="pt-cells sm:grid-cols-2">
               {data.agents.map((a) => (
                 <li key={a.key} className="flex min-h-18 items-center justify-between gap-4 py-2!">
@@ -172,7 +174,7 @@ export function TradingPage() {
           {canManage && <ResetControl startingEquity={data.account.starting_equity} onConfirm={reset} />}
         </>
       )}
-    </section>
+    </>
   )
 }
 
@@ -211,7 +213,7 @@ function Meter({ label, testId, used, limit }: { label: string; testId: string; 
 function RiskCard({ risk }: { risk: Trading['risk'] }) {
   return (
     <section aria-label="Risk" className="p-card grid content-start gap-5">
-      <h2 className="p-label">Risk</h2>
+      <h3 className="p-label">Risk</h3>
       {risk === null ? (
         <p className="text-sm text-muted">Nog geen risicodata: de engine heeft nog geen snapshot gestuurd.</p>
       ) : (
@@ -228,7 +230,7 @@ function RiskCard({ risk }: { risk: Trading['risk'] }) {
 function NewsCard({ news }: { news: Trading['news'] }) {
   return (
     <section aria-label="Nieuws" className="p-card grid content-start gap-4">
-      <h2 className="p-label">Nieuws</h2>
+      <h3 className="p-label">Nieuws</h3>
       {news === null ? (
         <p className="text-sm text-muted">Nog geen nieuwsstatus: de engine heeft nog geen snapshot gestuurd.</p>
       ) : (
@@ -351,12 +353,12 @@ function ResetControl({ startingEquity, onConfirm }: { startingEquity: string; o
 
   return (
     <div>
-      <h2 className="p-label mb-3">Rekening</h2>
+      <h3 className="p-label mb-3">Rekening</h3>
       {!asking ? (
         <button type="button" className="p-button-danger" onClick={() => setAsking(true)}>Papierrekening resetten</button>
       ) : (
         <div role="alertdialog" aria-labelledby="reset-title" aria-describedby="reset-desc" className="bd-page-in grid gap-3 rounded-card border border-danger bg-panel p-4">
-          <h3 id="reset-title" className="text-lg font-semibold">Papierrekening resetten?</h3>
+          <h4 id="reset-title" className="text-lg font-semibold">Papierrekening resetten?</h4>
           <p id="reset-desc" className="max-w-2xl text-[0.9375rem] text-pretty text-soft">
             Alle open posities sluiten tegen de laatste koers en de rekening gaat terug naar {eur(startingEquity)}. Oude trades blijven bewaard; het totaal, de tradelog en de equity-curve tellen daarna vanaf nu.
           </p>

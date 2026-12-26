@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import type { WorldKey } from '../../worlds/worlds'
 import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
+import { useAuth } from '../auth'
 import { accentStyle } from '../company/labels'
 import type { Paginated, Run, RunRow } from '../types'
 import { Field } from '../ui'
@@ -10,12 +11,20 @@ import { BRIEF_MAX, HINTS, RUN_WORLDS, TITLE_MAX, demoMessage, isUnknown } from 
 type Key = keyof typeof HINTS
 const isKey = (key: WorldKey | string): key is Key => Object.hasOwn(HINTS, key)
 
+type Props = {
+  department: string
+  /** In the section of a department there is nothing to choose. */
+  fixed?: boolean
+  onClose: () => void
+}
+
 /** The form for a new assignment. After a 201 the owner goes to the page where the team can be followed. */
-export function NewRun({ department: preset, onClose }: { department: string; onClose: () => void }) {
+export function NewRun({ department: preset, fixed = false, onClose }: Props) {
+  const { may } = useAuth()
   const navigate = useNavigate()
   // "Nieuwe opdracht met deze tekst" on an old assignment brings its words along.
   const text = useLocation().state as { title?: string; brief?: string } | null
-  const [department, setDepartment] = useState<Key | null>(isKey(preset) ? preset : null)
+  const [department, setDepartment] = useState<Key | null>(isKey(preset) && may(preset, 'edit') ? preset : null)
   const [title, setTitle] = useState(text?.title ?? '')
   const [brief, setBrief] = useState(text?.brief ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -76,7 +85,7 @@ export function NewRun({ department: preset, onClose }: { department: string; on
         setErrors(fields)
         if (!fields.department && !fields.title && !fields.brief) setError(Object.values(fields)[0] ?? err.body.message ?? 'Deze opdracht kan zo niet starten.')
       } else if (err instanceof ApiError && err.status === 429) setError('Je kunt 10 opdrachten per uur starten. Deze is niet gestart; probeer het later opnieuw.')
-      else if (err instanceof ApiError && err.status === 403) setError('Geen toegang: je rol mag geen opdrachten starten.')
+      else if (err instanceof ApiError && err.status === 403) setError('Geen toegang: je mag bij deze afdeling geen opdrachten starten.')
       else if (isUnknown(err)) await lookUp(before)
       else setError('Starten lukte niet. Er is niets gestart; probeer het opnieuw.')
     } finally {
@@ -91,10 +100,10 @@ export function NewRun({ department: preset, onClose }: { department: string; on
         <button type="button" className="pt-quiet -mr-3" onClick={onClose}>Sluiten</button>
       </div>
 
-      <fieldset className="grid gap-2" aria-describedby={errors.department ? `${hint}-department` : undefined}>
+      {!fixed && <fieldset className="grid gap-2" aria-describedby={errors.department ? `${hint}-department` : undefined}>
         <legend className="mb-2 text-sm text-soft">Welke afdeling?</legend>
         <div className="wd-pick">
-          {RUN_WORLDS.map((w) => (
+          {RUN_WORLDS.filter((w) => may(w.key, 'edit')).map((w) => (
             <label key={w.key} style={accentStyle(w.key)}>
               <input
                 type="radio" name="department" value={w.key} checked={department === w.key}
@@ -104,12 +113,12 @@ export function NewRun({ department: preset, onClose }: { department: string; on
             </label>
           ))}
         </div>
-        {errors.department && (
-          <p id={`${hint}-department`} role="alert" className="pt-error">
-            {errors.department} {department && <Link to={`/portal/company/${department}`} className="underline underline-offset-4">Bekijk het team</Link>}
-          </p>
-        )}
-      </fieldset>
+      </fieldset>}
+      {errors.department && (
+        <p id={`${hint}-department`} role="alert" className="pt-error -mt-3">
+          {errors.department} {department && <Link to={`/portal/company/${department}/team`} className="underline underline-offset-4">Bekijk het team</Link>}
+        </p>
+      )}
 
       <Field label="Titel" error={errors.title}>
         <input name="title" className="p-input" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={TITLE_MAX} aria-invalid={!!errors.title} />

@@ -5,7 +5,7 @@ import { DepartmentExplorer } from '../../three/zoom/DepartmentExplorer'
 import type { ExplorerAgent } from '../../three/zoom/DepartmentPanel'
 import { apiFetch } from '../../lib/api'
 import { Icon } from '../icons'
-import type { DepartmentDetail, DepartmentSummary } from '../types'
+import type { Company, DepartmentDetail } from '../types'
 import { Tag } from '../ui'
 import { HeadquartersWait } from './HeadquartersWait'
 import { STATUS_LABEL, STATUS_TONE } from './labels'
@@ -21,17 +21,18 @@ const PARAM = 'afdeling'
  * The headquarters on live data: one request per department, because the map itself only carries counts. This file
  * is a lazy chunk; three.js sits in a second one behind it.
  */
-export default function CompanyExplorer({ departments }: { departments: DepartmentSummary[] }) {
+export default function CompanyExplorer({ departments }: { departments: Company['departments'] }) {
   const [agents, setAgents] = useState<Agents | null>(null)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [params, setParams] = useSearchParams()
 
-  const keys = departments.map((d) => d.key).filter(isDept).join()
+  const keys = departments.filter((d) => d.access).map((d) => d.key).filter(isDept).join()
+  const locked = departments.filter((d) => !d.access).map((d) => d.key).join()
   useEffect(() => {
     let cancelled = false
     Promise.all(
-      keys.split(',').map(async (key) => {
+      keys.split(',').filter(Boolean).map(async (key) => {
         const { agents: list } = await apiFetch<DepartmentDetail>(`/api/departments/${key}`)
         return [key, list.map(({ key: agent, name, status, enabled, locked, job }): ExplorerAgent => ({ key: agent, name, status, enabled, locked, job }))] as const
       }),
@@ -42,7 +43,7 @@ export default function CompanyExplorer({ departments }: { departments: Departme
   }, [keys, attempt])
 
   const pending = useMemo(
-    () => Object.fromEntries(departments.filter((d) => d.pending_approvals > 0).map((d) => [d.key, d.pending_approvals])) as Partial<Record<DeptKey, number>>,
+    () => Object.fromEntries(departments.flatMap((d) => (d.access && d.pending_approvals > 0 ? [[d.key, d.pending_approvals]] : []))) as Partial<Record<DeptKey, number>>,
     [departments],
   )
 
@@ -58,8 +59,8 @@ export default function CompanyExplorer({ departments }: { departments: Departme
     [setParams],
   )
   const panel = useCallback(
-    (key: DeptKey) => <Inside dept={key} agents={agents?.[key] ?? []} pending={pending[key] ?? 0} />,
-    [agents, pending],
+    (key: DeptKey) => (locked.split(',').includes(key) ? <Shut dept={key} /> : <Inside dept={key} agents={agents?.[key] ?? []} pending={pending[key] ?? 0} />),
+    [agents, pending, locked],
   )
 
   // Never a map with guessed states: without all departments the list below is the honest picture.
@@ -73,6 +74,17 @@ export default function CompanyExplorer({ departments }: { departments: Departme
   }
   if (!agents) return <HeadquartersWait />
   return <DepartmentExplorer agents={agents} pending={pending} initial={isDept(asked) ? asked : null} onChange={onChange} renderPanel={panel} className="pt-hq" />
+}
+
+/** A department this person has no level for. */
+function Shut({ dept }: { dept: DeptKey }) {
+  return (
+    <div className="grid gap-4">
+      <p className="flex items-center gap-2 font-medium"><Icon name="lock" size={18} />Op slot</p>
+      <p className="text-sm text-pretty text-soft">Je hebt hier geen toegang. De eigenaar of de directie kan die geven.</p>
+      <Link to={`/portal/company/${dept}`} className="p-button-ghost">Meer hierover</Link>
+    </div>
+  )
 }
 
 function Inside({ dept, agents, pending }: { dept: DeptKey; agents: ExplorerAgent[]; pending: number }) {

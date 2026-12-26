@@ -14,7 +14,7 @@ jest.mock('expo-router', () => {
 const ME = {
   director: { id: 1, name: 'Dirk', role: 'director', abilities: ['approve-actions', 'manage-agents'] },
   owner: { id: 2, name: 'Trevino', role: 'owner', abilities: ['approve-actions', 'manage-users', 'manage-agents'] },
-  manager: { id: 3, name: 'Mila', role: 'manager', abilities: ['approve-actions', 'manage-forms', 'run-teams'] },
+  manager: { id: 3, name: 'Mila', role: 'manager', abilities: ['approve-actions', 'manage-forms', 'run-teams'], departments: { ads: 'edit', trading: 'edit' } },
   viewer: { id: 4, name: 'Kijker', role: 'viewer', abilities: [] },
 }
 const meRoute = (role: keyof typeof ME) => ({ path: '/api/me', body: ME[role] })
@@ -106,6 +106,17 @@ describe('CompanyScreen', () => {
     await renderApp(<CompanyScreen />)
     await fireEvent.press(await screen.findByText('AI-chatbots'))
     expect(router.push).toHaveBeenCalledWith('/company/chatbots')
+  })
+
+  it('shows a department without access with a lock, on the map as well, and does not open it', async () => {
+    const locked = { key: 'books', name: 'Boekverkoop', accent: '#F2B04A', for_sale: true, access: null }
+    mockFetch([meRoute('viewer'), { path: '/api/company', body: { ...company, departments: [...company.departments, locked] } }])
+    await renderApp(<CompanyScreen />)
+    await fireEvent.press(await screen.findByText('Boekverkoop'))
+    expect(router.push).not.toHaveBeenCalled()
+    expect(screen.getAllByText('op slot').length).toBeGreaterThan(0)
+    expect(screen.getByText(/De eigenaar of de directie kan die geven/)).toBeTruthy()
+    expect(screen.getByLabelText('Boekverkoop op de kaart: op slot').props.accessibilityRole).toBeUndefined()
   })
 
   it('shows an error state', async () => {
@@ -291,6 +302,35 @@ describe('DepartmentScreen', () => {
     await fireEvent.press(await screen.findByRole('button', { name: 'Naar het strategielab' }))
     expect(router.push).toHaveBeenLastCalledWith('/lab')
     expect(screen.queryByRole('button', { name: 'Nieuwe opdracht' })).toBeNull()
+  })
+
+  it('starts with the counts and shows the board as a list to read', async () => {
+    const item = (over: Record<string, unknown>) => ({ id: 1, kind: 'note', title: 'Kaart', body: null, url: null, file: null, status: 'idea', position: 0, created_by: 'Mila', updated_at: '2026-12-26T09:00:00Z', ...over })
+    mockFetch([
+      meRoute('viewer'),
+      { path: '/api/departments/ads', body: { ...team, access: 'view', counts: { board: 3, files: 1, knowledge: 2, runs_review: 1 } } },
+      { path: '/api/departments/ads/items', body: { data: [
+        item({ id: 3, title: 'Tweede idee', position: 1 }),
+        item({ id: 1, title: 'Eerste idee', body: 'Een regel uitleg.' }),
+        item({ id: 2, title: 'Plan', kind: 'file', status: 'done', file: { name: 'plan.pdf', size: 120_000, mime: 'application/pdf' } }),
+      ] } },
+    ])
+    await renderApp(<DepartmentScreen departmentKey="ads" />)
+    expect(await screen.findByText('Te keuren')).toBeTruthy()
+    expect(screen.getByText('waarvan 1 bestand')).toBeTruthy()
+    expect(await screen.findByText('Idee · 2')).toBeTruthy()
+    expect(screen.getAllByText(/ idee$/).map((t) => t.props.children)).toEqual(['Eerste idee', 'Tweede idee'])
+    expect(screen.getByText(/plan\.pdf, 117 kB/)).toBeTruthy()
+    expect(screen.queryByText(/^Bezig/)).toBeNull()
+  })
+
+  it('explains the lock when the server says no', async () => {
+    const api = mockFetch([meRoute('viewer'), { path: '/api/departments/books', status: 403, body: {} }])
+    await renderApp(<DepartmentScreen departmentKey="books" />)
+    expect(await screen.findByText('Boekverkoop')).toBeTruthy()
+    expect(screen.getByText(/kan je toegang geven/)).toBeTruthy()
+    expect(screen.queryByText(/kon de afdeling niet laden/i)).toBeNull()
+    expect(api.callsTo('/api/departments/books/items')).toHaveLength(0)
   })
 
   it('opens an agent on press', async () => {

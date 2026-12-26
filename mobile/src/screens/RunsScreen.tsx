@@ -4,7 +4,7 @@ import { FlatList, View } from 'react-native'
 import { api } from '../lib/api'
 import { useAuth } from '../lib/auth'
 import { space, useTheme } from '../lib/theme'
-import { accentOf, departmentName } from './departments'
+import { accentOf, departmentName, DEPARTMENTS } from './departments'
 import { stamp } from './format'
 import { RUN_STATUS } from './runMeta'
 import type { RunSummary } from './types'
@@ -30,7 +30,7 @@ function RunCard({ run }: { run: RunSummary }) {
 /** Assignments for the teams, newest first. */
 export function RunsScreen() {
   const listStyle = useListStyle()
-  const { me, can } = useAuth()
+  const { me, may } = useAuth()
   const [items, setItems] = useState<RunSummary[] | null>(null)
   const [page, setPage] = useState(1)
   const [more, setMore] = useState(false)
@@ -60,7 +60,7 @@ export function RunsScreen() {
     }, [load]),
   )
 
-  const start = can('run-teams')
+  const start = DEPARTMENTS.some((d) => d.hint !== null && may(d.key, 'edit'))
   return (
     <Screen>
       <FlatList
@@ -72,7 +72,7 @@ export function RunsScreen() {
           <ListHead label="Teams" title="Opdrachten">
             <Txt tone="soft">Een team van vijf maakt een concept. Er gaat niets de deur uit.</Txt>
             {start && <Button title="Nieuwe opdracht" onPress={() => router.push('/runs/new')} />}
-            {me && !start && <Txt kind="small" tone="muted">Alleen lezen: je rol mag geen opdracht starten.</Txt>}
+            {me && !start && <Txt kind="small" tone="muted">Alleen lezen: een opdracht start je bij een afdeling waar je meewerkt.</Txt>}
             {items === null && !error && <Txt tone="muted">Laden…</Txt>}
             {error && <Notice>Kon de opdrachten niet laden. Trek omlaag om opnieuw te proberen.</Notice>}
           </ListHead>

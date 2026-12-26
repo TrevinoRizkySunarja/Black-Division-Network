@@ -7,7 +7,8 @@ import { mono, radius, space, useTheme } from '../lib/theme'
 import { CompanyMap } from './CompanyMap'
 import { AGENT_STATUS, AGENT_STATUSES, KNOWLEDGE, STATUS_TONE, TOOL_STATUS, statusColor } from './companyMeta'
 import { accentOf } from './departments'
-import type { Company, DepartmentSummary, ToolStatus } from './types'
+import { isLocked, type Company, type DepartmentSummary, type LockedDepartment, type ToolStatus } from './types'
+import { LockMark } from './LockMark'
 import { Card, CardLink, Label, Notice, Reveal, ScreenScroll, Section, Status, styles, Title, type Tone, Txt } from './ui'
 
 const TOOL_TONE: Record<ToolStatus, Tone> = { connected: 'ok', internal: 'soft', not_connected: 'muted' }
@@ -33,6 +34,21 @@ function DepartmentCard({ d }: { d: DepartmentSummary }) {
         <Txt kind="small" tone="warn" style={{ fontWeight: '600' }}>{`Wacht op goedkeuring · ${d.pending_approvals}`}</Txt>
       )}
     </CardLink>
+  )
+}
+
+/** Not a button: there is nothing behind it for this person, only the way to get in. */
+function LockedCard({ d }: { d: LockedDepartment }) {
+  const { c } = useTheme()
+  return (
+    <Card>
+      <View testID={`accent-${d.key}`} style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: space.xs, backgroundColor: accentOf(d, c.lineStrong), opacity: 0.4 }} />
+      <View style={[styles.split, { paddingLeft: space.xs }]}>
+        <Txt kind="heading" tone="soft" style={{ flexShrink: 1 }}>{d.name}</Txt>
+        <LockMark />
+      </View>
+      <Txt kind="small" tone="muted" style={{ paddingLeft: space.xs }}>Je hebt hier geen toegang. De eigenaar of de directie kan die geven.</Txt>
+    </Card>
   )
 }
 
@@ -88,7 +104,7 @@ export function CompanyScreen() {
           <Section>Afdelingen</Section>
           {data.departments.map((d, i) => (
             <Reveal key={d.key} index={i + 1}>
-              <DepartmentCard d={d} />
+              {isLocked(d) ? <LockedCard d={d} /> : <DepartmentCard d={d} />}
             </Reveal>
           ))}
 

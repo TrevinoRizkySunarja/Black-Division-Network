@@ -67,6 +67,42 @@ export async function apiFetch<T>(path: string, init: RequestInit & { json?: unk
   return data as T
 }
 
+/**
+ * POST with a file, and how far it is (0 to 1). fetch cannot tell that, so this is an XMLHttpRequest with the same
+ * cookies, CSRF token and errors as apiFetch. A lost connection rejects with a TypeError, a stopped one with an AbortError.
+ */
+export async function apiUpload<T>(path: string, form: FormData, onProgress: (part: number) => void, signal?: AbortSignal): Promise<T> {
+  if (import.meta.env.VITE_STATIC_DEMO === '1') {
+    onProgress(1)
+    return (await import('../demo/demoApi')).demoFetch(path, 'POST', Object.fromEntries(form)) as Promise<T>
+  }
+  await ensureCsrf()
+  return new Promise<T>((resolve, reject) => {
+    const request = new XMLHttpRequest()
+    request.open('POST', `${base}${path}`)
+    request.withCredentials = true
+    request.setRequestHeader('Accept', 'application/json')
+    const token = xsrfToken()
+    if (token) request.setRequestHeader('X-XSRF-TOKEN', token)
+    request.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total) }
+    request.onerror = () => reject(new TypeError('Failed to upload'))
+    request.onabort = () => reject(new DOMException('Upload stopped', 'AbortError'))
+    request.onload = () => {
+      let data = null
+      try {
+        data = request.responseText ? JSON.parse(request.responseText) : null
+      } catch {
+        // a proxy or web server answered with a page of its own (413 for a file that is too big)
+      }
+      if (request.status >= 200 && request.status < 300) resolve(data as T)
+      else reject(new ApiError(request.status, data))
+    }
+    signal?.addEventListener('abort', () => request.abort(), { once: true })
+    if (signal?.aborted) return request.onabort?.(new ProgressEvent('abort'))
+    request.send(form)
+  })
+}
+
 /** Parse the filename from a Content-Disposition header; falls back to `fallback` when absent or unsafe. */
 export function filenameFromDisposition(header: string | null, fallback: string): string {
   if (!header) return fallback

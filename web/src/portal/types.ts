@@ -1,9 +1,13 @@
+import type { Text } from '../worlds/text'
 import type { Role as TeamRole } from '../worlds/worlds'
 
 export type Paginated<T> = { data: T[]; total: number; current_page: number; last_page: number }
 export type Ability = 'approve-actions' | 'manage-knowledge' | 'generate-reports' | 'manage-users' | 'manage-forms' | 'export-data' | 'manage-agents' | 'send-documents' | 'run-teams'
 export type Role = 'viewer' | 'manager' | 'director' | 'owner'
-export type User = { id: number; name: string; email: string; role: Role; abilities: Ability[] }
+/** What a person may do inside one department. Without a level the department is locked for them. */
+export type Level = 'view' | 'edit' | 'lead'
+export type Levels = Partial<Record<string, Level>>
+export type User = { id: number; name: string; email: string; role: Role; abilities: Ability[]; departments?: Levels }
 
 export type Action = {
   id: number
@@ -35,7 +39,8 @@ export type FormItem = {
   actions?: { id: number; type: string; status: string }[]
 }
 export type FormCounts = Record<FormStatus | 'mine' | 'unassigned', number>
-export type Knowledge = { id: number; title: string; body: string; category: string; is_active: boolean }
+/** `department` is the key it belongs to; null is general, for every department. */
+export type Knowledge = { id: number; title: string; body: string; category: string; is_active: boolean; department?: string | null }
 export type AgentEvent = { id: number; agent: string; type: string; summary: string; created_at: string }
 export type Report = { id: number; date: string; body: string }
 
@@ -47,12 +52,14 @@ export type KnowledgeKind = 'faq' | 'sop' | 'pricing' | 'brand_voice' | 'policy'
 export type CompanyTool = { key: string; name: string; status: ToolStatus; note: string | null }
 export type DepartmentSummary = {
   key: string; name: string; mission: string; accent: string; for_sale: boolean; total: number; enabled: number
-  status: Record<AgentStatus, number>; pending_approvals: number
+  status: Record<AgentStatus, number>; pending_approvals: number; access: Level
 }
+/** All that someone without a level gets to see. */
+export type LockedDepartment = { key: string; name: string; accent: string; for_sale: boolean; access: null }
 export type Company = {
   tools: CompanyTool[]
   claude: { agents_total: number; agents_enabled: number; agents_running: number }
-  departments: DepartmentSummary[]
+  departments: (DepartmentSummary | LockedDepartment)[]
   knowledge: Record<KnowledgeKind, number>
 }
 /** Five roles that pass a job on, plus specialists. */
@@ -62,7 +69,31 @@ export type AgentSummary = {
   needs_approval: boolean; status: AgentStatus; enabled: boolean; locked: boolean; locked_reason: LockReason | null
   last_run_at: string | null
 }
-export type DepartmentDetail = { department: { key: string; name: string; mission: string }; agents: AgentSummary[] }
+export type Handbook = { body: string; updated_at: string | null; updated_by: string | null }
+export type DepartmentDetail = {
+  department: { key: string; name: string; mission: string }
+  agents: AgentSummary[]
+  access: Level
+  handbook: Handbook | null
+  counts: { board: number; files: number; knowledge: number; runs_review: number }
+  /** Null while nobody wrote a text of their own for the site. */
+  page: { published_at: string | null; has_draft: boolean } | null
+}
+
+// The board of a department (/api/departments/{key}/items).
+export type ItemStatus = 'idea' | 'busy' | 'done'
+export type ItemKind = 'note' | 'link' | 'file'
+export type Item = {
+  id: number; kind: ItemKind; title: string; body: string | null; url: string | null
+  file: { name: string; size: number; mime: string } | null
+  status: ItemStatus; position: number; created_by: string | null; updated_at: string
+}
+
+/** The site text of a department (/api/departments/{key}/page). `version` goes back with every save. */
+export type SitePage = { draft: Text | null; published: Text | null; published_at: string | null; published_by: string | null; version: number }
+
+/** One person at a department (/api/departments/{key}/access). `fixed`: the level comes with the role. */
+export type Member = { user_id: number; name: string; email?: string; role: Role; level: Level | null; fixed: boolean }
 export type AgentDetail = {
   agent: AgentSummary & { department: string; workflow: string; workflow_edited_at: string | null }
   events: { id: number; type: string; summary: string; created_at: string }[]

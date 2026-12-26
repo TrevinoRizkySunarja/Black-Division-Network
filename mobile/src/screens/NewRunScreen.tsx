@@ -16,8 +16,10 @@ const newest = async (department: string) => (await api<{ data: RunSummary[] }>(
 
 export function NewRunScreen({ department: preset }: { department?: string }) {
   const { c } = useTheme()
-  const { me, can } = useAuth()
-  const [department, setDepartment] = useState(CHOICES.some((d) => d.key === preset) ? preset : undefined)
+  const { me, may } = useAuth()
+  const open = CHOICES.filter((d) => may(d.key, 'edit'))
+  const [picked, setDepartment] = useState(preset)
+  const department = open.find((d) => d.key === picked)?.key // only what this person may start
   const [title, setTitle] = useState('')
   const [brief, setBrief] = useState('')
   const [busy, setBusy] = useState(false)
@@ -57,7 +59,7 @@ export function NewRunScreen({ department: preset }: { department?: string }) {
     } catch (e) {
       // A 4xx is a clear no. Anything else says nothing about whether the run started, so look.
       if (e instanceof ApiError && e.status === 429) return 'Je hebt dit uur al veel opdrachten gestart. Probeer het later opnieuw.'
-      if (e instanceof ApiError && e.status === 403) return 'Je rol mag geen opdracht starten.'
+      if (e instanceof ApiError && e.status === 403) return 'Bij deze afdeling mag jij geen opdracht starten.'
       if (e instanceof ApiError && e.status < 500) return e.message
     }
     try {
@@ -70,18 +72,18 @@ export function NewRunScreen({ department: preset }: { department?: string }) {
     }
   }
 
-  const choice = CHOICES.find((d) => d.key === department)
-  const allowed = can('run-teams')
+  const choice = open.find((d) => d.key === department)
+  const allowed = open.length > 0
   return (
     <ScreenScroll>
       <Label>Teams</Label>
       <Title>Nieuwe opdracht</Title>
       <Txt tone="soft">Het team werkt met jouw tekst en de kennisbank. Het zoekt niets op internet op en verstuurt niets.</Txt>
-      {me && !allowed && <Txt kind="small" tone="muted">Alleen lezen: je rol mag geen opdracht starten.</Txt>}
+      {me && !allowed && <Txt kind="small" tone="muted">Alleen lezen: een opdracht start je bij een afdeling waar je meewerkt.</Txt>}
       {allowed && (
         <>
           <View accessibilityRole="radiogroup" accessibilityLabel="Afdeling" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {CHOICES.map((d) => {
+            {open.map((d) => {
               const chosen = d.key === department
               return (
                 <Tap

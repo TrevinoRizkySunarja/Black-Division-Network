@@ -8,17 +8,17 @@ import { formatTime, type Paginated, type RunRow } from '../types'
 import { Loading, Notice, PageHeader, Tag } from '../ui'
 import { usePolling } from '../usePolling'
 import { NewRun } from './NewRun'
-import { RUN_LABEL, RUN_TONE, RUN_WORLDS, isActive } from './runs'
+import { NEW, labelFor, RUN_TONE, RUN_WORLDS, isActive } from './runs'
 import '../worlds.css'
 
 const POLL_MS = 10_000
-/** In the address: ?afdeling= filters the list, ?nieuw= opens the form (with a department chosen, if it names one). */
+/** In the address: filters the list. */
 const FILTER = 'afdeling'
-const NEW = 'nieuw'
 
 /** The assignments: start one, see which team has it, and which wait for a yes or no. */
 export function RunsPage() {
-  const canRun = useAuth().can('run-teams')
+  const { may } = useAuth()
+  const canRun = RUN_WORLDS.some((w) => may(w.key, 'edit'))
   const [params, setParams] = useSearchParams()
   const asked = params.get(FILTER)
   const department = RUN_WORLDS.some((w) => w.key === asked) ? asked : null
@@ -41,16 +41,25 @@ export function RunsPage() {
       {open && <NewRun key={chosen} department={chosen} onClose={() => change(NEW, null)} />}
       <div role="group" aria-label="Afdeling" className="wd-chips">
         <button type="button" className="pt-chip" aria-pressed={department === null} onClick={() => change(FILTER, null)}>Alle</button>
-        {RUN_WORLDS.map((w) => (
+        {RUN_WORLDS.filter((w) => may(w.key, 'view')).map((w) => (
           <button key={w.key} type="button" className="pt-chip wd-dot" style={accentStyle(w.key)} aria-pressed={department === w.key} onClick={() => change(FILTER, w.key)}>{w.name}</button>
         ))}
       </div>
-      <RunList key={department ?? ''} department={department} canRun={canRun} />
+      <RunList key={department ?? ''} department={department} canRun={canRun} decides={RUN_WORLDS.some((w) => may(w.key, 'lead'))} />
     </section>
   )
 }
 
-function RunList({ department, canRun }: { department: string | null; canRun: boolean }) {
+type ListProps = {
+  department: string | null
+  canRun: boolean
+  /** May this person approve? Otherwise the same assignment waits for somebody else. */
+  decides: boolean
+  /** Off where every row would name the same department. */
+  named?: boolean
+}
+
+export function RunList({ department, canRun, decides, named = true }: ListProps) {
   const [runs, setRuns] = useState<RunRow[] | null>(null)
   const [error, setError] = useState(false)
   const [pages, setPages] = useState(1)
@@ -80,16 +89,16 @@ function RunList({ department, canRun }: { department: string | null; canRun: bo
     <div className="grid gap-3">
       {error && <Notice tone="danger">{runs ? 'Geen verbinding. Dit is de laatst bekende stand; we blijven het proberen.' : 'Laden lukte niet. We proberen het zo opnieuw.'}</Notice>}
       {!runs && !error && <Loading />}
-      {waiting > 0 && <p role="status" className="text-sm text-warn">{waiting === 1 ? '1 opdracht wacht op jou.' : `${waiting} opdrachten wachten op jou.`}</p>}
+      {waiting > 0 && <p role="status" className="text-sm text-warn">{waiting === 1 ? '1 opdracht wacht' : `${waiting} opdrachten wachten`} op {decides ? 'jou' : 'een keuze'}.</p>}
       {runs && (
         <ul role="list" aria-label="Opdrachten" className="pt-rows">
           {runs.map((r) => (
             <li key={r.uuid} className="wd-run" style={accentStyle(r.department)}>
               <div className="min-w-0">
                 <Link to={`/portal/runs/${r.uuid}`} className="pt-stretch font-medium [overflow-wrap:anywhere]">{r.title}</Link>
-                <p className="mt-0.5 text-[0.8125rem] text-muted"><span className="wd-name">{DEPARTMENT_NAME[r.department] ?? r.department}</span></p>
+                {named && <p className="mt-0.5 text-[0.8125rem] text-muted"><span className="wd-name">{DEPARTMENT_NAME[r.department] ?? r.department}</span></p>}
               </div>
-              <Tag tone={RUN_TONE[r.status]}>{RUN_LABEL[r.status]}</Tag>
+              <Tag tone={RUN_TONE[r.status]}>{labelFor(r.status, decides)}</Tag>
               <time dateTime={r.created_at} className="pt-meta">{formatTime(r.created_at)}</time>
             </li>
           ))}

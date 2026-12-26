@@ -6,6 +6,9 @@ import { useReducedMotion } from '../three/motion'
 /** Bedrijf > afdeling > agent (and gesprekken > gesprek) go inwards; the crumbs and the back button go out again. */
 const depth = (path: string) => (path.startsWith('/portal/agents/') ? 2 : /^\/portal\/[^/]+\/[^/]+/.test(path) ? 1 : 0)
 
+/** The tabs of a department are one place: its head stays, and only DepartmentSection's own part changes. */
+const placeOf = (path: string) => /^\/portal\/company\/[^/]+/.exec(path)?.[0] ?? path
+
 const hasViewTransitions = () => typeof document.startViewTransition === 'function'
 
 /**
@@ -14,7 +17,7 @@ const hasViewTransitions = () => typeof document.startViewTransition === 'functi
  * `className` fades it in. A change of only the query is not a new page.
  */
 export function usePageTransition(): { page: ReactNode; pageKey: string | undefined; className: string | undefined } {
-  const { pathname } = useLocation()
+  const pathname = placeOf(useLocation().pathname)
   const outlet = useOutlet()
   const arrivedByBack = useNavigationType() === 'POP'
   const supported = hasViewTransitions()

@@ -16,6 +16,8 @@ export type ToolStatus = 'connected' | 'internal' | 'not_connected'
 export type AgentStatus = 'running' | 'ready' | 'needs_tool'
 export type LockReason = 'veiligheid' | 'wettelijk'
 export type CompanyTool = { key: string; name: string; status: ToolStatus; note: string | null }
+/** What somebody may do in one department; each level includes the one before it. */
+export type Level = 'view' | 'edit' | 'lead'
 export type DepartmentSummary = {
   key: string
   name: string
@@ -27,11 +29,16 @@ export type DepartmentSummary = {
   /** Own colour (hex), and whether clients can buy it. Older servers send neither field. */
   accent?: string
   for_sale?: boolean
+  /** Older servers leave it out; then the department is open. */
+  access?: Level
 }
+/** A department this person has no level in: it exists, and that is all the server tells. */
+export type LockedDepartment = { key: string; name: string; accent?: string; for_sale?: boolean; access: null }
+export const isLocked = (d: DepartmentSummary | LockedDepartment): d is LockedDepartment => d.access === null
 export type Company = {
   tools: CompanyTool[]
   claude: { agents_total: number; agents_enabled: number; agents_running: number }
-  departments: DepartmentSummary[]
+  departments: (DepartmentSummary | LockedDepartment)[]
   knowledge: Record<string, number>
 }
 export type Role = 'tracker' | 'predictor' | 'commander' | 'maker' | 'reflector'
@@ -52,7 +59,24 @@ export type AgentSummary = {
   locked_reason: LockReason | null
   last_run_at: string | null
 }
-export type DepartmentDetail = { department: { key: string; name: string; mission: string; accent?: string }; agents: AgentSummary[] }
+export type DepartmentDetail = {
+  department: { key: string; name: string; mission: string; accent?: string }
+  agents: AgentSummary[]
+  access?: Level
+  counts?: { board: number; files: number; knowledge: number; runs_review: number }
+}
+export type BoardItem = {
+  id: number
+  kind: 'note' | 'link' | 'file'
+  title: string
+  body: string | null
+  url: string | null
+  file: { name: string; size: number; mime: string } | null
+  status: 'idea' | 'busy' | 'done'
+  position: number
+  created_by: string | null
+  updated_at: string
+}
 export type AgentDetail = {
   agent: AgentSummary & { department: string; workflow: string; workflow_edited_at: string | null }
   events: { id: number; type: string; summary: string; created_at: string }[]

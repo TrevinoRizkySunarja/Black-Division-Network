@@ -32,7 +32,12 @@ jest.mock('expo-haptics', () => ({
   NotificationFeedbackType: { Success: 'success', Warning: 'warning', Error: 'error' },
 }))
 
-const me = (...abilities: string[]) => ({ path: '/api/me', body: { id: 1, name: 'Demo', role: 'owner', abilities } })
+/** Inside a department the level counts; the abilities the server still lists for runs do not. */
+const ALL = ['chatbots', 'software', 'growth', 'admin', 'ads', 'faceless', 'data', 'books', 'trading']
+const me = (level: 'view' | 'edit' | 'lead' = 'view', keys = ALL) => ({
+  path: '/api/me',
+  body: { id: 1, name: 'Demo', role: 'manager', abilities: ['run-teams', 'approve-actions'], departments: Object.fromEntries(keys.map((k) => [k, level])) },
+})
 const ROLES = ['tracker', 'predictor', 'commander', 'maker', 'reflector'] as const
 const step = (position: number, over: object = {}) => ({
   position, role: ROLES[position - 1], agent: `ads_${ROLES[position - 1]}`, status: 'waiting', output: null, verdict: null, started_at: null, finished_at: null, ...over,
@@ -58,7 +63,7 @@ afterEach(() => {
 
 describe('RunsScreen', () => {
   it('lists assignments and opens one', async () => {
-    const api = mockFetch([me('run-teams'), { path: '/api/team-runs', body: { data: [{ ...summary, status: 'review' }], last_page: 1 } }])
+    const api = mockFetch([me('edit'), { path: '/api/team-runs', body: { data: [{ ...summary, status: 'review' }], last_page: 1 } }])
     await renderApp(<RunsScreen />)
     expect(await screen.findByText('Wacht op jou')).toBeTruthy()
     expect(screen.getByText('Advertising')).toBeTruthy()
@@ -84,7 +89,7 @@ describe('RunsScreen', () => {
     mockFetch([me(), { path: '/api/team-runs', status: 500, body: {} }])
     await renderApp(<RunsScreen />)
     expect(await screen.findByText(/kon de opdrachten niet laden/i)).toBeTruthy()
-    expect(await screen.findByText(/je rol mag geen opdracht starten/i)).toBeTruthy()
+    expect(await screen.findByText(/een opdracht start je bij een afdeling waar je meewerkt/i)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Nieuwe opdracht' })).toBeNull()
     expect(screen.queryByText('Nog geen opdrachten.')).toBeNull()
   })
@@ -98,7 +103,7 @@ describe('NewRunScreen', () => {
   }
 
   it('offers eight departments, not trading, each with its own hint', async () => {
-    mockFetch([me('run-teams')])
+    mockFetch([me('edit')])
     await renderApp(<NewRunScreen />)
     expect(await screen.findAllByRole('radio')).toHaveLength(8)
     expect(screen.queryByRole('radio', { name: /trading/i })).toBeNull()
@@ -108,8 +113,15 @@ describe('NewRunScreen', () => {
     expect(screen.getByText(/bij elke claim een bron/)).toBeTruthy()
   })
 
+  it('offers only the departments you work in', async () => {
+    mockFetch([me('edit', ['ads'])])
+    await renderApp(<NewRunScreen department="books" />)
+    expect(await screen.findAllByRole('radio')).toHaveLength(1)
+    expect(screen.getByText(/Kies een afdeling/)).toBeTruthy()
+  })
+
   it('says what is missing and sends nothing', async () => {
-    const api = mockFetch([me('run-teams'), list()])
+    const api = mockFetch([me('edit'), list()])
     await renderApp(<NewRunScreen />)
     await fireEvent.press(await screen.findByRole('button', { name: 'Start opdracht' }))
     expect(screen.getByText('Kies eerst een afdeling.')).toBeTruthy()
@@ -120,7 +132,7 @@ describe('NewRunScreen', () => {
   })
 
   it('starts once on a double tap and opens the run', async () => {
-    const api = mockFetch([me('run-teams'), list(), { method: 'POST', path: '/api/team-runs', status: 201, body: { data: running }, delay: 30 }])
+    const api = mockFetch([me('edit'), list(), { method: 'POST', path: '/api/team-runs', status: 201, body: { data: running }, delay: 30 }])
     await renderApp(<NewRunScreen department="ads" />)
     await fill()
     const start = screen.getByRole('button', { name: 'Start opdracht' })
@@ -135,7 +147,7 @@ describe('NewRunScreen', () => {
   })
 
   it('shows why the server refused', async () => {
-    mockFetch([me('run-teams'), list(), { method: 'POST', path: '/api/team-runs', status: 422, body: { message: 'De Maker staat uit.' } }])
+    mockFetch([me('edit'), list(), { method: 'POST', path: '/api/team-runs', status: 422, body: { message: 'De Maker staat uit.' } }])
     await renderApp(<NewRunScreen department="ads" />)
     await fill()
     await fireEvent.press(screen.getByRole('button', { name: 'Start opdracht' }))
@@ -147,7 +159,7 @@ describe('NewRunScreen', () => {
     let reads = 0
     const old = { ...summary, uuid: 'old' }
     mockFetch([
-      me('run-teams'),
+      me('edit'),
       { path: '/api/team-runs', body: () => ({ data: ++reads === 1 ? [old] : [old, summary] }) },
       { method: 'POST', path: '/api/team-runs', status: 504, body: {} },
     ])
@@ -159,7 +171,7 @@ describe('NewRunScreen', () => {
 
   it('says it did not start when the list does not have it, and that it is unsure when the list is gone too', async () => {
     const post = { method: 'POST', path: '/api/team-runs', status: 504, body: {} }
-    mockFetch([me('run-teams'), list(), post])
+    mockFetch([me('edit'), list(), post])
     const first = await renderApp(<NewRunScreen department="ads" />)
     await fill()
     await fireEvent.press(screen.getByRole('button', { name: 'Start opdracht' }))
@@ -167,7 +179,7 @@ describe('NewRunScreen', () => {
     await first.unmount()
 
     let reads = 0
-    mockFetch([me('run-teams'), { path: '/api/team-runs', body: () => { if (++reads > 1) throw new Error('offline'); return { data: [] } } }, post])
+    mockFetch([me('edit'), { path: '/api/team-runs', body: () => { if (++reads > 1) throw new Error('offline'); return { data: [] } } }, post])
     await renderApp(<NewRunScreen department="ads" />)
     await fill()
     await fireEvent.press(screen.getByRole('button', { name: 'Start opdracht' }))
@@ -181,7 +193,7 @@ describe('RunScreen', () => {
     setPollInterval(FAST)
     const states = [running, running, { ...running, steps: [done(1), done(2), step(3, { status: 'running' }), step(4), step(5)] }, review]
     let reads = 0
-    const api = mockFetch([me('approve-actions'), { path: RUN, body: () => ({ data: states[Math.min(reads++, 3)] }) }])
+    const api = mockFetch([me('lead'), { path: RUN, body: () => ({ data: states[Math.min(reads++, 3)] }) }])
     await renderApp(<RunScreen uuid="r1" />)
 
     expect(await screen.findByText('Stap 2 van 5: Predictor is bezig.')).toBeTruthy()
@@ -283,7 +295,7 @@ describe('RunScreen', () => {
   })
 
   it('warns when the last word of the Reflector is still no', async () => {
-    mockFetch([me('approve-actions'), { path: RUN, body: { data: { ...review, steps: [...review.steps.slice(0, 4), done(5, 'Nee.', { verdict: 'revise' })] } } }])
+    mockFetch([me('lead'), { path: RUN, body: { data: { ...review, steps: [...review.steps.slice(0, 4), done(5, 'Nee.', { verdict: 'revise' })] } } }])
     await renderApp(<RunScreen uuid="r1" />)
     expect(await screen.findByText(/vindt dit nog niet goed genoeg/)).toBeTruthy()
   })
@@ -297,7 +309,7 @@ describe('RunScreen', () => {
   it('approves once, and says beforehand and afterwards that nothing is sent', async () => {
     let status = 'review'
     const api = mockFetch([
-      me('approve-actions'),
+      me('lead'),
       { path: RUN, body: () => ({ data: { ...review, status } }) },
       { method: 'POST', path: `${RUN}/approve`, body: () => { status = 'approved'; return { data: {} } }, delay: 30 },
     ])
@@ -316,7 +328,7 @@ describe('RunScreen', () => {
   it('rejects only with a reason', async () => {
     let status = 'review'
     const api = mockFetch([
-      me('approve-actions'),
+      me('lead'),
       { path: RUN, body: () => ({ data: { ...review, status, decision_note: status === 'rejected' ? 'Te druk' : null } }) },
       { method: 'POST', path: `${RUN}/reject`, body: () => { status = 'rejected'; return { data: {} } } },
     ])
@@ -338,7 +350,7 @@ describe('RunScreen', () => {
   ])('after an error it shows the true state: %s', async (_name, code, truth, text) => {
     let status = 'review'
     mockFetch([
-      me('approve-actions'),
+      me('lead'),
       { path: RUN, body: () => ({ data: { ...review, status } }) },
       { method: 'POST', path: `${RUN}/approve`, status: code, body: () => { status = truth; return {} } },
     ])
@@ -351,7 +363,7 @@ describe('RunScreen', () => {
   it('says it is unsure when the true state cannot be read either', async () => {
     let gone = false
     mockFetch([
-      me('approve-actions'),
+      me('lead'),
       { path: RUN, body: () => { if (gone) throw new Error('offline'); return { data: review } } },
       { method: 'POST', path: `${RUN}/approve`, status: 504, body: () => { gone = true; return {} } },
     ])
@@ -361,9 +373,9 @@ describe('RunScreen', () => {
   })
 
   it('is read-only without the right', async () => {
-    mockFetch([me('run-teams'), { path: RUN, body: { data: review } }])
+    mockFetch([me('edit'), { path: RUN, body: { data: review } }])
     await renderApp(<RunScreen uuid="r1" />)
-    expect(await screen.findByText(/je rol mag niet goedkeuren of afwijzen/i)).toBeTruthy()
+    expect(await screen.findByText(/goedkeuren of afwijzen doet wie deze afdeling leidt/i)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Goedkeuren' })).toBeNull()
   })
 

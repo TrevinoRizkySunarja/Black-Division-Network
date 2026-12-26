@@ -24,7 +24,7 @@ const renderAt = (path = '/portal/hub') =>
         <Route path="/portal" element={<PortalLayout />}>
           <Route index element={<p>pagina inbox</p>} />
           <Route path="hub" element={<Hub />} />
-          <Route path="trading/lab/:id" element={<p>pagina uitslag</p>} />
+          <Route path="company/:key/lab/:id" element={<p>pagina uitslag</p>} />
           <Route path="reports" element={<p>pagina rapporten</p>} />
           <Route path="agents/:key" element={<p>pagina agent</p>} />
         </Route>
@@ -62,9 +62,11 @@ describe('PortalLayout navigation', () => {
     renderAt()
 
     await screen.findByRole('link', { name: 'Team' })
+    const departments = within(screen.getByRole('group', { name: 'Afdelingen' })).getAllByRole('link').map((l) => l.textContent)
+    expect(departments).toHaveLength(9)
     const nav = screen.getByRole('navigation', { name: 'Hoofdmenu' })
-    const names = within(nav).getAllByRole('link').map((l) => l.textContent)
-    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Opdrachten', 'Gesprekken', 'Formulieren', 'Voorstellen', 'Kennisbank', 'Trading', 'Strategielab', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
+    const names = within(nav).getAllByRole('link').map((l) => l.textContent).filter((l) => !departments.includes(l ?? ''))
+    expect(names).toEqual(['Hub', 'Inbox', 'Bedrijf', 'Opdrachten', 'Gesprekken', 'Formulieren', 'Voorstellen', 'Kennisbank', 'Rapporten', 'Activiteit', 'Exporteren', 'Team'])
     expect(within(nav).getAllByRole('button', { name: 'Uitloggen' })).toHaveLength(1)
   })
 
@@ -98,13 +100,17 @@ describe('PortalLayout navigation', () => {
   })
 })
 
-describe('PortalLayout, trading', () => {
-  it('marks the lab and not also the desk above it', async () => {
+describe('PortalLayout, departments', () => {
+  it('marks the department of the tab and of the agent, and leaves them out for who has none', async () => {
+    mockFetch([OWNER])
+    const { unmount } = renderAt('/portal/company/trading/lab/ema')
+    expect(await screen.findByRole('link', { name: 'Trading' })).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('link', { name: 'Data' })).not.toHaveAttribute('aria-current')
+    unmount()
     mockFetch([VIEWER])
-    renderAt('/portal/trading/lab/ema')
-    expect(await screen.findByRole('link', { name: 'Strategielab' })).toHaveAttribute('aria-current', 'true')
-    expect(screen.getByRole('link', { name: 'Trading' })).not.toHaveAttribute('aria-current')
-    expect(document.title).toMatch(/^Strategielab/)
+    renderAt()
+    await screen.findByRole('link', { name: 'Bedrijf' })
+    expect(screen.queryByRole('group', { name: 'Afdelingen' })).not.toBeInTheDocument()
   })
 })
 

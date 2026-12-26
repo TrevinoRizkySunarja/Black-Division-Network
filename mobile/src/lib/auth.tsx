@@ -3,11 +3,15 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { api, setUnauthorizedHandler } from './api'
 import { TOKEN_KEY } from './config'
 
-type Me = { id: number; name: string; role: string; abilities: string[] }
+type Level = 'view' | 'edit' | 'lead'
+type Me = { id: number; name: string; role: string; abilities: string[]; departments?: Partial<Record<string, Level>> }
+const LEVELS: Level[] = ['view', 'edit', 'lead']
 type Auth = {
   signedIn: boolean | null
   me: Me | null
   can: (ability: string) => boolean
+  /** Does this person reach this level in the department? */
+  may: (department: string, min: Level) => boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
 }
@@ -55,7 +59,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const can = useCallback((ability: string) => me?.abilities.includes(ability) ?? false, [me])
 
-  return <AuthContext.Provider value={{ signedIn, me, can, login, logout }}>{children}</AuthContext.Provider>
+  const may = useCallback(
+    (department: string, min: Level) => {
+      if (!me) return false
+      if (me.role === 'owner' || me.role === 'director') return true // they lead every department
+      const level = me.departments?.[department]
+      return level !== undefined && LEVELS.indexOf(level) >= LEVELS.indexOf(min)
+    },
+    [me],
+  )
+
+  return <AuthContext.Provider value={{ signedIn, me, can, may, login, logout }}>{children}</AuthContext.Provider>
 }
 
 export function useAuth(): Auth {

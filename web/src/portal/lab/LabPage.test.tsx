@@ -24,15 +24,14 @@ const names = () => within(screen.getByRole('table', { name: 'Uitslagen' })).get
 const CHEERS = /winstgevend|gegarandeerd|gefeliciteerd|kopen!|topstrategie/i
 
 describe('LabPage', () => {
-  it('has the verdict in words as the first cell, on paper, without a cheer', async () => {
+  it('has the verdict in words as the first cell, without a cheer', async () => {
     mockFetch([VIEWER, LIST])
     at('/portal/trading/lab')
     const table = await screen.findByRole('table', { name: 'Uitslagen' })
     const [, first] = within(table).getAllByRole('row')
     expect(within(first).getAllByRole('cell')[0]).toHaveTextContent('Tot nu toe sterk bewijs')
-    expect(screen.getByRole('note', { name: 'Papier' })).toHaveTextContent('Papier, geen echt geld, geen advies')
     expect(screen.getByText(/Je ziet hier 4 proeven naast elkaar/)).toBeInTheDocument()
-    expect(within(table).getByRole('link', { name: 'EMA-trend' })).toHaveAttribute('href', '/portal/trading/lab/ema_trend%3ABTC-EUR%3A1d%3Along')
+    expect(within(table).getByRole('link', { name: 'EMA-trend' })).toHaveAttribute('href', '/portal/company/trading/lab/ema_trend%3ABTC-EUR%3A1d%3Along')
     expect(document.body.textContent).not.toMatch(CHEERS)
     expect(table.querySelector('.text-ok')).toBeNull()
   })
@@ -91,13 +90,12 @@ describe('LabDetailPage', () => {
 
   it('gives the verdict first and explains the evidence in words', async () => {
     open()
-    expect(await screen.findByRole('heading', { level: 1, name: 'EMA-trend' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 2, name: 'EMA-trend' })).toBeInTheDocument()
     expect(screen.getByText('Geen bewijs')).toBeInTheDocument()
     expect(screen.getByText(/In 90% van die reeksen lag het gemiddelde tussen -0,40% en \+0,60%\. Nul ligt in dat bereik/)).toBeInTheDocument()
     expect(screen.getByRole('img', { name: /Gemiddelde trade \+0,11%/ })).toBeInTheDocument()
     expect(screen.getByText('instellingen geprobeerd')).toHaveTextContent('24')
     expect(screen.getByText('kosten per order')).toHaveTextContent('0,25%')
-    expect(screen.getByRole('note', { name: 'Papier' })).toBeInTheDocument()
     expect(document.body.textContent).not.toMatch(CHEERS)
   })
 

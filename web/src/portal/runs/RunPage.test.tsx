@@ -2,11 +2,16 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { MANAGER, VIEWER, renderWithAuth } from '../../test/auth'
+import { MANAGER as SOMEONE, VIEWER as NOBODY, renderWithAuth } from '../../test/auth'
 import { mockFetch, type Route as Mock } from '../../test/fetch'
+import { everywhere } from '../company/fixtures'
 import type { Run } from '../types'
 import { revised, run, running, step } from './fixtures'
 import { RunPage } from './RunPage'
+
+/** Inside a department the level counts, not the role. */
+const MANAGER = everywhere(SOMEONE, 'lead')
+const VIEWER = everywhere(NOBODY, 'view')
 
 const PATH = '/api/team-runs/aaaa-1'
 const get = (data: Run, once = false): Mock => ({ path: PATH, body: { data }, once })
@@ -44,7 +49,7 @@ describe('RunPage, while the team works', () => {
     expect(screen.queryByRole('button', { name: 'Goedkeuren' })).not.toBeInTheDocument()
 
     await act(() => vi.advanceTimersByTimeAsync(3_100))
-    expect(await screen.findByText('Het team is klaar. Het resultaat wacht op jou.')).toBeInTheDocument()
+    expect(await screen.findByText('Het team is klaar. Het resultaat wacht op wie deze afdeling leidt.')).toBeInTheDocument()
     expect(api.callsTo(PATH)).toHaveLength(2)
     await act(() => vi.advanceTimersByTimeAsync(12_000))
     expect(api.callsTo(PATH)).toHaveLength(2)
@@ -174,8 +179,11 @@ describe('RunPage, the result', () => {
   it('leaves the choice to those who may make it', async () => {
     mockFetch([VIEWER, get(run())])
     renderPage()
-    expect(await screen.findByText(/je rol mag niet goedkeuren/)).toBeInTheDocument()
+    expect(await screen.findByText(/goedkeuren of afwijzen doet wie deze afdeling leidt/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Goedkeuren' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'De keuze' })).toBeInTheDocument()
+    expect(screen.getByText('wacht op een keuze')).toBeInTheDocument()
+    expect(screen.queryByText(/wacht op jou/)).not.toBeInTheDocument()
   })
 
   it('shows why it failed and offers a new try with the same text', async () => {
@@ -183,12 +191,12 @@ describe('RunPage, the result', () => {
     renderPage()
     expect(await screen.findByText('Het team gaf 15 minuten geen antwoord.')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Predictor' })).getByText('gestopt')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Nieuwe opdracht met deze tekst' })).toHaveAttribute('href', '/portal/runs?nieuw=ads')
+    expect(screen.getByRole('link', { name: 'Nieuwe opdracht met deze tekst' })).toHaveAttribute('href', '/portal/company/ads/runs?nieuw')
   })
 
   it('says so when the assignment does not exist', async () => {
     mockFetch([VIEWER])
     renderPage()
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Deze opdracht bestaat niet.'))
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Deze opdracht bestaat niet'))
   })
 })

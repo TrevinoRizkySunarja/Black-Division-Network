@@ -1,9 +1,17 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense } from 'react'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
 import { ActivityPage } from './portal/ActivityPage'
 import { AuthProvider, RequireAuth } from './portal/auth'
 import { AgentPage } from './portal/company/AgentPage'
 import { CompanyPage } from './portal/company/CompanyPage'
-import { DepartmentPage } from './portal/company/DepartmentPage'
+import { AccessTab } from './portal/company/section/AccessTab'
+import { BoardTab } from './portal/company/section/BoardTab'
+import { DepartmentSection } from './portal/company/section/DepartmentSection'
+import { KnowledgeTab } from './portal/company/section/KnowledgeTab'
+import { OverviewTab } from './portal/company/section/OverviewTab'
+import { RunsTab } from './portal/company/section/RunsTab'
+import { ForTrading, NotForTrading } from './portal/company/section/TabOf'
+import { TeamTab } from './portal/company/section/TeamTab'
 import { TradingPage } from './portal/company/TradingPage'
 import { ConversationDetailPage, ConversationsPage } from './portal/ConversationsPage'
 import { DocumentsPage } from './portal/documents/DocumentsPage'
@@ -19,7 +27,18 @@ import { LabPage } from './portal/lab/LabPage'
 import { ReportsPage } from './portal/ReportsPage'
 import { RunPage } from './portal/runs/RunPage'
 import { RunsPage } from './portal/runs/RunsPage'
+import { Loading } from './portal/ui'
 import { UsersPage } from './portal/UsersPage'
+
+/** With the real page next to it, so the 3D worlds come along: only for who opens this tab. */
+const WebsiteTab = lazy(() => import('./portal/company/section/WebsiteTab'))
+
+/** The desk and the lab used to stand on their own; every old address, with its filters, still arrives. */
+function OldTrading() {
+  const { pathname, search } = useLocation()
+  const rest = pathname.replace(/^\/portal\/trading\/?/, '')
+  return <Navigate to={`/portal/company/trading/${rest || 'desk'}${search}`} replace />
+}
 
 /** The portal as one lazy chunk: visitors of the website never download it. */
 export default function PortalApp() {
@@ -31,11 +50,21 @@ export default function PortalApp() {
           <Route index element={<InboxPage />} />
           <Route path="hub" element={<HubPage />} />
           <Route path="company" element={<CompanyPage />} />
-          <Route path="company/:key" element={<DepartmentPage />} />
+          <Route path="company/:key" element={<DepartmentSection />}>
+            <Route index element={<OverviewTab />} />
+            <Route path="team" element={<TeamTab />} />
+            <Route path="runs" element={<NotForTrading><RunsTab /></NotForTrading>} />
+            <Route path="desk" element={<ForTrading><TradingPage /></ForTrading>} />
+            <Route path="lab" element={<ForTrading><LabPage /></ForTrading>} />
+            <Route path="lab/:id" element={<ForTrading><LabDetailPage /></ForTrading>} />
+            <Route path="board" element={<BoardTab />} />
+            <Route path="knowledge" element={<KnowledgeTab />} />
+            <Route path="website" element={<Suspense fallback={<Loading tall />}><WebsiteTab /></Suspense>} />
+            <Route path="access" element={<AccessTab />} />
+            <Route path="*" element={<Navigate to="." replace />} />
+          </Route>
           <Route path="agents/:key" element={<AgentPage />} />
-          <Route path="trading" element={<TradingPage />} />
-          <Route path="trading/lab" element={<LabPage />} />
-          <Route path="trading/lab/:id" element={<LabDetailPage />} />
+          <Route path="trading/*" element={<OldTrading />} />
           <Route path="runs" element={<RunsPage />} />
           <Route path="runs/:uuid" element={<RunPage />} />
           <Route path="conversations" element={<ConversationsPage />} />

@@ -2,9 +2,11 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { apiFetch } from '../../lib/api'
 import { Ticker } from '../Ticker'
-import type { AgentStatus, Company, DepartmentSummary, Paginated, RunRow } from '../types'
+import type { AgentStatus, Company, DepartmentSummary, LockedDepartment, Paginated, RunRow } from '../types'
 import { Loading, Notice, PageHeader, Tag } from '../ui'
 import { HeadquartersWait } from './HeadquartersWait'
+import { Icon } from '../icons'
+import { useAuth } from '../auth'
 import { isActive } from '../runs/runs'
 import { accentStyle, KNOWLEDGE, STATUS_LABEL, STATUS_TONE, TOOL_LABEL, TOOL_TONE } from './labels'
 import '../worlds.css'
@@ -73,7 +75,7 @@ function CompanyMap({ company, work }: { company: Company; work: Work }) {
       <section aria-labelledby="departments-title" className="mt-6">
         <h2 id="departments-title" className="p-label mb-3">Afdelingen</h2>
         <ul className="pt-cells wd-tiles sm:grid-cols-2 xl:grid-cols-3">
-          {departments.map((d) => <DepartmentTile key={d.key} department={d} work={work[d.key]} />)}
+          {departments.map((d) => (d.access ? <DepartmentTile key={d.key} department={d} work={work[d.key]} /> : <LockedTile key={d.key} department={d} />))}
         </ul>
       </section>
 
@@ -122,7 +124,22 @@ function CompanyMap({ company, work }: { company: Company; work: Work }) {
   )
 }
 
+/** Not a dead end: the tile opens the page that says who can give access. */
+function LockedTile({ department: d }: { department: LockedDepartment }) {
+  return (
+    <li data-testid={`dept-${d.key}`} data-locked className="pt-go wd-tile flex flex-col" style={accentStyle(d.key, d.accent)}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-lg font-semibold"><Link to={`/portal/company/${d.key}`} className="pt-stretch">{d.name}</Link></h3>
+        <p className="flex shrink-0 items-center gap-1.5 text-[0.8125rem] text-muted"><Icon name="lock" size={14} />op slot</p>
+      </div>
+      <p className="wd-sale">{d.for_sale ? 'te koop' : 'eigen lab, niet te koop'}</p>
+      <p className="mt-2 text-sm text-pretty text-muted">Je hebt hier geen toegang. De eigenaar of de directie kan die geven.</p>
+    </li>
+  )
+}
+
 function DepartmentTile({ department: d, work }: { department: DepartmentSummary; work?: Work[string] }) {
+  const leads = useAuth().may(d.key, 'lead')
   return (
     <li data-testid={`dept-${d.key}`} className="pt-go wd-tile flex flex-col" style={accentStyle(d.key, d.accent)}>
       <div className="flex items-baseline justify-between gap-3">
@@ -142,8 +159,8 @@ function DepartmentTile({ department: d, work }: { department: DepartmentSummary
       {/* Links on top of the tile's own link: each number leads to where it can be settled. */}
       <p className="relative z-[1] mt-2 flex w-fit flex-wrap gap-x-4 text-sm font-medium empty:hidden">
         {d.pending_approvals > 0 && <Link to="/portal" className="wd-count text-warn">{d.pending_approvals === 1 ? '1 wacht op akkoord' : `${d.pending_approvals} wachten op akkoord`}</Link>}
-        {!!work?.review && <Link to={`/portal/runs?afdeling=${d.key}`} className="wd-count text-warn">{work.review === 1 ? '1 resultaat te keuren' : `${work.review} resultaten te keuren`}</Link>}
-        {!!work?.running && <Link to={`/portal/runs?afdeling=${d.key}`} className="wd-count text-ok">{work.running === 1 ? '1 opdracht loopt' : `${work.running} opdrachten lopen`}</Link>}
+        {!!work?.review && <Link to={`/portal/company/${d.key}/runs`} className="wd-count text-warn">{leads ? (work.review === 1 ? '1 resultaat te keuren' : `${work.review} resultaten te keuren`) : work.review === 1 ? '1 resultaat wacht op een keuze' : `${work.review} resultaten wachten op een keuze`}</Link>}
+        {!!work?.running && <Link to={`/portal/company/${d.key}/runs`} className="wd-count text-ok">{work.running === 1 ? '1 opdracht loopt' : `${work.running} opdrachten lopen`}</Link>}
       </p>
     </li>
   )

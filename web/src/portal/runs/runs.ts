@@ -6,6 +6,9 @@ import type { Tone } from '../ui'
 export const TITLE_MAX = 160
 export const BRIEF_MAX = 4000
 
+/** In the address: ?nieuw opens the form (with a department chosen, if it names one). */
+export const NEW = 'nieuw'
+
 export const RUN_LABEL: Record<RunStatus, string> = {
   queued: 'in de wacht', running: 'bezig', review: 'wacht op jou', approved: 'goedgekeurd', rejected: 'afgewezen', failed: 'mislukt',
 }
@@ -59,11 +62,14 @@ export function chain(steps: RunStep[] = []): Link[] {
 export const lastVerdict = (steps: RunStep[] = []) =>
   [...steps].sort((a, b) => b.position - a.position).find((s) => s.role === 'reflector' && s.verdict)?.verdict ?? null
 
+/** The state in a word or two. Only for who may decide does it wait on `jou`. */
+export const labelFor = (status: Run['status'], decides: boolean) => (status === 'review' && !decides ? 'wacht op een keuze' : RUN_LABEL[status])
+
 /** One sentence on where the job is now; also what a screen reader hears when it changes. */
-export function progress(run: Run): string {
+export function progress(run: Run, decides = true): string {
   switch (run.status) {
     case 'queued': return 'In de wacht. Het team begint zodra er plek is.'
-    case 'review': return 'Het team is klaar. Het resultaat wacht op jou.'
+    case 'review': return `Het team is klaar. Het resultaat wacht op ${decides ? 'jou' : 'wie deze afdeling leidt'}.`
     case 'approved': return 'Goedgekeurd. Er is niets verstuurd of gepubliceerd.'
     case 'rejected': return 'Afgewezen. Er is niets verstuurd of gepubliceerd.'
     case 'failed': return 'Gestopt: het team kon dit niet afmaken.'

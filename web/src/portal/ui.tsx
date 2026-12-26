@@ -20,10 +20,23 @@ export function PageHeader({ label, title, sub, children }: HeaderProps) {
   )
 }
 
-/** Where a detail page hangs. The last crumb is the page itself. */
-export function Crumbs({ trail, here }: { trail: { to: string; label: string }[]; here?: string }) {
+/** The head of one tab in a department's section: the page's own title is above the tabs. */
+export function TabHead({ title, sub, children }: { title: string; sub?: ReactNode; children?: ReactNode }) {
   return (
-    <nav aria-label="Kruimelpad" className="pt-crumbs">
+    <header className="pt-head">
+      <div className="min-w-0">
+        <h2 className="text-[length:var(--bd-fs-h2)] leading-tight font-bold">{title}</h2>
+        {sub && <p className="pt-sub">{sub}</p>}
+      </div>
+      {children}
+    </header>
+  )
+}
+
+/** Where a detail page hangs. The last crumb is the page itself. */
+export function Crumbs({ trail, here, label = 'Kruimelpad' }: { trail: { to: string; label: string }[]; here?: string; label?: string }) {
+  return (
+    <nav aria-label={label} className="pt-crumbs">
       {trail.map((c, i) => (
         <span key={c.to}>
           {i === 0 && <Icon name="back" size={16} />}
@@ -75,7 +88,7 @@ export function LiveState({ at, stale }: { at: Date | null; stale: boolean }) {
 /** A labelled control; the error stands outside the label, so the name stays clean. */
 export function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
   return (
-    <div className="grid gap-1.5">
+    <div className="grid content-start gap-1.5">
       <label className="pt-field"><span>{label}</span>{children}</label>
       {error && <p role="alert" className="pt-error">{error}</p>}
     </div>

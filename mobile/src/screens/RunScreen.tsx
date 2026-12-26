@@ -95,7 +95,7 @@ const GONE = 'Deze opdracht bestaat niet.'
 
 export function RunScreen({ uuid }: { uuid: string }) {
   const { c } = useTheme()
-  const { me, can } = useAuth()
+  const { me, may } = useAuth()
   const [run, setRun] = useState<Run | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -192,8 +192,8 @@ export function RunScreen({ uuid }: { uuid: string }) {
             </>
           )}
           {notice && <Notice>{notice}</Notice>}
-          {run.status === 'review' && can('approve-actions') && <Decision busy={deciding} onDecide={(kind, reason) => void decide(kind, reason)} />}
-          {run.status === 'review' && me && !can('approve-actions') && <Txt kind="small" tone="muted">Alleen lezen: je rol mag niet goedkeuren of afwijzen.</Txt>}
+          {run.status === 'review' && may(run.department, 'lead') && <Decision busy={deciding} onDecide={(kind, reason) => void decide(kind, reason)} />}
+          {run.status === 'review' && me && !may(run.department, 'lead') && <Txt kind="small" tone="muted">Alleen lezen: goedkeuren of afwijzen doet wie deze afdeling leidt.</Txt>}
 
           <Section>Het team</Section>
           <View style={{ gap: space.sm }}>

@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import { ApiError, apiFetch, fieldErrors } from '../../lib/api'
-import { WORLDS } from '../../worlds/worlds'
+import { WORLDS, type WorldKey } from '../../worlds/worlds'
 import type { AgentStatus, KnowledgeKind, LockReason, ToolStatus } from '../types'
 import type { Tone } from '../ui'
 
@@ -23,6 +23,11 @@ export const KNOWLEDGE: { kind: KnowledgeKind; label: string; public: boolean }[
 
 /** The agent detail and the assignments only carry the department key. */
 export const DEPARTMENT_NAME: Record<string, string> = Object.fromEntries(WORLDS.map((w) => [w.key, w.name]))
+/** For the menu, where nine full names do not fit. */
+export const SHORT_NAME: Record<WorldKey, string> = {
+  chatbots: 'Chatbots', software: 'Software', growth: 'Marketing', admin: 'Administratie', ads: 'Advertising', faceless: 'Faceless',
+  data: 'Data', books: 'Boeken', trading: 'Trading',
+}
 /** The department's own colour as a CSS variable; worlds.css turns it into a mark that also shows by daylight. */
 export const accentStyle = (key: string, accent?: string) =>
   ({ '--w': accent ?? WORLDS.find((w) => w.key === key)?.accent ?? 'var(--bd-muted)' }) as CSSProperties

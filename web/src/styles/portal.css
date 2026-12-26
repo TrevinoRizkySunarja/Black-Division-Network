@@ -120,6 +120,7 @@
     }
     .pt-sheet .pt-nav-link[aria-current] { border-color: var(--bd-signal-line); background: var(--bd-signal-dim); }
     .pt-sheet .pt-nav-link::before { content: none; }
+    .pt-sheet .pt-nav-departments .pt-nav-link[aria-current] { border-color: color-mix(in srgb, var(--w) 55%, transparent); background: color-mix(in srgb, var(--w) 13%, transparent); }
     .pt-user { border-top: 1px solid var(--bd-line); padding-top: 0.75rem; }
     .pt-scrim { position: fixed; inset: 0; z-index: 35; background: var(--bd-scrim); animation: bd-fade-in var(--bd-dur-panel) var(--bd-ease-out); }
   }
@@ -131,7 +132,7 @@
     .pt-rail {
       position: sticky; top: 0; z-index: 31;
       display: flex; flex-direction: column;
-      height: 100svh; overflow-y: auto;
+      height: 100svh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--bd-line-strong) transparent;
       border-right: 1px solid var(--bd-line);
       background: var(--bd-panel);
     }
@@ -155,6 +156,21 @@
     .pt-user { margin-top: auto !important; padding: 1rem 0 0 0.75rem; }
   }
   @media (pointer: coarse) { .pt-nav-link { min-height: var(--pt-tap); } }
+
+  /* the departments somebody can open: a dot in their colour, two to a row */
+  .pt-nav-departments .pt-nav-link > span { display: inline-flex; align-items: center; gap: 0.5rem; min-width: 0; }
+  .pt-nav-departments .pt-nav-link > span::before { content: ''; flex-shrink: 0; width: 8px; height: 8px; border-radius: 2px; background: var(--w); }
+  [data-theme='light'] .pt-nav-departments .pt-nav-link > span::before { background: color-mix(in srgb, var(--w) 58%, #171613); }
+  @media (width >= 64rem) {
+    .pt-nav-departments { display: grid; grid-template-columns: 1fr 1fr; }
+    .pt-nav-departments .pt-nav-link { min-height: 2.125rem; padding-inline: 0.75rem 0.25rem; font-size: 0.8125rem; }
+    .pt-nav-departments .pt-nav-link::before { content: none; }
+    /* one lit place: the department says it, so Bedrijf above it goes quiet */
+    .pt-nav:has(.pt-nav-departments [aria-current]) .pt-nav-link[aria-current='true']:not(.pt-nav-departments *) { background: none; color: var(--bd-text); font-weight: 400; }
+    .pt-nav:has(.pt-nav-departments [aria-current]) .pt-nav-link[aria-current='true']:not(.pt-nav-departments *)::before { content: none; }
+    .pt-nav:has(.pt-nav-departments [aria-current]) .pt-nav-link[aria-current='true']:not(.pt-nav-departments *) > svg { color: inherit; }
+  }
+  @media (width >= 64rem) and (pointer: coarse) { .pt-nav-departments .pt-nav-link { min-height: var(--pt-tap); } }
 
   /* ---------------------------------------------------------------- */
   /* Page head                                                         */

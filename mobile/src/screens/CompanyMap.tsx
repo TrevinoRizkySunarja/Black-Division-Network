@@ -6,7 +6,7 @@ import Svg, { Circle, G, Line, Polygon, Rect, Text as SvgText } from 'react-nati
 import { hitSize, radius, space, useTheme } from '../lib/theme'
 import { AGENT_STATUS, AGENT_STATUSES, statusColor } from './companyMeta'
 import { accentOf, DEPARTMENTS } from './departments'
-import type { AgentStatus, Company, DepartmentSummary } from './types'
+import { isLocked, type AgentStatus, type Company, type DepartmentSummary, type LockedDepartment } from './types'
 import { Status, Tap, Txt } from './ui'
 
 /*
@@ -134,6 +134,27 @@ function Tower({ d, grid }: { d: DepartmentSummary; grid: Grid }) {
   )
 }
 
+/** A department without access: one dark floor and no way in, so the plate has no hole and the drawing no false promise. */
+function LockedTower({ d, grid }: { d: LockedDepartment; grid: Grid }) {
+  const { c } = useTheme()
+  const { a, b, stepX } = grid
+  const [row, col] = SLOTS[d.key]
+  const roof = FLOOR + b
+  return (
+    <View
+      testID={`tower-${d.key}`}
+      accessible
+      accessibilityLabel={`${d.name} op de kaart: op slot`}
+      style={{ position: 'absolute', left: grid.x(row, col) - stepX / 2, top: grid.y(row, col) - roof, width: stepX, alignItems: 'center' }}
+    >
+      <Svg width={stepX} height={roof + b + 1} viewBox={`${-stepX / 2} ${-roof} ${stepX} ${roof + b + 1}`}>
+        <Block a={a} b={b} bottom={0} height={FLOOR} stroke={c.lineStrong} cap={c.panel} />
+      </Svg>
+      <Caption width={stepX * 1.4} name={DEPARTMENTS.find((x) => x.key === d.key)?.short ?? d.name} line="op slot" />
+    </View>
+  )
+}
+
 function Core({ grid, claude }: { grid: Grid; claude: Company['claude'] }) {
   const { c } = useTheme()
   const a = grid.a * 0.62
@@ -152,7 +173,7 @@ function Core({ grid, claude }: { grid: Grid; claude: Company['claude'] }) {
 }
 
 /** The knowledge base carries everything; the lines on it run from Claude to each department. */
-function Plate({ grid, width, departments }: { grid: Grid; width: number; departments: DepartmentSummary[] }) {
+function Plate({ grid, width, departments }: { grid: Grid; width: number; departments: (DepartmentSummary | LockedDepartment)[] }) {
   const { c } = useTheme()
   const at = (row: number, col: number, down = 0): [number, number] => [grid.x(row, col), grid.y(row, col) + down]
   const [first, lastRow, lastCol] = [-PLATE_MARGIN, 3 + PLATE_MARGIN, 2 + PLATE_MARGIN]
@@ -177,7 +198,7 @@ function Plate({ grid, width, departments }: { grid: Grid; width: number; depart
         ))}
       </G>
       {departments.map((d) => (
-        <Line key={d.key} {...line(at(...CORE), at(...SLOTS[d.key]))} stroke={accentOf(d, c.signalLine)} strokeOpacity={0.6} strokeWidth={1.25} />
+        <Line key={d.key} {...line(at(...CORE), at(...SLOTS[d.key]))} stroke={accentOf(d, c.signalLine)} strokeOpacity={isLocked(d) ? 0.2 : 0.6} strokeWidth={1.25} />
       ))}
       <SvgText x={nameX} y={nameY + 4} textAnchor="middle" fill={c.muted} fontFamily="monospace" fontSize={10} letterSpacing={2}>
         KENNISBANK
@@ -205,7 +226,7 @@ function Sky({ width }: { width: number }) {
   )
 }
 
-export function CompanyMap({ departments, claude, scrollY }: { departments: DepartmentSummary[]; claude: Company['claude']; scrollY: SharedValue<number> }) {
+export function CompanyMap({ departments, claude, scrollY }: { departments: Company['departments']; claude: Company['claude']; scrollY: SharedValue<number> }) {
   const { c } = useTheme()
   const window = useWindowDimensions()
   const width = Math.min(window.width - space.gutter * 2, 520) - 2 // minus the border
@@ -237,9 +258,7 @@ export function CompanyMap({ departments, claude, scrollY }: { departments: Depa
           <Layer key={row} id={`row-${row}`} depth={DEPTH.row(row)} scrollY={scrollY}>
             {placed
               .filter((d) => SLOTS[d.key][0] + SLOTS[d.key][1] === row)
-              .map((d) => (
-                <Tower key={d.key} d={d} grid={grid} />
-              ))}
+              .map((d) => (isLocked(d) ? <LockedTower key={d.key} d={d} grid={grid} /> : <Tower key={d.key} d={d} grid={grid} />))}
             {row === 2 && <Core grid={grid} claude={claude} />}
           </Layer>
         ))}

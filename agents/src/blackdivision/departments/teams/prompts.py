@@ -10,7 +10,7 @@ from ...core.kb import KnowledgeEntry
 from .texts import (COMMON_LIMITS, DATA_RULE, DEPARTMENTS, LAST_CHECK_TASK, MARKDOWN_FORMAT, REVIEW_FORMAT,
                     REVISION_TASK, ROLE_TASKS)
 
-MAX_KNOWLEDGE = 30_000  # characters; a small company's public answers are far below this
+MAX_KNOWLEDGE = 30_000  # characters; a small company's knowledge is far below this
 _TAG = re.compile(r"<(?=\s*/?\s*(opdracht|kennisbank|stap|controle|werkwijze)\b)", re.IGNORECASE)
 
 

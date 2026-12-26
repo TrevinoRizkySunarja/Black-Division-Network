@@ -13,7 +13,7 @@ from typing import Literal, Protocol
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 
-from ...core.kb import KnowledgeBase, KnowledgeEntry
+from ...core.kb import DepartmentKnowledge, KnowledgeEntry
 from ...core.laravel import RunGone
 from ...core.llm import BudgetExceeded, LLMCutOff, LLMProvider, LLMRefused, LLMUnavailable, Task
 from .prompts import Assignment, Done, knowledge_text, system_prompt, unsourced_claims, user_prompt
@@ -74,10 +74,10 @@ class Reports(Protocol):
 
 
 class TeamRunner:
-    def __init__(self, reports: Reports, kb: KnowledgeBase, llm: LLMProvider, max_runs: int = 2, max_waiting: int = 8,
+    def __init__(self, reports: Reports, knowledge: DepartmentKnowledge, llm: LLMProvider, max_runs: int = 2, max_waiting: int = 8,
                  max_wait: float = 600.0, sleep: Callable[[float], Awaitable[None]] = asyncio.sleep) -> None:
         self._reports = reports
-        self._kb = kb
+        self._knowledge = knowledge
         self._llm = llm
         self._slots = asyncio.Semaphore(max_runs)
         self._capacity = max_runs + max_waiting
@@ -154,7 +154,7 @@ class TeamRunner:
     async def _run(self, job: Assignment, current: list[tuple[int, str]]) -> None:
         await self._report(REPORT_PAUSES, self._reports.update_run, job.run_id, "running")
         try:
-            entries = await self._kb.ranked(f"{job.title} {job.brief}")
+            entries = await self._knowledge.of(job.department).ranked(f"{job.title} {job.brief}")
         except httpx.HTTPError:
             raise RunFailed("knowledge") from None
         knowledge = knowledge_text(entries)

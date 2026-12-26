@@ -8,14 +8,20 @@ use App\Models\Agent;
 use App\Models\CompanyTool;
 use App\Models\Department;
 use App\Models\KnowledgeEntry;
+use App\Services\Departments\Access;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
-/** The Bedrijf map: tools, the Claude tile, departments with counts, and the knowledge base. Register data only. */
+/**
+ * The Bedrijf map: tools, the Claude tile, departments with counts, and the general knowledge base. A department
+ * without a level shows its name and colour only, and is not in the numbers of the Claude tile either.
+ */
 class CompanyController extends Controller
 {
-    public function __invoke(): JsonResponse
+    public function __invoke(Request $request): JsonResponse
     {
-        $agents = Agent::get(['id', 'department_id', 'key', 'status', 'enabled']);
+        $levels = Access::levels($request->user());
+        $agents = Agent::whereHas('department', fn ($q) => $q->whereIn('key', array_keys($levels)))->get(['id', 'department_id', 'key', 'status', 'enabled']);
 
         // Pending approvals belong to the department of the agent whose slug proposed them (spec decision 4).
         $pendingBySlug = Action::where('status', 'pending')
@@ -23,7 +29,12 @@ class CompanyController extends Controller
             ->groupBy('proposed_by')
             ->pluck('total', 'proposed_by');
 
-        $departments = Department::orderBy('sort')->orderBy('id')->get()->map(function (Department $department) use ($agents, $pendingBySlug) {
+        $departments = Department::orderBy('sort')->orderBy('id')->get()->map(function (Department $department) use ($agents, $pendingBySlug, $levels) {
+            $access = $levels[$department->key] ?? null;
+            if ($access === null) {
+                return $department->only(['key', 'name', 'accent', 'for_sale']) + ['access' => null];
+            }
+
             $own = $agents->where('department_id', $department->id);
             $status = array_fill_keys(Agent::STATUSES, 0);
             foreach ($own as $agent) {
@@ -40,11 +51,12 @@ class CompanyController extends Controller
                 'enabled' => $own->where('enabled', true)->count(),
                 'status' => $status,
                 'pending_approvals' => (int) $own->sum(fn (Agent $agent) => (int) ($pendingBySlug[$agent->slug()] ?? 0)),
+                'access' => $access,
             ];
         })->values();
 
         $knowledge = array_fill_keys(KnowledgeEntry::CATEGORIES, 0);
-        $counts = KnowledgeEntry::where('is_active', true)
+        $counts = KnowledgeEntry::where('is_active', true)->whereNull('department')
             ->selectRaw('category, count(*) as total')
             ->groupBy('category')
             ->pluck('total', 'category');

@@ -93,8 +93,18 @@ class LaravelClient:
         response.raise_for_status()
 
     async def knowledge(self, audience: str | None = "public") -> list[KnowledgeEntry]:
-        """Only what customers may see, unless an internal agent asks for everything with audience=None."""
-        data = (await self._get("/api/service/knowledge", {"audience": audience} if audience else None))["data"]
+        """Only what customers may see, unless an internal agent asks for all general entries with audience=None.
+
+        Never holds the entries of a department: those are asked for by name, with department_knowledge."""
+        return self._entries(await self._get("/api/service/knowledge", {"audience": audience} if audience else None))
+
+    async def department_knowledge(self, department: str) -> list[KnowledgeEntry]:
+        """The public general entries plus everything of one department. For its own team, never for an answer to a customer."""
+        return self._entries(await self._get("/api/service/knowledge", {"department": department}))
+
+    @staticmethod
+    def _entries(reply: dict) -> list[KnowledgeEntry]:
+        data = reply["data"]
         return [KnowledgeEntry(int(e["id"]), str(e["title"]), str(e["body"]), str(e["category"])) for e in data]
 
     async def events(self, since: datetime, type: str | None = None) -> list[dict]:

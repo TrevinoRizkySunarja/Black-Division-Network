@@ -17,6 +17,8 @@ What a run changes: it resets the paper trading account (the API allows 3 resets
 small paper trade under the agent name "smoke". It asks one team for a draft, which stays as an approved example, and
 replaces the strategy lab's set with one example (the set that was there is put back). It keeps one withdrawn proposal for the client "Smoke test", because
 sent proposals are never deleted. The agent it switches off is put back as it was.
+It publishes an example text for one department that has no text of its own, so the site shows that for a moment, and
+reverts it. The example file goes on that department's board and is deleted (Laravel keeps it 30 days).
 """
 import argparse
 import http.client
@@ -40,7 +42,8 @@ class Client:
     def __init__(self, base):
         self.base = base.rstrip("/")
 
-    def request(self, method, path, body=None, token=None, query=None, raw=False, service=None, document=None):
+    def request(self, method, path, body=None, token=None, query=None, raw=False, service=None, document=None,
+                upload=None):
         url = self.base + path
         if query:
             url += "?" + urllib.parse.urlencode(query)
@@ -49,6 +52,14 @@ class Client:
         if body is not None:
             data = json.dumps(body).encode()
             headers["Content-Type"] = "application/json"
+        if upload is not None:  # (fields, file name, bytes)
+            fields, name, content = upload
+            edge = "smoke" + secrets.token_hex(12)
+            parts = [f'--{edge}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()]
+            parts.append(f'--{edge}\r\nContent-Disposition: form-data; name="file"; filename="{name}"\r\n'
+                         'Content-Type: application/octet-stream\r\n\r\n'.encode() + content + b"\r\n")
+            data = b"".join(parts) + f"--{edge}--\r\n".encode()
+            headers["Content-Type"] = "multipart/form-data; boundary=" + edge
         if token:
             headers["Authorization"] = "Bearer " + token
         if service:
@@ -236,8 +247,8 @@ def run(args):
         email = f"smoke-viewer-{run_id}@example.test"
         pw = secrets.token_urlsafe(18) + "aA1"  # strong, never printed
         s, b, _h = c.request("POST", "/api/users", {
-            "name": "Smoke Viewer", "email": email, "password": pw, "role": "viewer"},
-            token=state["token"])
+            "name": "Smoke Viewer", "email": email, "password": pw, "role": "viewer",
+            "departments": {"ads": "view", "trading": "view"}}, token=state["token"])
         expect(s, 201, "create viewer")
         state["viewer_id"] = b["data"]["id"]
         s, b, _h = c.request("POST", "/api/auth/token", {
@@ -246,6 +257,9 @@ def run(args):
         state["viewer_token"] = b["token"]
         s, _b, _h = c.request("GET", "/api/exports/forms", token=state["viewer_token"])
         expect(s, 403, "viewer export")
+        s, b, _h = c.request("GET", "/api/me", token=state["viewer_token"])
+        expect(s, 200, "viewer /api/me")
+        check(b["departments"] == {"ads": "view", "trading": "view"}, f"wrong levels for a new viewer: {b['departments']}")
 
     @step("company map has 9 departments")
     def _():
@@ -437,6 +451,113 @@ def run(args):
         s, _b, _h = c.request("GET", "/api/public/document", document=link)
         expect(s, 404, "a withdrawn link")
 
+    def level(department, value):
+        s, b, _h = c.request("PUT", f"/api/departments/{department}/access/{state['viewer_id']}", {"level": value}, token=state["token"])
+        expect(s, 200, f"give {value} on {department}")
+        check(b["data"]["level"] == value, f"the level on {department} should be {value}")
+
+    @step("a person with one department cannot get into another")
+    def _():
+        # A department without a text of its own, and of those the least used one: the site text step ends with a revert.
+        free = []
+        for key_ in state["departments"]:
+            s, page, _h = c.request("GET", f"/api/departments/{key_}/page", token=state["token"])
+            expect(s, 200, f"site text of {key_}")
+            if key_ != "trading" and page["draft"] is None and page["published"] is None:
+                free.append((page["version"], key_ != "ads", key_))
+        check(free, "every department has its own site text; the smoke test needs one without")
+        state["mine"] = mine = min(free)[2]
+        other = "books" if mine != "books" else "ads"
+        for key_ in ("ads", "trading"):
+            level(key_, None)
+        level(mine, "edit")
+
+        him = {"token": state["viewer_token"]}
+        s, b, _h = c.request("GET", "/api/me", **him)
+        expect(s, 200, "/api/me")
+        check(b["departments"] == {mine: "edit"}, f"expected only {mine}, got {b['departments']}")
+        for path in (f"/api/departments/{other}", f"/api/departments/{other}/items", f"/api/departments/{other}/page",
+                     f"/api/team-runs?department={other}", f"/api/knowledge?department={other}", "/api/trading", "/api/trading/lab"):
+            s, _b, _h = c.request("GET", path, **him)
+            expect(s, 403, f"{path} without a level")
+        s, _b, _h = c.request("POST", f"/api/departments/{other}/items", {"kind": "note", "title": "x"}, **him)
+        expect(s, 403, "a note on another board")
+        s, _b, _h = c.request("GET", f"/api/departments/{mine}/access", **him)
+        expect(s, 403, "who has access, asked by somebody without the right")
+        s, b, _h = c.request("GET", "/api/company", **him)
+        expect(s, 200, "company")
+        locked = [d for d in b["departments"] if d["key"] != mine]
+        check(len(locked) == 8 and all(set(d) == {"key", "name", "accent", "for_sale", "access"} and d["access"] is None for d in locked),
+              "a locked department should show its name and colour only")
+        s, b, _h = c.request("GET", "/api/events", **him)
+        expect(s, 200, "events")
+        check(all(e["department"] in (None, mine) for e in b["data"]), "the feed shows something of a locked department")
+
+    @step("a file on the board: checked, private, downloaded, deleted")
+    def _():
+        him, board = {"token": state["viewer_token"]}, f"/api/departments/{state['mine']}/items"
+        fields = {"kind": "file", "title": "Smoke test " + run_id}
+        s, _b, _h = c.request("POST", board, upload=(fields, "nep.pdf", b"<!doctype html><script>alert(1)</script>"), **him)
+        expect(s, 422, "html that calls itself a pdf")
+        # Over 2 MB: PHP refuses that unless its limits were raised (docs/otap.md).
+        content = b"%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\n%" + b"a" * (5 * 1024 * 1024) + b"\ntrailer<</Root 1 0 R>>\n%%EOF"
+        s, b, _h = c.request("POST", board, upload=(fields, "voorbeeld.pdf", content), **him)
+        expect(s, 201, "upload of 5 MB (is upload_max_filesize 9M and post_max_size 10M?)")
+        item = b["data"]
+        state["item"] = path = f"{board}/{item['id']}"
+        check(item["file"] == {"name": "voorbeeld.pdf", "size": len(content), "mime": "application/pdf"}, f"wrong file: {item['file']}")
+        s, body, h = c.request("GET", path + "/file", raw=True, **him)
+        expect(s, 200, "download")
+        check(body == content, "the download is not the same file")
+        check(h.get("Content-Disposition", "").startswith("attachment") and h.get("X-Content-Type-Options") == "nosniff",
+              "a file should come as a download that no browser guesses about")
+        s, _b, _h = c.request("GET", path + "/file")
+        expect(s, 401, "download without a login")
+        s, _b, _h = c.request("DELETE", path, **him)
+        expect(s, 204, "delete")
+        s, _b, _h = c.request("POST", path + "/restore", **him)
+        expect(s, 200, "bring back")
+        s, _b, _h = c.request("DELETE", path, **him)
+        expect(s, 204, "delete again")
+        state.pop("item")
+        s, _b, _h = c.request("GET", path + "/file", **him)
+        expect(s, 404, "download after delete")
+
+    @step("edit saves site text, lead publishes, the site shows it, revert brings the old one back")
+    def _():
+        him, mine = {"token": state["viewer_token"]}, state["mine"]
+        page, public = f"/api/departments/{mine}/page", f"/api/public/departments/{mine}/page"
+        text = {"line": "Voorbeeld van de rooktest " + run_id, "facts": ["Een", "Twee", "Drie"], "intro": "Deze tekst verdwijnt zo weer.",
+                "get": ["Een", "Twee", "Drie"], "steps": [{"title": f"Stap {n}", "text": "Voorbeeld"} for n in (1, 2, 3)], "need": ["Niets"]}
+        s, before, _h = c.request("GET", page, **him)
+        expect(s, 200, "site text")
+        s, _b, _h = c.request("PUT", page, {"text": {**text, "line": "<b>vet</b>"}}, **him)
+        expect(s, 422, "html in a site text")
+        state["page"] = page
+        s, b, _h = c.request("PUT", page, {"text": text, "version": before["version"]}, **him)
+        expect(s, 200, "save a draft")
+        s, _b, _h = c.request("PUT", page, {"text": text, "version": before["version"]}, **him)
+        expect(s, 409, "saving over somebody else's version")
+        s, _b, _h = c.request("POST", page + "/publish", **him)
+        expect(s, 403, "edit publishes")
+        s, live, _h = c.request("GET", public)
+        expect(s, 200, "public text")
+        check(live["data"] is None, "a draft is visible on the public route")
+
+        level(mine, "lead")
+        s, b, _h = c.request("POST", page + "/publish", {"version": b["version"]}, **him)
+        expect(s, 200, "lead publishes")
+        s, live, h = c.request("GET", public)
+        expect(s, 200, "public text")
+        check(live["data"] == text, "the public route does not show the published text")
+        check("max-age=60" in h.get("Cache-Control", "") and not h.get("Set-Cookie"), "the public text should be cacheable, without a cookie")
+        s, b, _h = c.request("POST", page + "/revert", {"version": b["version"]}, **him)
+        expect(s, 200, "revert")
+        state.pop("page")
+        s, live, _h = c.request("GET", public)
+        expect(s, 200, "public text")
+        check(live["data"] is None and b["draft"] is None and b["published"] is None, "the revert left a text behind")
+
     failed = None
     try:
         for name, fn in steps:
@@ -476,6 +597,10 @@ def run(args):
         if state.get("price"):  # out of the price book again, so nobody can pick it
             cleanup("switch the smoke price off", (200,), "PUT", "/api/prices/smoke_test",
                     {**state["price"], "is_active": False}, token=state["token"])
+        if state.get("page"):
+            cleanup("take the smoke text off the site", (200,), "POST", state["page"] + "/revert", token=state["token"])
+        if state.get("item"):
+            cleanup("delete the smoke file", (204, 404), "DELETE", state["item"], token=state["token"])
         # Remove the temporary viewer so repeated runs leave the team list alone.
         if state.get("viewer_id"):
             cleanup("remove the smoke viewer", (200, 204), "DELETE", f"/api/users/{state['viewer_id']}", token=state["token"])

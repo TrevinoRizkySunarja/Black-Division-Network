@@ -5,6 +5,7 @@ namespace App\Services\Company;
 use App\Models\Agent;
 use App\Models\CompanyTool;
 use App\Models\Department;
+use App\Services\Departments\Handbook;
 use App\Services\Trading\Ledger;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -19,6 +20,8 @@ use RuntimeException;
  *
  * Slugs are unique across the company, so an agent is recognised by its slug: moving one to another department
  * keeps its row, its switch and its edited workflow.
+ *
+ * An empty handbook starts from resources/handbooks/<key>.md; one with text is never touched.
  *
  * It never touches `enabled` (Trevino's switch) and never overwrites a workflow he edited
  * (`workflow_edited_at` set). Used by `php artisan blackdivision:sync-company` and CompanySeeder.
@@ -64,6 +67,7 @@ class CompanySync
                     'archived_at' => null,
                 ]);
                 $departments[] = $department->id;
+                app(Handbook::class)->fillWhenEmpty($department);
 
                 foreach (array_values($row['agents']) as $j => $agentRow) {
                     $agents[] = $this->syncAgent($department, $agentRow, $j + 1)->id;

@@ -11,7 +11,8 @@ class KnowledgeEntry extends Model
     /** What the website chatbot may read (service knowledge ?audience=public). Never sop, brand_voice or contract. */
     public const PUBLIC_CATEGORIES = ['faq', 'pricing', 'policy'];
 
-    protected $fillable = ['title', 'body', 'category', 'is_active'];
+    /** `department` is a key, or null for general knowledge. The website chatbot only ever reads general entries. */
+    protected $fillable = ['title', 'body', 'category', 'is_active', 'department'];
 
     protected function casts(): array
     {

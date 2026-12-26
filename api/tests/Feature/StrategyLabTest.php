@@ -3,7 +3,6 @@
 use App\Models\AgentEvent;
 use App\Models\LabResult;
 use App\Models\Report;
-use App\Models\User;
 use App\Services\Trading\LabContract;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
@@ -31,7 +30,7 @@ function labPut(array $results, ?string $madeAt = null): TestResponse
 
 function labReader(): void
 {
-    test()->actingAs(User::factory()->create(['role' => 'viewer']), 'sanctum');
+    test()->actingAs(oldTeamMember('viewer'), 'sanctum');
 }
 
 it('without results the lab is empty and still has the disclaimer', function () {

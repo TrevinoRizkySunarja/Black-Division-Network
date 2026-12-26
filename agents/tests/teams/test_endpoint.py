@@ -47,6 +47,19 @@ def test_a_run_is_accepted_at_once_and_reported_step_by_step(team, puts):
     assert puts[-1][0] == RUN and puts[-1][1]["status"] == "review" and "Voorbeeld" in puts[-1][1]["result"]
 
 
+def test_a_run_asks_for_the_knowledge_of_its_department_and_the_chat_never_does(team, puts, laravel):
+    with TestClient(create_app(team)) as c:
+        c.post("/v1/team-runs", json=BODY, headers=H)
+        for _ in range(100):
+            if puts and puts[-1][1]["status"] == "review":
+                break
+            time.sleep(0.02)
+        assert laravel.knowledge_params == [{"department": BODY["department"]}]
+        laravel.knowledge_params.clear()
+        c.post("/v1/chat", json={"conversation_id": 1, "session_id": "session-0001", "message": "Wat zijn jullie openingstijden?"}, headers=H)
+    assert laravel.knowledge_params == [{"audience": "public"}]
+
+
 def test_the_endpoint_needs_the_token_and_a_department_with_a_team(team):
     c = TestClient(create_app(team))
     assert c.post("/v1/team-runs", json=BODY).status_code == 401

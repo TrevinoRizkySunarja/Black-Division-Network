@@ -6,6 +6,7 @@ import logging
 import httpx
 import pytest
 
+from blackdivision.core.kb import KnowledgeEntry
 from blackdivision.core.laravel import RunGone
 from blackdivision.core.llm import BudgetedProvider, BudgetExceeded, FakeProvider, LLMCutOff, LLMRefused, LLMUnavailable
 from blackdivision.departments.teams.runner import REVIEW_SCHEMA, Review, TooBusy
@@ -136,15 +137,36 @@ async def test_a_failure_reaches_the_run_even_when_its_step_takes_no_more_update
 
 
 async def test_the_knowledge_base_being_down_is_named():
-    from blackdivision.core.kb import KnowledgeBase
-    from blackdivision.departments.teams.runner import TeamRunner
-
-    async def broken():
+    async def broken(department: str):
         raise httpx.ConnectError("down")
 
     reports = Reports()
-    await play(TeamRunner(reports, KnowledgeBase(broken, ttl=60), Script()), job())
+    await play(runner(reports, Script(), load=broken), job())
     assert reports.runs[-1]["error"] == ERRORS["knowledge"]
+
+
+async def test_a_team_reads_the_knowledge_of_its_own_department_only():
+    async def load(department: str):
+        return [KnowledgeEntry(1, "Algemeen", "Voor iedereen.", "faq"), KnowledgeEntry(2, "Eigen", f"GEHEIM-{department}", "sop")]
+
+    for department, other in (("ads", "books"), ("books", "ads")):
+        llm = Script(review())
+        await play(runner(Reports(), llm, load=load), job(department))
+        asked = "\n".join(call["system"] + call["user"] for call in llm.calls)
+        assert f"GEHEIM-{department}" in asked and f"GEHEIM-{other}" not in asked
+
+
+async def test_two_teams_on_the_same_runner_do_not_share_knowledge():
+    async def load(department: str):
+        return [KnowledgeEntry(1, "Eigen", f"GEHEIM-{department}", "sop")]
+
+    llm = Script(review(), review(), review())
+    team = runner(Reports(), llm, load=load)
+    for n, department in enumerate(("ads", "books", "ads")):
+        before = len(llm.calls)
+        await play(team, job(department, run_id=f"0b0e4b1e-6d8c-4a55-9d0e-0d6f3f0c9a1{n}"))
+        asked = "\n".join(call["user"] for call in llm.calls[before:])
+        assert f"GEHEIM-{department}" in asked and f"GEHEIM-{'books' if department == 'ads' else 'ads'}" not in asked
 
 
 class Gate(Script):

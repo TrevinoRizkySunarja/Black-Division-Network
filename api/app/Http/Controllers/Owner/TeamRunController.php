@@ -3,13 +3,16 @@
 namespace App\Http\Controllers\Owner;
 
 use App\Http\Controllers\Controller;
+use App\Models\Department;
 use App\Models\TeamRun;
+use App\Services\Departments\Access;
 use App\Services\Teams\TeamRuns;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
-/** Assignments for the teams: everybody reads, run-teams starts one, approve-actions decides about the draft. */
+/** Assignments for the teams, by level at the department: view reads, edit starts one, lead decides about the draft. */
 class TeamRunController extends Controller
 {
     public function __construct(private readonly TeamRuns $runs) {}
@@ -21,7 +24,11 @@ class TeamRunController extends Controller
             'status' => ['nullable', Rule::in(TeamRun::STATUSES)],
         ]);
 
-        $page = TeamRun::query()
+        if (isset($filter['department'])) {
+            Gate::authorize('view-department', $filter['department']);
+        }
+
+        $page = Access::onlyVisible(TeamRun::query(), $request->user())
             ->when($filter['department'] ?? null, fn ($q, $department) => $q->where('department', $department))
             ->when($filter['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
             ->latest('id')->paginate(20)->withQueryString();
@@ -42,6 +49,11 @@ class TeamRunController extends Controller
             'title' => ['required', 'string', 'max:160'],
             'brief' => ['required', 'string', 'max:4000'],
         ]);
+
+        // An unknown department is a mistake in the form (422, from start), a locked one is not allowed.
+        if (Department::where('key', $data['department'])->exists()) {
+            Gate::authorize('edit-department', $data['department']);
+        }
 
         return response()->json(['data' => $this->runs->start($data, $request->user())->toDetailArray()], 201);
     }

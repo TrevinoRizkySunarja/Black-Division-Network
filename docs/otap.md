@@ -31,7 +31,7 @@ Four stages. Every change walks through all of them, in order.
 - Web: type-check, Vitest, both builds and `npm audit`.
 - Mobile: type-check, Jest and `npm audit`.
 - **Smoke:** boots the API on SQLite and the agents on the fake model with the trading loop off, writes the
-  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (20 steps).
+  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (23 steps).
 
 Run the smoke test yourself against local servers (API on 8000, a second API on 8001, agents on 8100):
 
@@ -50,6 +50,8 @@ The smoke test changes data, so never point it at production:
 - It resets the paper trading account. Open paper positions are closed and the totals start again.
 - It books one made-up paper trade under the agent name `smoke`, which stays in the trade log.
 - It switches one agent off and on again. If a step fails, the cleanup still puts the agent back.
+- It publishes an example site text for one department that has no text of its own and reverts it, also when a step
+  fails. Its example file is deleted from that board and is really gone after 30 days.
 - The API allows 3 resets per hour and 5 logins per minute (a run needs 1 reset and 2 logins), so a fourth run
   within the hour fails on the reset step.
 
@@ -78,7 +80,9 @@ Use a production-like local setup: fresh database, `php artisan migrate:fresh --
 - [ ] A department opens its agents, and an agent opens its workflow and recent events.
 - [ ] As director: switch an agent off and on, and edit a workflow. The change shows in the activity feed.
 - [ ] A locked agent (Tracker, Predictor, Commander, Risk, News, Archivist) cannot be switched off.
-- [ ] As viewer and manager: everything is readable, and there are no switches or edit buttons.
+- [ ] A new viewer without levels sees nine locked departments. With view on one, only that one opens, without edit buttons.
+- [ ] With edit: add a note and a file of about 7 MB, download it, save a draft text. Publishing is not possible.
+- [ ] With lead: publish the text, see it on the site within a minute, and go back to the original.
 - [ ] Run `php artisan blackdivision:sync-company` again: the edited workflow and the switches stay as they were.
 - [ ] Ask the chatbot about something that is only in an SOP or a contract entry. It must not answer from it.
 
@@ -140,6 +144,9 @@ Environment:
 - [ ] HTTPS is on and HTTP redirects to it.
 - [ ] SMTP is configured (`MAIL_MAILER`, host, credentials, from address). Send a test mail.
 - [ ] `LLM_PROVIDER=anthropic` with a real key, if you want live answers.
+- [ ] Uploads of 8 MB work: `upload_max_filesize` 9M and `post_max_size` 10M (`api/public/.user.ini` does this for PHP-FPM;
+      otherwise set it in `php.ini`), and the web server takes bodies of 10 MB (`client_max_body_size` in nginx).
+- [ ] `storage/app/private/board` is in the backup, next to the database.
 - [ ] The PHP extension `bcmath` is installed (`php -m`). The paper ledger needs it.
 - [ ] `TRADING_ENABLED` in `agents/.env` is a deliberate choice: `true` runs the paper desk, `false` leaves it off. There are no exchange keys to set.
 

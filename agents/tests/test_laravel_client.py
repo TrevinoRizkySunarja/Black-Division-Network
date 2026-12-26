@@ -68,6 +68,13 @@ async def test_knowledge_requests_public_audience():
     assert "audience" not in route.calls.last.request.url.params
 
 
+@respx.mock
+async def test_knowledge_of_a_department_is_asked_for_by_name_and_never_together_with_the_public():
+    route = respx.get(f"{BASE}/api/service/knowledge").mock(return_value=httpx.Response(200, json={"data": []}))
+    await LaravelClient(BASE, "s").department_knowledge("ads")
+    assert dict(route.calls.last.request.url.params) == {"department": "ads"}
+
+
 async def test_customer_team_reads_only_the_public_knowledge(team, laravel):
     await team.registry.call("predictor", "kb_search", query="openingstijden")
     assert laravel.knowledge_params and all(p.get("audience") == "public" for p in laravel.knowledge_params)

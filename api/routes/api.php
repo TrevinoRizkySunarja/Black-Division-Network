@@ -7,6 +7,7 @@ use App\Http\Controllers\Service;
 use App\Http\Middleware\ServiceToken;
 use App\Http\Middleware\WidgetKey;
 use Illuminate\Support\Facades\Route;
+use Laravel\Sanctum\Http\Middleware\EnsureFrontendRequestsAreStateful;
 
 // Public: the chat widget and the contact form on the business website.
 Route::get('widget/config', Public\WidgetConfigController::class)->middleware(WidgetKey::class);
@@ -23,6 +24,10 @@ Route::middleware('throttle:documents')->prefix('public/document')->group(functi
     Route::get('pdf', [Public\DocumentController::class, 'pdf']);
     Route::post('agree', [Public\DocumentController::class, 'agree']);
 });
+
+// The published site text of a department. Without a session, so the answer sets no cookie and may be cached.
+Route::get('public/departments/{department:key}/page', Public\PageController::class)
+    ->withoutMiddleware(EnsureFrontendRequestsAreStateful::class)->middleware('throttle:site-text');
 
 // Called by the Python agent service (shared secret header X-Service-Token).
 Route::prefix('service')->middleware(ServiceToken::class)->group(function () {
@@ -54,7 +59,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('auth/token', [Auth\TokenController::class, 'destroy']);
     Route::get('me', Owner\MeController::class);
 
-    // Reading is open to every role (viewer and up).
+    // Company-wide, open to every role (viewer and up). What is about a department is left out of the answer for who
+    // has no level there: knowledge, events, reports and company. Every new route needs a place in RouteAccessTest.
     Route::get('knowledge', [Owner\KnowledgeController::class, 'index']);
     Route::get('conversations', [Owner\ConversationController::class, 'index']);
     Route::get('conversations/{conversation}', [Owner\ConversationController::class, 'show']);
@@ -67,24 +73,58 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('reports', [Owner\ReportController::class, 'index']);
     Route::get('reports/{date}', [Owner\ReportController::class, 'show']);
     Route::get('company', Owner\CompanyController::class);
-    Route::get('departments/{department:key}', [Owner\DepartmentController::class, 'show']);
-    Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show']);
-    Route::get('trading', [Owner\TradingController::class, 'show']);
-    Route::get('trading/lab', [Owner\LabController::class, 'index']);
-    Route::get('trading/lab/{result:key}', [Owner\LabController::class, 'show']);
     Route::get('team-runs', [Owner\TeamRunController::class, 'index']);
-    Route::get('team-runs/{run}', [Owner\TeamRunController::class, 'show'])->whereUuid('run');
     Route::get('prices', [Owner\PriceItemController::class, 'index']);
     Route::get('documents', [Owner\DocumentController::class, 'index']);
     Route::get('documents/{document}', [Owner\DocumentController::class, 'show']);
     Route::get('documents/{document}/pdf', [Owner\DocumentController::class, 'pdf']);
 
-    // Acting needs a role with the matching ability (User::ABILITIES).
-    Route::middleware('can:manage-knowledge')->group(function () {
+    // Inside a department: the level of the person at that department decides (App\Services\Departments\Access).
+    Route::middleware("can:view-department,'trading'")->group(function () {
+        Route::get('trading', [Owner\TradingController::class, 'show']);
+        Route::get('trading/lab', [Owner\LabController::class, 'index']);
+        Route::get('trading/lab/{result:key}', [Owner\LabController::class, 'show']);
+    });
+    Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show'])->middleware('can:view-department,agent');
+    Route::get('team-runs/{run}', [Owner\TeamRunController::class, 'show'])->whereUuid('run')->middleware('can:view-department,run');
+    // The department is in the body here, so the controller asks for the edit level.
+    Route::post('team-runs', [Owner\TeamRunController::class, 'store'])->middleware('throttle:10,60,team-runs');
+    Route::middleware('can:lead-department,run')->group(function () {
+        Route::post('team-runs/{run}/approve', [Owner\TeamRunController::class, 'approve'])->whereUuid('run');
+        Route::post('team-runs/{run}/reject', [Owner\TeamRunController::class, 'reject'])->whereUuid('run');
+    });
+    Route::prefix('departments/{department:key}')->group(function () {
+        Route::middleware('can:view-department,department')->group(function () {
+            Route::get('/', [Owner\DepartmentController::class, 'show']);
+            Route::get('items', [Owner\BoardController::class, 'index']);
+            Route::get('items/{item}/file', [Owner\BoardController::class, 'file'])->whereNumber('item');
+            Route::get('page', [Owner\PageController::class, 'show']);
+        });
+        Route::middleware(['can:edit-department,department', 'throttle:department-writes'])->group(function () {
+            Route::post('items', [Owner\BoardController::class, 'store']);
+            Route::patch('items/{item}', [Owner\BoardController::class, 'update'])->whereNumber('item');
+            Route::delete('items/{item}', [Owner\BoardController::class, 'destroy'])->whereNumber('item');
+            Route::post('items/{item}/restore', [Owner\BoardController::class, 'restore'])->whereNumber('item');
+            Route::put('page', [Owner\PageController::class, 'update']);
+        });
+        Route::middleware(['can:lead-department,department', 'throttle:department-writes'])->group(function () {
+            Route::put('handbook', [Owner\DepartmentController::class, 'handbook']);
+            Route::post('page/publish', [Owner\PageController::class, 'publish']);
+            Route::post('page/revert', [Owner\PageController::class, 'revert']);
+        });
+        Route::middleware('can:hand-out-levels')->group(function () {
+            Route::get('access', [Owner\AccessController::class, 'index']);
+            Route::put('access/{user}', [Owner\AccessController::class, 'update'])->middleware('throttle:department-writes');
+        });
+    });
+    // General knowledge goes by role, that of a department by level: KnowledgeRequest and KnowledgeController ask.
+    Route::middleware('throttle:department-writes')->group(function () {
         Route::post('knowledge', [Owner\KnowledgeController::class, 'store']);
         Route::put('knowledge/{knowledge}', [Owner\KnowledgeController::class, 'update']);
         Route::delete('knowledge/{knowledge}', [Owner\KnowledgeController::class, 'destroy']);
     });
+
+    // Acting for the whole company needs a role with the matching ability (User::ABILITIES).
     Route::middleware('can:manage-forms')->group(function () {
         Route::get('forms/assignees', [Owner\FormController::class, 'assignees']);
         Route::patch('forms/{id}', [Owner\FormController::class, 'update'])->whereNumber('id');
@@ -92,14 +132,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware('can:approve-actions')->group(function () {
         Route::post('actions/{action}/approve', [Owner\ActionController::class, 'approve']);
         Route::post('actions/{action}/reject', [Owner\ActionController::class, 'reject']);
-        Route::post('team-runs/{run}/approve', [Owner\TeamRunController::class, 'approve'])->whereUuid('run');
-        Route::post('team-runs/{run}/reject', [Owner\TeamRunController::class, 'reject'])->whereUuid('run');
     });
-    Route::post('team-runs', [Owner\TeamRunController::class, 'store'])->middleware(['can:run-teams', 'throttle:10,60,team-runs']);
     Route::post('reports/generate', [Owner\ReportController::class, 'generate'])->middleware(['can:generate-reports', 'throttle:6,1']);
     Route::get('exports/{type}', Owner\ExportController::class)->middleware(['can:export-data', 'throttle:exports']);
-    Route::patch('agents/{agent:key}', [Owner\AgentController::class, 'update'])->middleware('can:manage-agents');
-    Route::post('trading/reset', [Owner\TradingController::class, 'reset'])->middleware(['can:manage-agents', 'throttle:3,60,trading-reset']);
+    Route::patch('agents/{agent:key}', [Owner\AgentController::class, 'update'])->middleware(['can:manage-agents', 'can:view-department,agent']);
+    Route::post('trading/reset', [Owner\TradingController::class, 'reset'])->middleware(['can:manage-agents', "can:view-department,'trading'", 'throttle:3,60,trading-reset']);
     // Prices, clients and proposals: what a client gets to see is decided by director and owner.
     Route::middleware('can:send-documents')->group(function () {
         Route::put('prices/{key}', [Owner\PriceItemController::class, 'upsert']);

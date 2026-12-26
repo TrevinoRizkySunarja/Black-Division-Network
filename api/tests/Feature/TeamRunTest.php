@@ -18,7 +18,7 @@ use Illuminate\Testing\TestResponse;
 
 function teamUser(string $role = 'owner'): User
 {
-    return User::factory()->create(['role' => $role]);
+    return oldTeamMember($role);
 }
 
 function teamAssignment(array $overrides = []): array

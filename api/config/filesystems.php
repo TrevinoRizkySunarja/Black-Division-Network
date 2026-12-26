@@ -38,6 +38,15 @@ return [
             'report' => false,
         ],
 
+        // Files of the department boards. Never served by a URL: only BoardController sends them, after a check.
+        'board' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/board'),
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         'public' => [
             'driver' => 'local',
             'root' => storage_path('app/public'),

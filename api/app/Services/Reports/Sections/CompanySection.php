@@ -14,6 +14,11 @@ class CompanySection implements ReportSection
         return 'Bedrijf';
     }
 
+    public function about(): ?string
+    {
+        return self::EVERY_DEPARTMENT;
+    }
+
     public function lines(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $agents = Agent::with('department')->get()

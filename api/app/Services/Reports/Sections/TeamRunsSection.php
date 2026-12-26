@@ -16,6 +16,11 @@ class TeamRunsSection implements ReportSection
         return 'Opdrachten';
     }
 
+    public function about(): ?string
+    {
+        return self::EVERY_DEPARTMENT;
+    }
+
     public function lines(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $started = TeamRun::whereBetween('created_at', [$from, $to])->count();

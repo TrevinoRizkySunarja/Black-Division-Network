@@ -23,6 +23,11 @@ class TradingSection implements ReportSection
         return 'Trading (papier)';
     }
 
+    public function about(): ?string
+    {
+        return 'trading';
+    }
+
     public function lines(CarbonImmutable $from, CarbonImmutable $to): array
     {
         $desk = $this->desk($from, $to);

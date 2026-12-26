@@ -19,7 +19,8 @@ Wrong or missing token → 401 `{"detail":"invalid service token"}`.
 
 | Method + path | Request | Response |
 |---|---|---|
-| `GET /api/service/knowledge?audience=public` | – | 200 `{"data":[{"id","title","body","category"}]}`, active entries in `faq`, `pricing` and `policy` only. This is what the chatbot reads. Without `audience`: every active entry, for internal agents. Any other or empty value → 422 |
+| `GET /api/service/knowledge?audience=public` | – | 200 `{"data":[{"id","title","body","category"}]}`, active general entries in `faq`, `pricing` and `policy` only. This is what the chatbot reads. Without `audience`: every active general entry, for internal agents. Any other or empty value → 422 |
+| `GET /api/service/knowledge?department=ads` | – | the same shape: the active general entries in `faq`, `pricing` and `policy`, plus every active entry of that one department, for its own team runs. Entries of a department are never in another answer. Together with `audience`, empty or unknown → 422 |
 | `GET /api/service/agents` | – | 200 `{"data":[{"key","slug","enabled":bool,"status"}]}` |
 | `GET /api/service/events?since=ISO&type=str?` | – | 200 `{"data":[{"id","agent","type","summary","payload","created_at"}]}` |
 | `GET /api/service/conversations/{id}` | – | 200 `{"data":{"id","status","messages":[{"role","text","created_at"}]}}` |
@@ -86,43 +87,47 @@ strings in responses; requests may send strings or numbers.
 | `POST /api/chat/{conversation}/contact` | `{"key","session_id","name","email","consent":true}` | 200 `{"ok":true}` |
 | `GET /api/chat/{conversation}/messages?key=&session_id=&after_id=` | – | 200 `{"data":[{"id","role","text","created_at"}]}` (only roles `bot` and `owner`, id > after_id); session mismatch → 404 |
 | `POST /api/contact` | `{"name","email","message","consent":true}` | 201 `{"ok":true}` |
+| `GET /api/public/departments/{key}/page` | – (no key, no login, no cookie) | 200 `{"data":Text\|null}`, the published site text only; `null` = use the text that came with the site. Cacheable for 60 s, 120/min/IP, unknown → 404 |
 
 **Owner** (Sanctum: web = SPA cookie session via `POST /login`, `POST /logout`; mobile = bearer token)
 
 | Method + path | Notes |
 |---|---|
 | `POST /api/auth/token` | `{"email","password","device_name"}` → `{"token"}`; bad credentials → 422 |
-| `GET /api/me` | `{"id","name","email"}` |
-| `GET/POST /api/knowledge`, `PUT/DELETE /api/knowledge/{id}` | fields `title` (≤200), `body`, `category` ∈ `faq,sop,pricing,brand_voice,policy,contract`, `is_active` |
+| `GET /api/me` | `{"id","name","email","role","abilities","departments":{"ads":"lead"}}`; only departments with a level, always an object |
+| `GET/POST /api/knowledge`, `PUT/DELETE /api/knowledge/{id}` | fields `title` (≤200), `body`, `category` ∈ `faq,sop,pricing,brand_voice,policy,contract`, `is_active`, `department` (key or `null` = general). The list holds general entries only; `?department=ads` gives those of ads only (view). Writing: general by role (`manage-knowledge`), with a department the edit level there, moving needs both sides. Leaving `department` out of a PUT keeps it where it is |
 | `GET /api/conversations`, `GET /api/conversations/{id}` | list is paginated, newest first; show includes messages |
 | `GET /api/contact-submissions` | paginated |
 | `GET /api/actions?status=pending` | paginated; each has `id,type,payload,proposed_by,reason,status,created_at` |
 | `POST /api/actions/{id}/approve` | `{"text"?:str≤5000}` → 200 action; not pending → 409 |
 | `POST /api/actions/{id}/reject` | `{"reason":str required}` → 200; not pending → 409 |
-| `GET /api/events` | paginated, newest first |
-| `GET /api/reports`, `GET /api/reports/{date}`, `POST /api/reports/generate` | generate = today's date in `Europe/Amsterdam` |
+| `GET /api/events` | paginated, newest first; each has `department` (key or `null`). Events of a department without a level are left out |
+| `GET /api/reports`, `GET /api/reports/{date}`, `POST /api/reports/generate` | generate = today's date in `Europe/Amsterdam`. Parts about a department without a level are left out of `body`, with a line that says so |
 | `GET /api/company` | the company map, see below |
-| `GET /api/departments/{key}` | one department with its agents (no workflow text); unknown → 404 |
-| `GET /api/agents/{key}` | one agent with its workflow and last 20 events; `key` includes the department, e.g. `trading.entry` |
-| `PATCH /api/agents/{key}` | director and owner (`manage-agents`): `{"enabled"?:bool,"workflow"?:str≤5000}`, at least one → 200 `{"agent"}`. Switching off a locked agent → 422 |
-| `GET /api/team-runs?department=&status=&page=` | assignments, newest first, 20 per page, without `steps` and `result`. Both filters are optional |
-| `GET /api/team-runs/{uuid}` | `{"data":Run}`, see below |
-| `POST /api/team-runs` | manager, director and owner (`run-teams`), 10 per hour per person: `{"department","title"≤160,"brief"≤4000}` → 201 `{"data":Run}`. 422 on `department` when it is unknown, is `trading`, or has one of its five switched off |
-| `POST /api/team-runs/{uuid}/approve`, `POST /api/team-runs/{uuid}/reject` | `approve-actions`; reject needs `{"reason"≤1000}` → 200 `{"data":Run}`; 409 unless the status is `review`. Approving marks the draft approved and sends nothing |
-| `GET /api/trading/lab`, `GET /api/trading/lab/{id}` | the strategy lab, see below |
-| `GET /api/trading` | the paper trading desk, see below |
+| `GET /api/departments/{key}` | view: one department with its agents (no workflow text); unknown → 404. The rest of a section: see "Departments" |
+| `GET /api/agents/{key}` | view: one agent with its workflow and last 20 events; `key` includes the department, e.g. `trading.entry` |
+| `PATCH /api/agents/{key}` | director and owner (`manage-agents`, and access to the department): `{"enabled"?:bool,"workflow"?:str≤5000}`, at least one → 200 `{"agent"}`. Switching off a locked agent → 422 |
+| `GET /api/team-runs?department=&status=&page=` | assignments, newest first, 20 per page, without `steps` and `result`. Both filters are optional. Only departments with a level; asking for another one → 403 |
+| `GET /api/team-runs/{uuid}` | view: `{"data":Run}`, see below |
+| `POST /api/team-runs` | the edit level at that department, whatever the role, 10 per hour per person: `{"department","title"≤160,"brief"≤4000}` → 201 `{"data":Run}`. 422 on `department` when it is unknown, is `trading`, or has one of its five switched off |
+| `POST /api/team-runs/{uuid}/approve`, `POST /api/team-runs/{uuid}/reject` | the lead level at the run's department, whatever the role; reject needs `{"reason"≤1000}` → 200 `{"data":Run}`; 409 unless the status is `review`. Approving marks the draft approved and sends nothing |
+| `GET /api/trading/lab`, `GET /api/trading/lab/{id}` | view on trading: the strategy lab, see below |
+| `GET /api/trading` | view on trading: the paper trading desk, see below |
 | `POST /api/trading/reset` | director and owner, 3 per hour → 200, same shape as `GET /api/trading`. Closes open positions at the last price without a fee and sets the account to 10,000. Nothing is deleted: totals, trade log and curve count from the reset |
 
-Every role can read these. A role without the ability gets 403 on the writes.
+Every role can read these, except what is inside a department: that needs a level there (see "Departments"). Without the
+ability or the level: 403 on a single item, and lists leave it out.
 
 ```jsonc
 // GET /api/company
 {
   "tools": [{"key": "inbox", "name": "Inbox", "status": "internal", "note": "Chat en formulieren van de website"}],
-  "claude": {"agents_total": 52, "agents_enabled": 52, "agents_running": 15},
+  "claude": {"agents_total": 52, "agents_enabled": 52, "agents_running": 15},   // departments with a level only
   "departments": [{"key": "chatbots", "name": "AI-chatbots", "mission": "...", "accent": "#A6CF6A", "for_sale": true,
-                   "total": 5, "enabled": 5, "status": {"running": 3, "ready": 2, "needs_tool": 0}, "pending_approvals": 0}],
-  "knowledge": {"faq": 12, "sop": 0, "pricing": 2, "brand_voice": 1, "policy": 1, "contract": 0}  // active entries
+                   "total": 5, "enabled": 5, "status": {"running": 3, "ready": 2, "needs_tool": 0}, "pending_approvals": 0,
+                   "access": "view"},   // view, edit, lead
+                  {"key": "books", "name": "Boekverkoop", "accent": "#...", "for_sale": true, "access": null}],   // locked: only this
+  "knowledge": {"faq": 12, "sop": 0, "pricing": 2, "brand_voice": 1, "policy": 1, "contract": 0}  // active general entries
 }
 
 // GET /api/departments/{key}
@@ -130,7 +135,11 @@ Every role can read these. A role without the ability gets 403 on the writes.
   "department": {"key": "trading", "name": "Trading (papier)", "mission": "..."},
   "agents": [{"key": "trading.risk", "slug": "risk", "role": "specialist", "name": "Risk", "job": "...", "trigger": "...", "tools": [],
               "needs_approval": false, "status": "running", "enabled": true,
-              "locked": true, "locked_reason": "veiligheid", "last_run_at": null}]
+              "locked": true, "locked_reason": "veiligheid", "last_run_at": null}],
+  "access": "edit",
+  "handbook": {"body": "# ...", "updated_at": "...", "updated_by": "Mila"},   // null when empty; updated_by null = came with the app
+  "counts": {"board": 4, "files": 1, "knowledge": 2, "runs_review": 1},         // files are board items too
+  "page": {"published_at": "...", "has_draft": true}                            // null: no text of its own
 }
 
 // GET /api/agents/{key}: the list fields plus department, workflow and workflow_edited_at
@@ -171,7 +180,64 @@ Every role can read these. A role without the ability gets 403 on the writes.
   `pnl_today`, `pnl_total` and `unrealised_pnl` can then hide a loss, so a screen must show a warning with them. The
   morning report uses the last stored equity point instead and says since when there is no current price.
 
+## Departments
+
+A **role** is about the company, a **level** about one department. No level: name and colour only. Each level includes
+the ones before it. Owner and director always lead everywhere, also without a row. A new person has nothing. One place
+decides: `App\Services\Departments\Access`, behind the gates `view-department`, `edit-department`, `lead-department`.
+
+| Level | Can |
+|---|---|
+| `view` | read everything inside |
+| `edit` | view + board, files, knowledge of the department, draft site text, start an assignment |
+| `lead` | edit + approve or reject an assignment, publish or revert site text, write the handbook |
+
+| Method + path | Level | Notes |
+|---|---|---|
+| `PUT /api/departments/{key}/handbook` | lead | `{"body"≤20000,"updated_at"?}` → `{"handbook":{"body","updated_at","updated_by"}}` |
+| `GET /api/departments/{key}/items` | view | `{"data":[Item]}`, by column and position |
+| `POST /api/departments/{key}/items` | edit | `{"kind","title"≤160,"body"?≤5000,"url"?≤2048,"status"?}`, or multipart with `file` → 201 `{"data":Item}`. `url` only and always on a link, http or https. Goes to the bottom of its column. At most 500 items per board |
+| `PATCH /api/departments/{key}/items/{id}` | edit | `{"title"?,"body"?,"url"?,"status"?,"position"?}` → `{"data":Item}`. `position` is the place in the column, from 0; the others shift, so read the list again after a move |
+| `DELETE /api/departments/{key}/items/{id}` | edit | 204. Kept for 30 days, then really gone, with its file |
+| `POST /api/departments/{key}/items/{id}/restore` | edit | `{"data":Item}` |
+| `GET /api/departments/{key}/items/{id}/file` | view | the file, always as a download |
+| `GET /api/departments/{key}/page` | view | `{"draft":Text\|null,"published":Text\|null,"published_at","published_by","version"}` |
+| `PUT /api/departments/{key}/page` | edit | `{"text":Text,"version"?}` → same shape |
+| `POST /api/departments/{key}/page/publish` | lead | `{"version"?}` → same shape, the draft is empty again. Without a draft → 422 on `text` |
+| `POST /api/departments/{key}/page/revert` | lead | `{"version"?}` → same shape, draft and published both `null`: back to the text that came with the site |
+| `GET /api/departments/{key}/access` | owner, director | `{"data":[{"user_id","name","email","role","level","fixed"}]}`; `fixed` = owner or director, always lead |
+| `PUT /api/departments/{key}/access/{user}` | owner, director | `{"level":"view"\|"edit"\|"lead"\|null}` → `{"data":row}`. For an owner or director → 422 |
+
+`POST /api/users` also takes `"departments": {"ads":"edit"}`; it is ignored for an owner or director.
+
+```jsonc
+// Item
+{"id": 1, "kind": "note", "title": "...", "body": null, "url": null,      // kind: note, link, file; never changes
+ "file": null,                                                            // or {"name", "size" (bytes), "mime"}
+ "status": "idea", "position": 0, "created_by": "Mila", "updated_at": "..."}   // status: idea, busy, done
+
+// Text: plain text without HTML and line breaks. Every part is needed, anything else is refused
+{"line": "≤160", "facts": ["3, each ≤120"], "intro": "≤800", "get": ["3 to 8, each ≤200"],
+ "steps": [{"title": "≤120", "text": "≤1000"}],   // exactly 3
+ "need": ["1 to 8, each ≤200"]}
+```
+
+- **Two people at once**: send back the `version` (site text) or `updated_at` (handbook, exactly as received) you started
+  from. Somebody saved in between → 409 `{"message"}` and nothing is stored. Without it the last one wins.
+- **Files**: at most 8 MB; pdf, png, jpg, webp, txt, md, csv, xlsx, docx. The content has to match the name; Office files
+  with macros are refused. PHP has to allow it too: `upload_max_filesize` 9M, `post_max_size` 10M.
+- **Text**: control characters and text over the limit are refused (422), never cleaned up quietly. Show it as text.
+- `created_by`, `updated_by` and `published_by` are names, `null` when that account is gone.
+- Writes: 60 per minute per person.
+- Trading has a site text too. Its status and disclaimer are not in `Text`, so nobody can change them here.
+- Every change is an event, with who, what and which department, without the text: `board.added`, `board.updated`,
+  `board.moved`, `board.removed`, `board.restored`, `page.saved`, `page.published`, `page.reverted`, `handbook.updated`,
+  `knowledge.added`, `knowledge.updated`, `knowledge.moved`, `knowledge.removed`, `access.changed`.
+- A handbook starts as `api/resources/handbooks/<key>.md`. `blackdivision:sync-company` fills it in only when it is empty.
+
 ## Team runs
+
+A team reads the general knowledge and that of its own department.
 
 ```jsonc
 // Run

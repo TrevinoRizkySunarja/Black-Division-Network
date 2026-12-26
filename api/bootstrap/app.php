@@ -3,6 +3,7 @@
 use App\Http\Middleware\BodySize;
 use App\Http\Middleware\SecurityHeaders;
 use App\Services\Approvals\ActionNotPending;
+use App\Services\Departments\EditConflict;
 use App\Services\Teams\TeamRunConflict;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A double approval is expected (phone and portal): the 409 is the answer, not an error to log.
-        $exceptions->dontReport([ActionNotPending::class, TeamRunConflict::class]);
+        $exceptions->dontReport([ActionNotPending::class, TeamRunConflict::class, EditConflict::class]);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

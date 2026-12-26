@@ -60,3 +60,17 @@ class KnowledgeBase:
         scores = self._index.get_scores(tokens)
         ranked = sorted(zip(self._entries, scores, strict=True), key=lambda pair: pair[1], reverse=True)
         return [Hit(entry, float(score)) for entry, score in ranked[:k] if score > 0]
+
+
+class DepartmentKnowledge:
+    """One knowledge base per department, so a team never reads what another department wrote down."""
+
+    def __init__(self, loader: Callable[[str], Awaitable[list[KnowledgeEntry]]], ttl: int) -> None:
+        self._loader = loader
+        self._ttl = ttl
+        self._bases: dict[str, KnowledgeBase] = {}
+
+    def of(self, department: str) -> KnowledgeBase:
+        if department not in self._bases:
+            self._bases[department] = KnowledgeBase(lambda: self._loader(department), ttl=self._ttl)
+        return self._bases[department]

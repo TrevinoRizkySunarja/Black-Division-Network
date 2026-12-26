@@ -139,12 +139,20 @@ assignments can use at most 60% of that, so the chat keeps working.
 
 | Role | Can |
 |---|---|
-| Viewer | Read everything: inbox, chats, forms, knowledge base, reports, activity |
-| Manager | Viewer + approve or reject actions, edit the knowledge base, give a team an assignment |
-| Director | Manager + generate reports, export data, switch agents on or off, edit workflows, reset the paper account |
+| Viewer | Read what is about the whole company: inbox, chats, forms, general knowledge, reports, activity |
+| Manager | Viewer + approve or reject messages to customers, edit the general knowledge base |
+| Director | Manager + generate reports, export data, switch agents on or off, edit workflows, proposals, hand out levels |
 | Owner | Director + manage the team and roles |
 
-New accounts start as viewer. The last owner cannot be demoted. The API enforces every rule; the portal and
+Inside a department a person needs a **level**, given per department. Owner and director lead everywhere.
+
+| Level | Can |
+|---|---|
+| View | Read the section: team, assignments, board, files, knowledge, site text |
+| Edit | View + change the board, files, department knowledge and the draft of the site text, give the team an assignment |
+| Lead | Edit + approve or reject assignments, publish the site text, edit the handbook |
+
+New accounts start as viewer without any department. The last owner cannot be demoted. The API enforces every rule; the portal and
 app only hide what a role cannot use.
 
 ## Tests

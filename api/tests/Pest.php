@@ -1,5 +1,8 @@
 <?php
 
+use App\Models\Department;
+use App\Models\DepartmentAccess;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -44,7 +47,29 @@ expect()->extend('toBeOne', function () {
 |
 */
 
-function something()
+/**
+ * Gives somebody a level: withLevels($user, ['ads' => 'edit']), or the same level everywhere: withLevels($user, 'view').
+ * A department that a test did not make is made here.
+ */
+function withLevels(User $user, array|string $levels): User
 {
-    // ..
+    $levels = is_array($levels) ? $levels : (Department::pluck('key')->flip()->map(fn () => $levels)->all() ?: ['trading' => $levels]);
+    foreach ($levels as $key => $level) {
+        Department::firstOrCreate(['key' => $key], ['name' => ucfirst($key), 'mission' => 'Test', 'accent' => '#A6CF6A']);
+        DepartmentAccess::updateOrCreate(['user_id' => $user->id, 'department' => $key], ['level' => $level]);
+    }
+
+    return $user;
+}
+
+/** Somebody who had an account before the levels: the migration gave managers lead and viewers view, everywhere. */
+function oldTeamMember(string $role): User
+{
+    $user = User::factory()->create(['role' => $role]);
+
+    return match ($role) {
+        'manager' => withLevels($user, 'lead'),
+        'viewer' => withLevels($user, 'view'),
+        default => $user,
+    };
 }

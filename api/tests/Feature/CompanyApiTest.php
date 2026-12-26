@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Schema;
 
 function companyUser(string $role): User
 {
-    return User::factory()->create(['role' => $role]);
+    return oldTeamMember($role);
 }
 
 function companyService(): array

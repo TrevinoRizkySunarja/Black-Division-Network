@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Http;
 
 function deskUser(string $role): User
 {
-    return User::factory()->create(['role' => $role]);
+    return oldTeamMember($role);
 }
 
 function deskAgents(): void

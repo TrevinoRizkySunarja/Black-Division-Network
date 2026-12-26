@@ -15,12 +15,18 @@ class ArchiveSection implements ReportSection
         'events' => ['event', 'events'],
         'actions' => ['actie', 'acties'],
         'team_runs' => ['opdracht', 'opdrachten'],
+        'board_items' => ['item van een bord', 'items van borden'],
         'equity_points' => ['equity-punt', 'equity-punten'],
     ];
 
     public function title(): string
     {
         return 'Archief';
+    }
+
+    public function about(): ?string
+    {
+        return null;
     }
 
     public function lines(CarbonImmutable $from, CarbonImmutable $to): array

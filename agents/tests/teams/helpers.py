@@ -2,7 +2,7 @@
 
 import json
 
-from blackdivision.core.kb import KnowledgeBase, KnowledgeEntry
+from blackdivision.core.kb import DepartmentKnowledge, KnowledgeEntry
 from blackdivision.departments.teams.prompts import Assignment
 from blackdivision.departments.teams.runner import TeamRunner
 
@@ -53,14 +53,14 @@ def job(department: str = "ads", title: str = "Advertentie", brief: str = BRIEF,
     return Assignment(run_id, department, title, brief, workflows)
 
 
-def runner(reports, llm, entries=ENTRIES, **options) -> TeamRunner:
-    async def load():
+def runner(reports, llm, entries=ENTRIES, load=None, **options) -> TeamRunner:
+    async def same_for_all(department: str):
         return list(entries)
 
     async def no_sleep(_: float) -> None:
         pass
 
-    return TeamRunner(reports, KnowledgeBase(load, ttl=60), llm, sleep=no_sleep, **options)
+    return TeamRunner(reports, DepartmentKnowledge(load or same_for_all, ttl=60), llm, sleep=no_sleep, **options)
 
 
 async def play(team: TeamRunner, assignment: Assignment) -> None:

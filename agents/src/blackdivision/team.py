@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 from .core.bus import Bus, Message
 from .core.config import Settings
-from .core.kb import KnowledgeBase
+from .core.kb import DepartmentKnowledge, KnowledgeBase
 from .core.laravel import LaravelClient
 from .core.llm import LLMProvider, make_provider
 from .core.tools import ToolRegistry, build_registry
@@ -29,7 +29,8 @@ class Team:
 
 def build_team(settings: Settings, laravel: LaravelClient | None = None, llm: LLMProvider | None = None) -> Team:
     laravel = laravel or LaravelClient(settings.laravel_url, settings.service_token)
-    # The customer team answers strangers: it only ever sees the public entries (no SOPs, no contracts).
+    # The customer team answers strangers: it only ever sees the public entries (no SOPs, no contracts, nothing of a
+    # department). The team runs get their own knowledge below, and the two never share a cache.
     kb = KnowledgeBase(lambda: laravel.knowledge(audience="public"), ttl=settings.kb_cache_ttl)
     registry = build_registry(laravel, kb)
     llm = llm or make_provider(settings)
@@ -49,5 +50,6 @@ def build_team(settings: Settings, laravel: LaravelClient | None = None, llm: LL
         llm=llm,
         provider_name=settings.llm_provider,
         laravel=laravel,
-        runs=TeamRunner(laravel, kb, llm, settings.team_max_runs, settings.team_max_waiting, settings.team_max_wait),
+        runs=TeamRunner(laravel, DepartmentKnowledge(laravel.department_knowledge, settings.kb_cache_ttl), llm,
+                        settings.team_max_runs, settings.team_max_waiting, settings.team_max_wait),
     )

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { apiFetch } from '../../../lib/api'
+import { allPages } from '../../allPages'
 import { categoryName, KnowledgeEditor } from '../../KnowledgeEditor'
-import type { Knowledge, Paginated } from '../../types'
+import type { Knowledge } from '../../types'
 import { Loading, Notice, TabHead } from '../../ui'
 import { reaches } from '../levels'
 import { useSection } from './section'
@@ -18,17 +18,16 @@ export function KnowledgeTab() {
   const [failed, setFailed] = useState(false)
 
   const load = useCallback(async () => {
-    const res = await apiFetch<Paginated<Knowledge>>(`/api/knowledge?department=${department}`)
-    const mine = res.data.filter((k) => k.department === department)
-    setOwn(mine)
-    update((d) => ({ ...d, counts: { ...d.counts, knowledge: mine.length } }))
+    const res = await allPages<Knowledge>(`/api/knowledge?department=${department}`)
+    setOwn(res.data.filter((k) => k.department === department))
+    update((d) => ({ ...d, counts: { ...d.counts, knowledge: res.total } }))
     // `update` is new at every render of the section, but always does the same.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [department])
 
   useEffect(() => {
     load().catch(() => setFailed(true))
-    apiFetch<Paginated<Knowledge>>('/api/knowledge').then((r) => setGeneral(r.data.filter((k) => !k.department && k.is_active && SHARED.includes(k.category))), () => undefined)
+    allPages<Knowledge>('/api/knowledge').then((r) => setGeneral(r.data.filter((k) => !k.department && k.is_active && SHARED.includes(k.category))), () => undefined)
   }, [load])
 
   return (

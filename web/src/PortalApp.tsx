@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useParams } from 'react-router'
 import { ActivityPage } from './portal/ActivityPage'
 import { AuthProvider, RequireAuth } from './portal/auth'
 import { AgentPage } from './portal/company/AgentPage'
@@ -11,6 +11,7 @@ import { KnowledgeTab } from './portal/company/section/KnowledgeTab'
 import { OverviewTab } from './portal/company/section/OverviewTab'
 import { RunsTab } from './portal/company/section/RunsTab'
 import { ForTrading, NotForTrading } from './portal/company/section/TabOf'
+import { sectionPath } from './portal/company/section/section'
 import { TeamTab } from './portal/company/section/TeamTab'
 import { TradingPage } from './portal/company/TradingPage'
 import { ConversationDetailPage, ConversationsPage } from './portal/ConversationsPage'
@@ -40,6 +41,11 @@ function OldTrading() {
   return <Navigate to={`/portal/company/trading/${rest || 'desk'}${search}`} replace />
 }
 
+/** An address inside a department that does not exist: to its overview. */
+function UnknownTab() {
+  return <Navigate to={sectionPath(useParams().key ?? '')} replace />
+}
+
 /** The portal as one lazy chunk: visitors of the website never download it. */
 export default function PortalApp() {
   return (
@@ -61,7 +67,7 @@ export default function PortalApp() {
             <Route path="knowledge" element={<KnowledgeTab />} />
             <Route path="website" element={<Suspense fallback={<Loading tall />}><WebsiteTab /></Suspense>} />
             <Route path="access" element={<AccessTab />} />
-            <Route path="*" element={<Navigate to="." replace />} />
+            <Route path="*" element={<UnknownTab />} />
           </Route>
           <Route path="agents/:key" element={<AgentPage />} />
           <Route path="trading/*" element={<OldTrading />} />

@@ -88,6 +88,8 @@ export type Item = {
   file: { name: string; size: number; mime: string } | null
   status: ItemStatus; position: number; created_by: string | null; updated_at: string
 }
+/** GET /api/departments/{key}/items?deleted=1: can still come back, until 30 days after `deleted_at`. */
+export type DeletedItem = Item & { deleted_at: string }
 
 /** The site text of a department (/api/departments/{key}/page). `version` goes back with every save. */
 export type SitePage = { draft: Text | null; published: Text | null; published_at: string | null; published_by: string | null; version: number }

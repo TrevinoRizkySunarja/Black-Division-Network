@@ -5,7 +5,7 @@
  */
 import { ApiError } from '../lib/api'
 import { WORLDS } from '../worlds/worlds'
-import type { Item, ItemStatus, Knowledge, Level, Member, SitePage, User } from '../portal/types'
+import type { DeletedItem, Item, ItemStatus, Knowledge, Level, Member, SitePage, User } from '../portal/types'
 import { inColumn, placeAt } from '../portal/company/section/board'
 
 export type Store = Record<string, unknown>
@@ -88,6 +88,7 @@ const itemsOf = (store: Store, key: string) => (store[`/api/departments/${key}/i
 const emptyPage: SitePage = { draft: null, published: null, published_at: null, published_by: null, version: 0 }
 
 export function fillSections(store: Store, madeAt: string) {
+  removed.clear()
   const me = store['/api/me'] as User | undefined
   if (!me) return
   me.departments ??= Object.fromEntries(KEYS.map((k) => [k, 'lead' as Level]))
@@ -188,12 +189,13 @@ export function sectionRequest(store: Store, madeAt: string, path: string, metho
     member.level = (input.level ?? null) as Level | null
     return { data: member }
   }
+  if (what === 'items' && method === 'GET' && query.get('deleted')) return { data: [...removed.values()].filter((r) => r.key === key).reverse().map((r): DeletedItem => ({ ...r.item, deleted_at: r.at })) }
   if (what === 'items' && method !== 'GET') return changeItem(store, madeAt, key, which ? Number(which) : null, method, step, input, me.name)
   return undefined
 }
 
 /** Deleted cards wait here until the page is loaded again. */
-const removed = new Map<number, Item>()
+const removed = new Map<number, { key: string; item: Item; at: string }>()
 
 function changeItem(store: Store, madeAt: string, key: string, id: number | null, method: string, step: string | undefined, input: Json, by: string): unknown {
   const list = store[`/api/departments/${key}/items`] as { data: Item[] }
@@ -211,13 +213,13 @@ function changeItem(store: Store, madeAt: string, key: string, id: number | null
   const back = removed.get(id)
   if (step === 'restore' && back) {
     removed.delete(id)
-    list.data.push(back)
-    return { data: back }
+    list.data.push(back.item)
+    return { data: back.item }
   }
   const item = list.data.find((i) => i.id === id)
   if (!item) throw new ApiError(404, { message: 'Deze kaart bestaat niet meer.' })
   if (method === 'DELETE') {
-    removed.set(id, item)
+    removed.set(id, { key, item, at: madeAt })
     list.data = list.data.filter((i) => i !== item)
     return null
   }

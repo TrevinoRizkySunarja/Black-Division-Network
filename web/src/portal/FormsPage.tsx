@@ -42,9 +42,10 @@ export function FormsPage() {
   }, [selected])
 
   useEffect(() => {
+    if (search.trim() === q) return // nothing new to look for, so the page stays where it is
     const t = setTimeout(() => { setQ(search.trim()); setPage(1) }, 300)
     return () => clearTimeout(t)
-  }, [search])
+  }, [search, q])
 
   useEffect(() => {
     let cancelled = false

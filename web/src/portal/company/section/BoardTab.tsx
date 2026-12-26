@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent } from 'react'
-import { ApiError, apiFetch, saveDownload } from '../../../lib/api'
+import { ApiError, apiFetch, fieldErrors, saveDownload } from '../../../lib/api'
+import { useAuth } from '../../auth'
 import { Icon } from '../../icons'
 import { formatTime, type Item, type ItemStatus } from '../../types'
 import { Loading, Notice, TabHead } from '../../ui'
+import { keptWork, useLeaveGuard } from '../../useLeaveGuard'
 import { reaches } from '../levels'
-import { COLUMN, COLUMNS, inColumn, KIND, placeAt, size, webAddress } from './board'
+import { COLUMN, COLUMNS, editPlace, inColumn, isWritten, KIND, newItem, placeAt, size, webAddress, withFile, type NewItem } from './board'
+import { DeletedItems } from './DeletedItems'
 import { AddItem, EditItem } from './ItemForm'
 import { sectionApi, useSection } from './section'
 
@@ -20,13 +23,23 @@ const problem = (err: unknown, otherwise: string) =>
 export function BoardTab() {
   const { department, level, update } = useSection()
   const canEdit = reaches(level, 'edit')
+  const user = useAuth().user?.id
+  const place = `item:${user}:${department}:new`
+  const [kept] = useState(() => (canEdit ? keptWork<NewItem>(place) : null))
   const [items, setItems] = useState<Item[] | null>(null)
   const [failed, setFailed] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [said, setSaid] = useState('')
   const [removed, setRemoved] = useState<Item | null>(null)
-  const [shown, setShown] = useState<ItemStatus>('idea')
-  const [adding, setAdding] = useState<{ status: ItemStatus; file?: File } | null>(null)
+  const [shown, setShown] = useState<ItemStatus>(kept?.status ?? 'idea')
+  const [adding, setAdding] = useState<NewItem | null>(kept)
+  const [back, setBack] = useState(kept !== null)
+  const [sending, setSending] = useState(false)
+  /** Goes up when the form opens or moves, so an old message does not come along. */
+  const [round, setRound] = useState(0)
+  /** Goes up when something was deleted or put back. */
+  const [changes, setChanges] = useState(0)
+  const forget = useLeaveGuard(place, adding && isWritten(adding) ? adding : null)
   const [dragged, setDragged] = useState<number | null>(null)
   const [spot, setSpot] = useState<Spot | null>(null)
   const board = useRef<HTMLDivElement>(null)
@@ -36,9 +49,15 @@ export function BoardTab() {
   const queue = useRef(Promise.resolve())
   const waiting = useRef(0) // moves the server has not answered yet
 
-  const load = useCallback(() => apiFetch<{ data: Item[] }>(sectionApi(department, '/items')).then((r) => setItems(r.data)), [department])
+  const load = useCallback(() => apiFetch<{ data: Item[] }>(sectionApi(department, '/items')).then((r) => { setItems(r.data); return r.data }), [department])
   const first = useCallback(() => { setFailed(false); load().catch(() => setFailed(true)) }, [load])
-  useEffect(() => { load().catch(() => setFailed(true)) }, [load])
+  useEffect(() => {
+    load().then((all) => {
+      // On a phone one column shows: the one with a card that was still being changed.
+      const open = !kept && canEdit && all.find((i) => keptWork(editPlace(user, department, i.id)))
+      if (open) setShown(open.status)
+    }).catch(() => setFailed(true))
+  }, [load, kept, canEdit, user, department])
 
   useLayoutEffect(() => {
     if (!focus.current) return
@@ -49,6 +68,15 @@ export function BoardTab() {
   /** Keeps the number in the tab right. */
   const count = (item: Item, by: 1 | -1) =>
     update((d) => ({ ...d, counts: { ...d.counts, board: Math.max(0, d.counts.board + by), files: Math.max(0, d.counts.files + (item.kind === 'file' ? by : 0)) } }))
+
+  /** Opens the form in a column, or takes the open one there with everything in it. */
+  const add = (status: ItemStatus, file?: File) => {
+    const draft = { ...(adding ?? newItem(status)), status }
+    setAdding(file ? withFile(draft, file) : draft)
+    setRound((n) => n + 1)
+    setShown(status)
+    focus.current = '[data-new] input[name="title"]'
+  }
 
   const move: Move = (item, status, position) => {
     // By place in the list: the numbers of the server can have holes where a card was.
@@ -84,24 +112,27 @@ export function BoardTab() {
       count(item, -1)
       focus.current = '[data-undo]'
       setRemoved(item)
+      setChanges((n) => n + 1)
       setSaid(`${item.title} is verwijderd.`)
     } catch (err) {
       setError(problem(err, 'Verwijderen lukte niet. Probeer het opnieuw.'))
     }
   }
 
-  async function restore(item: Item) {
-    setError(null)
+  /** Gives back what went wrong, to show where the button was. */
+  async function restore(item: Item): Promise<string | null> {
     try {
       const back = await apiFetch<{ data?: Item } | null>(sectionApi(department, `/items/${item.id}/restore`), { method: 'POST' })
       focus.current = `[data-grip="${item.id}"]`
-      setItems((now) => [...(now ?? []), back?.data ?? item])
+      setItems((now) => [...(now ?? []).filter((i) => i.id !== item.id), back?.data ?? item])
       count(item, 1)
-      setRemoved(null)
+      setRemoved((now) => (now?.id === item.id ? null : now))
+      setChanges((n) => n + 1)
       setShown(item.status)
       setSaid(`${item.title} staat weer in ${COLUMN[item.status]}.`)
+      return null
     } catch (err) {
-      setError(problem(err, 'Terugzetten lukte niet. Probeer het opnieuw.'))
+      return fieldErrors(err).item ?? problem(err, 'Terugzetten lukte niet. Probeer het opnieuw.')
     }
   }
 
@@ -122,7 +153,8 @@ export function BoardTab() {
     const { index } = spotIn(e, status)
     const item = items?.find((i) => i.id === dragged)
     if (item) move(item, status, index)
-    else if (e.dataTransfer.files[0]) setAdding({ status, file: e.dataTransfer.files[0] })
+    else if (e.dataTransfer.files[0] && sending) setError('Er wordt nog een kaart bewaard. Sleep het bestand daarna opnieuw.')
+    else if (e.dataTransfer.files[0] && canEdit) add(status, e.dataTransfer.files[0])
     setDragged(null)
     setSpot(null)
   }
@@ -167,16 +199,19 @@ export function BoardTab() {
                     <h3>{c.label}</h3>
                     <span className="bd-num text-sm text-muted">{cards.length}</span>
                     {canEdit && (
-                      <button type="button" data-add={c.status} className="ds-icon ml-auto" aria-label={`Toevoegen aan ${c.label}`} onClick={() => { setShown(c.status); setAdding({ status: c.status }) }}>
+                      <button type="button" data-add={c.status} className="ds-icon ml-auto" disabled={sending} aria-label={`Toevoegen aan ${c.label}`} onClick={() => add(c.status)}>
                         <Icon name="add" />
                       </button>
                     )}
                   </header>
                   {adding?.status === c.status && (
                     <AddItem
-                      key={adding.file?.name ?? 'new'} status={c.status} file={adding.file}
+                      key={round} draft={adding} back={back} onBusy={setSending}
+                      onChange={(part) => setAdding((now) => now && { ...now, ...part })}
                       onDone={(item) => {
+                        forget()
                         setAdding(null)
+                        setBack(false)
                         focus.current = item ? `[data-grip="${item.id}"]` : `[data-add="${c.status}"]`
                         if (!item) return
                         setItems((now) => [...(now ?? []), item])
@@ -209,10 +244,11 @@ export function BoardTab() {
           {removed && (
             <div className="ds-undo">
               <p className="min-w-0 truncate">{removed.title} is verwijderd</p>
-              <button type="button" data-undo className="p-button-ghost" aria-label={`Zet ${removed.title} terug`} onClick={() => void restore(removed)}>Zet terug</button>
+              <button type="button" data-undo className="p-button-ghost" aria-label={`Zet ${removed.title} terug`} onClick={() => void restore(removed).then(setError)}>Zet terug</button>
               <button type="button" className="ds-icon" aria-label="Melding sluiten" onClick={() => setRemoved(null)}><Icon name="close" /></button>
             </div>
           )}
+          {canEdit && <DeletedItems changes={changes} onRestore={restore} />}
         </div>
       )}
     </>
@@ -237,7 +273,8 @@ type CardProps = {
 function Card({ item, place, total, lengths, canEdit, line, dragging, onDrag, onMove, onRemove, onChange, onError }: CardProps) {
   const { department } = useSection()
   const [open, setOpen] = useState(false)
-  const [editing, setEditing] = useState(false)
+  const user = useAuth().user?.id
+  const [editing, setEditing] = useState(() => canEdit && keptWork(editPlace(user, department, item.id)) !== null)
   const [whole, setWhole] = useState(false)
   const column = COLUMNS.findIndex((c) => c.status === item.status)
   const url = webAddress(item.url)

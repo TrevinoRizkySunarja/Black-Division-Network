@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiFetch, apiUpload, fieldErrors } from '../../../lib/api'
-import type { Item, ItemKind, ItemStatus } from '../../types'
-import { Field } from '../../ui'
+import type { Item, ItemKind } from '../../types'
+import { Field, Notice } from '../../ui'
 import { useAuth } from '../../auth'
-import { useLeaveGuard } from '../../useLeaveGuard'
-import { EXTENSIONS, fileProblem, KIND, LIMITS, webAddress } from './board'
+import { keptWork, PUT_BACK, throwAway, useLeaveGuard } from '../../useLeaveGuard'
+import { editPlace, EXTENSIONS, isWritten, KIND, LIMITS, webAddress, withFile, type NewItem } from './board'
 import { sectionApi, useSection } from './section'
 
 const KINDS: ItemKind[] = ['note', 'link', 'file']
@@ -19,30 +19,31 @@ function reason(err: unknown): Record<string, string> {
   return { form: 'Bewaren lukte niet. Wat je schreef staat er nog; probeer het opnieuw.' }
 }
 
-/** A new note, link or file, in the column where the button was. `onDone(null)` is cancelled. */
-export function AddItem({ status, file: dropped, onDone }: { status: ItemStatus; file?: File; onDone: (item: Item | null) => void }) {
+type AddProps = {
+  draft: NewItem
+  /** This was written earlier and is put back. */
+  back: boolean
+  onChange: (part: Partial<NewItem>) => void
+  onBusy: (busy: boolean) => void
+  /** `null` is cancelled. */
+  onDone: (item: Item | null) => void
+}
+
+/** A new note, link or file, in the column where the button was. */
+export function AddItem({ draft, back, onChange, onBusy, onDone }: AddProps) {
   const { department } = useSection()
-  const { user } = useAuth()
-  const [kind, setKind] = useState<ItemKind>(dropped ? 'file' : 'note')
-  const [title, setTitle] = useState(dropped ? withoutExtension(dropped.name) : '')
-  const [body, setBody] = useState('')
-  const [url, setUrl] = useState('')
-  const [file, setFile] = useState<File | null>(dropped && !fileProblem(dropped) ? dropped : null)
-  const [errors, setErrors] = useState<Record<string, string>>(() => problemOf(dropped))
+  const { status, kind, title, body, url, file, problem } = draft
+  const [errors, setErrors] = useState<Record<string, string>>({})
   const [part, setPart] = useState<number | null>(null)
-  const [busy, setBusy] = useState(false)
+  const [busy, setSending] = useState(false)
+  const setBusy = (on: boolean) => { setSending(on); onBusy(on) }
   const stop = useRef<AbortController | null>(null)
-  const form = useRef<HTMLFormElement>(null)
-  useEffect(() => { form.current?.querySelector<HTMLInputElement>('input[name="title"]')?.focus() }, [])
   useEffect(() => () => stop.current?.abort(), [])
-  useLeaveGuard(`item:${user?.id}:${department}:new`, title || body || url || file ? { title, body, url } : null)
 
   function choose(next: File | undefined) {
     if (!next) return
-    const wrong = fileProblem(next)
-    setErrors(wrong ? { file: wrong } : {})
-    setFile(wrong ? null : next)
-    if (!wrong && (!title || (file && title === withoutExtension(file.name)))) setTitle(withoutExtension(next.name))
+    setErrors({})
+    onChange(withFile(draft, next))
   }
 
   async function save(e: FormEvent) {
@@ -50,7 +51,7 @@ export function AddItem({ status, file: dropped, onDone }: { status: ItemStatus;
     const wrong: Record<string, string> = {}
     if (!title.trim()) wrong.title = 'Geef het een titel.'
     if (kind === 'link' && !webAddress(url.trim())) wrong.url = BAD_ADDRESS
-    if (kind === 'file' && !file) wrong.file = errors.file ?? 'Kies eerst een bestand.'
+    if (kind === 'file' && !file) wrong.file = problem ?? 'Kies eerst een bestand.'
     setErrors(wrong)
     if (Object.keys(wrong).length > 0) return
     setBusy(true)
@@ -71,6 +72,7 @@ export function AddItem({ status, file: dropped, onDone }: { status: ItemStatus;
       } else {
         res = await apiFetch<{ data: Item }>(path, { method: 'POST', json: { ...text, ...(kind === 'link' && { url: url.trim() }), status } })
       }
+      onBusy(false)
       onDone(res.data)
     } catch (err) {
       setPart(null)
@@ -82,13 +84,14 @@ export function AddItem({ status, file: dropped, onDone }: { status: ItemStatus;
 
   const percent = part === null ? 0 : Math.round(part * 100)
   return (
-    <form ref={form} onSubmit={save} noValidate className="ds-item-form" aria-label="Nieuwe kaart" onKeyDown={(e) => { if (e.key === 'Escape' && !busy && !title && !body && !url && !file) onDone(null) }}>
+    <form data-new onSubmit={save} noValidate className="ds-item-form" aria-label="Nieuwe kaart" onKeyDown={(e) => { if (e.key === 'Escape' && !busy && !isWritten(draft)) onDone(null) }}>
+      {back && <Notice>{PUT_BACK}</Notice>}
       <fieldset disabled={busy}>
         <legend className="sr-only">Soort</legend>
         <div className="ds-kinds">
           {KINDS.map((k) => (
             <label key={k} className="pt-chip">
-              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => { setKind(k); setErrors({}) }} />
+              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => { onChange({ kind: k, problem: undefined }); setErrors({}) }} />
               {KIND[k]}
             </label>
           ))}
@@ -96,23 +99,23 @@ export function AddItem({ status, file: dropped, onDone }: { status: ItemStatus;
       </fieldset>
       {kind === 'file' && (
         <div className="grid gap-1.5">
-          <Field label="Bestand kiezen" error={errors.file}>
+          <Field label="Bestand kiezen" error={problem ?? errors.file}>
             <input type="file" className="ds-file" accept={[...EXTENSIONS, 'jpeg'].map((e) => `.${e}`).join()} aria-describedby="file-limits" disabled={busy} onChange={(e) => choose(e.target.files?.[0])} />
           </Field>
           <p id="file-limits" className="text-[0.8125rem] text-muted">{LIMITS}</p>
-          {dropped && file === dropped && <p className="text-[0.8125rem] [overflow-wrap:anywhere]">Klaar om te bewaren: {file.name}</p>}
+          {file && <p className="text-[0.8125rem] [overflow-wrap:anywhere]">Klaar om te bewaren: {file.name}</p>}
         </div>
       )}
       <Field label="Titel" error={errors.title}>
-        <input className="p-input" name="title" autoComplete="off" value={title} maxLength={160} disabled={busy} aria-invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="p-input" name="title" autoComplete="off" value={title} maxLength={160} disabled={busy} aria-invalid={!!errors.title} onChange={(e) => onChange({ title: e.target.value })} />
       </Field>
       {kind === 'link' && (
         <Field label="Adres" error={errors.url}>
-          <input className="p-input" type="url" name="url" autoComplete="off" spellCheck={false} placeholder="https://" value={url} maxLength={2048} disabled={busy} aria-invalid={!!errors.url} onChange={(e) => setUrl(e.target.value)} />
+          <input className="p-input" type="url" name="url" autoComplete="off" spellCheck={false} placeholder="https://" value={url} maxLength={2048} disabled={busy} aria-invalid={!!errors.url} onChange={(e) => onChange({ url: e.target.value })} />
         </Field>
       )}
       <Field label={kind === 'note' ? 'Tekst' : 'Toelichting (mag leeg)'} error={errors.body}>
-        <textarea className="p-input min-h-24" name="body" value={body} maxLength={5000} disabled={busy} onChange={(e) => setBody(e.target.value)} />
+        <textarea className="p-input min-h-24" name="body" value={body} maxLength={5000} disabled={busy} onChange={(e) => onChange({ body: e.target.value })} />
       </Field>
       {part !== null && (
         <div className="ds-progress">
@@ -126,38 +129,46 @@ export function AddItem({ status, file: dropped, onDone }: { status: ItemStatus;
         <button type="submit" className="p-button" disabled={busy}>{busy ? 'Bezig…' : 'Zet op het bord'}</button>
         {part !== null && part < 1
           ? <button type="button" className="p-button-ghost" onClick={() => stop.current?.abort()}>Stop uploaden</button>
-          : <button type="button" className="p-button-ghost" disabled={busy} onClick={() => onDone(null)}>Annuleer</button>}
+          : <button type="button" className="p-button-ghost" disabled={busy} onClick={() => { if (!isWritten(draft) || throwAway()) onDone(null) }}>Annuleer</button>}
       </div>
     </form>
   )
 }
 
+type Words = { title: string; body: string; url: string }
+const wordsOf = (item: Item): Words => ({ title: item.title, body: item.body ?? '', url: item.url ?? '' })
 /** The words of a card. The file itself does not change: that is a new card. */
 export function EditItem({ item, onDone }: { item: Item; onDone: (item: Item | null) => void }) {
   const { department } = useSection()
-  const { user } = useAuth()
-  const [title, setTitle] = useState(item.title)
-  const [body, setBody] = useState(item.body ?? '')
-  const [url, setUrl] = useState(item.url ?? '')
+  const place = editPlace(useAuth().user?.id, department, item.id)
+  // Only what this person changed is kept and sent, so two people in different fields do not undo each other.
+  const [kept] = useState(() => keptWork<Partial<Words>>(place))
+  const [from] = useState(() => wordsOf(item))
+  const [words, setWords] = useState<Words>({ ...from, ...kept })
+  const { title, body, url } = words
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const first = useRef<HTMLFormElement>(null)
-  useEffect(() => { first.current?.querySelector<HTMLInputElement>('input')?.focus() }, [])
-  const changed = title !== item.title || body !== (item.body ?? '') || url !== (item.url ?? '')
-  useLeaveGuard(`item:${user?.id}:${department}:${item.id}`, changed ? { title, body, url } : null)
+  useEffect(() => { if (!kept) first.current?.querySelector<HTMLInputElement>('input')?.focus() }, [kept])
+  const mine = Object.fromEntries(Object.entries(words).filter(([key, value]) => value !== from[key as keyof Words])) as Partial<Words>
+  const changed = Object.keys(mine).length > 0
+  const forget = useLeaveGuard(place, changed ? mine : null)
+  const change = (part: Partial<Words>) => setWords((now) => ({ ...now, ...part }))
+  const done = (result: Item | null) => { forget(); onDone(result) }
 
   async function save(e: FormEvent) {
     e.preventDefault()
+    if (!changed) return done(null)
     const wrong: Record<string, string> = {}
     if (!title.trim()) wrong.title = 'Geef het een titel.'
-    if (item.kind === 'link' && !webAddress(url.trim())) wrong.url = BAD_ADDRESS
+    if (mine.url !== undefined && !webAddress(url.trim())) wrong.url = BAD_ADDRESS
     setErrors(wrong)
     if (Object.keys(wrong).length > 0) return
-    const json = { title: title.trim(), body: body.trim() || null, ...(item.kind === 'link' && { url: url.trim() }) }
+    const json = { ...(mine.title !== undefined && { title: title.trim() }), ...(mine.body !== undefined && { body: body.trim() || null }), ...(mine.url !== undefined && { url: url.trim() }) }
     setBusy(true)
     try {
       const res = await apiFetch<{ data?: Item } | null>(sectionApi(department, `/items/${item.id}`), { method: 'PATCH', json })
-      onDone(res?.data ?? { ...item, ...json })
+      done(res?.data ?? { ...item, ...json })
     } catch (err) {
       setErrors(reason(err))
       setBusy(false)
@@ -165,26 +176,24 @@ export function EditItem({ item, onDone }: { item: Item; onDone: (item: Item | n
   }
 
   return (
-    <form ref={first} onSubmit={save} noValidate className="grid gap-3" aria-label={`${item.title} bewerken`} onKeyDown={(e) => { if (e.key === 'Escape' && !changed) onDone(null) }}>
+    <form ref={first} onSubmit={save} noValidate className="grid gap-3" aria-label={`${item.title} bewerken`} onKeyDown={(e) => { if (e.key === 'Escape' && !changed) done(null) }}>
+      {kept && <Notice>{PUT_BACK}</Notice>}
       <Field label="Titel" error={errors.title}>
-        <input className="p-input" autoComplete="off" value={title} maxLength={160} aria-invalid={!!errors.title} onChange={(e) => setTitle(e.target.value)} />
+        <input className="p-input" autoComplete="off" value={title} maxLength={160} readOnly={busy} aria-invalid={!!errors.title} onChange={(e) => change({ title: e.target.value })} />
       </Field>
       {item.kind === 'link' && (
         <Field label="Adres" error={errors.url}>
-          <input className="p-input" type="url" autoComplete="off" spellCheck={false} value={url} maxLength={2048} aria-invalid={!!errors.url} onChange={(e) => setUrl(e.target.value)} />
+          <input className="p-input" type="url" autoComplete="off" spellCheck={false} value={url} maxLength={2048} readOnly={busy} aria-invalid={!!errors.url} onChange={(e) => change({ url: e.target.value })} />
         </Field>
       )}
       <Field label={item.kind === 'note' ? 'Tekst' : 'Toelichting (mag leeg)'} error={errors.body}>
-        <textarea className="p-input min-h-24" value={body} maxLength={5000} onChange={(e) => setBody(e.target.value)} />
+        <textarea className="p-input min-h-24" value={body} maxLength={5000} readOnly={busy} onChange={(e) => change({ body: e.target.value })} />
       </Field>
       {errors.form && <p role="alert" className="pt-error">{errors.form}</p>}
       <div className="flex flex-wrap gap-2">
         <button type="submit" className="p-button" disabled={busy}>Bewaren</button>
-        <button type="button" className="p-button-ghost" disabled={busy} onClick={() => onDone(null)}>Annuleer</button>
+        <button type="button" className="p-button-ghost" disabled={busy} onClick={() => { if (!changed || throwAway()) done(null) }}>Annuleer</button>
       </div>
     </form>
   )
 }
-
-const problemOf = (file?: File): Record<string, string> => { const wrong = file && fileProblem(file); return wrong ? { file: wrong } : {} }
-const withoutExtension = (name: string) => name.replace(/\.[^.]+$/, '').slice(0, 160)

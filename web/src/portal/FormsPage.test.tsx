@@ -166,6 +166,9 @@ describe('FormsPage', () => {
     await user.click(screen.getByRole('button', { name: /volgende/i }))
 
     await waitFor(() => expect(api.callsTo('/api/forms').at(-1)!.url).toContain('page=2'))
+    // The empty search field does not bring the first page back.
+    await new Promise((done) => setTimeout(done, 400))
+    expect(api.callsTo('/api/forms').at(-1)!.url).toContain('page=2')
   })
 
   it('goes back from a form to the list, with the focus on that form (phone)', async () => {

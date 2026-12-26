@@ -1,11 +1,18 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { ApiError, apiFetch, fieldErrors } from '../lib/api'
 import { prefersReducedMotion } from '../three/motion'
+import { useAuth } from './auth'
 import type { Knowledge } from './types'
 import { Field, Notice, Tag } from './ui'
+import { keptWork, PUT_BACK, throwAway, useLeaveGuard } from './useLeaveGuard'
 
 const categories = { faq: 'FAQ', pricing: 'Prijzen', policy: 'Beleid', sop: 'Werkwijze', brand_voice: 'Toon', contract: 'Contract' } as const
 export const categoryName = (key: string) => categories[key as keyof typeof categories] ?? key
+
+type Entry = Omit<Knowledge, 'id'> & { id?: number }
+/** What is in the form, and the entry it started from. */
+type Work = { form: Entry; from: Entry }
+const sameWords = (a: Entry, b: Entry) => a.title === b.title && a.body === b.body && a.category === b.category && a.is_active === b.is_active
 
 type Props = {
   entries: Knowledge[]
@@ -19,8 +26,17 @@ type Props = {
 
 /** Knowledge as a list with its form next to it: the general page and the section of a department share it. */
 export function KnowledgeEditor({ entries, canEdit, department, onChanged, headings: H = 'h2' }: Props) {
-  const empty = { title: '', body: '', category: department ? 'sop' : 'faq', is_active: true }
-  const [form, setForm] = useState<Omit<Knowledge, 'id'> & { id?: number }>(empty)
+  const place = `knowledge:${useAuth().user?.id}:${department ?? ''}`
+  const empty: Entry = { title: '', body: '', category: department ? 'sop' : 'faq', is_active: true }
+  const [kept] = useState(() => (canEdit ? keptWork<Work>(place) : null))
+  const [work, setWork] = useState<Work>(kept ?? { form: empty, from: empty })
+  const [back, setBack] = useState(kept !== null)
+  const [busy, setBusy] = useState(false)
+  const { form } = work
+  const dirty = !sameWords(form, work.from)
+  const forget = useLeaveGuard(place, canEdit && dirty ? work : null)
+  const change = (part: Partial<Entry>) => setWork((now) => ({ ...now, form: { ...now.form, ...part } }))
+  const start = (entry: Entry) => { forget(); setBack(false); setWork({ form: entry, from: entry }) }
   const [errors, setErrors] = useState<Record<string, string>>({})
   const editor = useRef<HTMLFormElement>(null)
 
@@ -32,22 +48,32 @@ export function KnowledgeEditor({ entries, canEdit, department, onChanged, headi
 
   async function save(e: FormEvent) {
     e.preventDefault()
-    const { id, title, body, category, is_active } = form
+    const sent = form
+    const { id, title, body, category, is_active } = sent
+    setBusy(true)
     try {
-      await apiFetch(id ? `/api/knowledge/${id}` : '/api/knowledge', { method: id ? 'PUT' : 'POST', json: { title, body, category, is_active, ...(department && { department }) } })
-      setForm(empty)
+      const res = await apiFetch<{ data?: Knowledge } | null>(id ? `/api/knowledge/${id}` : '/api/knowledge', { method: id ? 'PUT' : 'POST', json: { title, body, category, is_active, ...(department && { department }) } })
+      forget()
+      setBack(false)
       setErrors({})
-      await onChanged()
+      // What was typed while this was on its way stays in the form, as a change to what is now saved.
+      const saved = { ...sent, ...res?.data }
+      setWork((now) => (sameWords(now.form, sent) || !saved.id ? { form: empty, from: empty } : { form: { ...now.form, id: saved.id }, from: saved }))
     } catch (err) {
       failed(err)
+      return
+    } finally {
+      setBusy(false)
     }
+    await onChanged().catch(() => setErrors({ form: 'Bewaard, maar de lijst laadt niet opnieuw. Ververs de pagina.' }))
   }
 
   async function remove(id: number) {
-    if (!window.confirm('Dit item verwijderen? De agents gebruiken het daarna niet meer.')) return
+    const open = form.id === id
+    if (!window.confirm(`Dit item verwijderen? De agents gebruiken het daarna niet meer.${open && dirty ? ' Ook wat je er net bij schreef verdwijnt.' : ''}`)) return
     try {
       await apiFetch(`/api/knowledge/${id}`, { method: 'DELETE' })
-      if (form.id === id) setForm(empty)
+      if (open) start(empty)
       setErrors({})
       await onChanged()
     } catch (err) {
@@ -57,7 +83,11 @@ export function KnowledgeEditor({ entries, canEdit, department, onChanged, headi
 
   /** On a phone the form stands under the list, so it has to come into view. */
   function edit(entry: Knowledge) {
-    setForm(entry)
+    if (entry.id !== form.id || !dirty) {
+      if (dirty && !throwAway()) return
+      start(entry)
+      setErrors({})
+    }
     const title = editor.current?.querySelector('input')
     title?.focus({ preventScroll: true })
     editor.current?.scrollIntoView?.({ block: 'nearest', behavior: prefersReducedMotion() ? 'instant' : 'smooth' })
@@ -81,8 +111,8 @@ export function KnowledgeEditor({ entries, canEdit, department, onChanged, headi
               </div>
               {canEdit && (
                 <div className="-ml-3 flex sm:m-0 sm:self-start">
-                  <button type="button" className="pt-quiet" aria-label={`Bewerk ${k.title}`} onClick={() => edit(k)}>Bewerk</button>
-                  <button type="button" className="pt-quiet" data-tone="danger" aria-label={`Verwijder ${k.title}`} onClick={() => remove(k.id)}>Verwijder</button>
+                  <button type="button" className="pt-quiet" disabled={busy} aria-label={`Bewerk ${k.title}`} onClick={() => edit(k)}>Bewerk</button>
+                  <button type="button" className="pt-quiet" data-tone="danger" disabled={busy} aria-label={`Verwijder ${k.title}`} onClick={() => remove(k.id)}>Verwijder</button>
                 </div>
               )}
             </li>
@@ -92,22 +122,23 @@ export function KnowledgeEditor({ entries, canEdit, department, onChanged, headi
       {canEdit && (
         <form ref={editor} onSubmit={save} className="p-card grid h-fit gap-4 lg:sticky lg:top-[calc(var(--pt-bar)+1rem)]" aria-label="Kennisitem">
           <H className="p-label">{form.id ? `Bewerk #${form.id}` : 'Nieuw item'}</H>
+          {back && <Notice>{PUT_BACK}</Notice>}
           <Field label="Titel" error={errors.title}>
-            <input className="p-input" name="title" autoComplete="off" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} maxLength={200} aria-invalid={!!errors.title} />
+            <input className="p-input" name="title" autoComplete="off" value={form.title} onChange={(e) => change({ title: e.target.value })} maxLength={200} aria-invalid={!!errors.title} />
           </Field>
           <Field label="Categorie">
-            <select className="p-input" name="category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })}>
+            <select className="p-input" name="category" value={form.category} onChange={(e) => change({ category: e.target.value })}>
               {/* The team of a department reads all its knowledge, so a contract is not offered there. */}
               {Object.entries(categories).filter(([value]) => !department || value !== 'contract' || form.category === value).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
           </Field>
           <Field label="Tekst" error={errors.body}>
-            <textarea className="p-input min-h-36 leading-relaxed" name="body" value={form.body} maxLength={10000} onChange={(e) => setForm({ ...form, body: e.target.value })} aria-invalid={!!errors.body} />
+            <textarea className="p-input min-h-36 leading-relaxed" name="body" value={form.body} maxLength={10000} onChange={(e) => change({ body: e.target.value })} aria-invalid={!!errors.body} />
           </Field>
-          <label className="flex min-h-(--pt-tap) items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-signal" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> Actief</label>
+          <label className="flex min-h-(--pt-tap) items-center gap-3 text-sm"><input type="checkbox" className="size-5 accent-signal" checked={form.is_active} onChange={(e) => change({ is_active: e.target.checked })} /> Actief</label>
           <div className="flex gap-2">
-            <button type="submit" className="p-button flex-1">Opslaan</button>
-            {form.id && <button type="button" className="p-button-ghost" onClick={() => setForm(empty)}>Annuleer</button>}
+            <button type="submit" className="p-button flex-1" disabled={busy}>{busy ? 'Bezig…' : 'Opslaan'}</button>
+            {form.id && <button type="button" className="p-button-ghost" disabled={busy} onClick={() => { if (!dirty || throwAway()) { start(empty); setErrors({}) } }}>Annuleer</button>}
           </div>
         </form>
       )}

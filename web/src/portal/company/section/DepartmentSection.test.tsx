@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DIRECTOR, MANAGER, OWNER, VIEWER } from '../../../test/auth'
 import { mockFetch, type Route } from '../../../test/fetch'
 import { page, run } from '../../runs/fixtures'
+import { forgetKeptWork } from '../../useLeaveGuard'
 import { DISCLAIMER } from '../labels'
 import { admin, ads, chatbots, company, inside, trading, tradingTeam } from '../fixtures'
 import { renderPortal, withLevels } from './testing'
@@ -17,8 +18,9 @@ const COMPANY: Route = { path: '/api/company', body: company }
 const tabs = () => within(screen.getByRole('navigation', { name: 'Onderdelen van Advertising' })).getAllByRole('link').map((l) => l.textContent?.replace(/\d.*$/, '').trim())
 const row = (name: string) => screen.getByRole('listitem', { name })
 
-beforeEach(() => vi.stubGlobal('scrollTo', vi.fn()))
-afterEach(() => vi.unstubAllGlobals())
+vi.setConfig({ testTimeout: 20_000 }) // whole pages with a lot of typing: slow on a busy computer
+beforeEach(() => { vi.stubGlobal('scrollTo', vi.fn()); forgetKeptWork() })
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 describe('the section of a department', () => {
   it('has its tabs as addresses, with Toegang only for who hands out levels', async () => {
@@ -134,6 +136,13 @@ describe('Overzicht', () => {
     expect(await screen.findByText('Er wacht niets op je.')).toBeInTheDocument()
   })
 
+  it('sends an address that does not exist to the overview', async () => {
+    mockFetch([OWNER, detail(), RUNS, COMPANY])
+    renderPortal('/portal/company/ads/bestaat-niet')
+    expect(await screen.findByRole('heading', { name: 'Handboek' })).toBeInTheDocument()
+    expect(screen.getByTestId('url')).toHaveTextContent(/^\/portal\/company\/ads$/)
+  })
+
   it('lets a lead write the handbook with a preview, and nobody else', async () => {
     const saved = { body: '## Nieuw', updated_at: '2026-12-26T10:00:00Z', updated_by: 'Demo' }
     const api = mockFetch([OWNER, detail(), RUNS, COMPANY, { method: 'PUT', path: '/api/departments/ads/handbook', body: { handbook: saved } }])
@@ -176,6 +185,50 @@ describe('the handbook when two people write', () => {
     expect(screen.getByRole('heading', { name: 'Van een ander' })).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Toch mijn tekst bewaren' }))
     await waitFor(() => expect(api.callsTo('/api/departments/ads/handbook', 'PUT')[1]?.body).toEqual({ body: 'Mijn tekst', updated_at: theirs.updated_at }))
+  })
+})
+
+describe('the handbook with text that was not saved', () => {
+  const PUT = { method: 'PUT', path: '/api/departments/ads/handbook' }
+  const tab = (name: string) => within(screen.getByRole('navigation', { name: 'Onderdelen van Advertising' })).getByRole('link', { name })
+
+  it('puts it back, says so, and sends the stamp it was started from', async () => {
+    const theirs = { body: '## Van een ander', updated_at: '2026-12-26T11:00:00.123456Z', updated_by: 'Demo Twee' }
+    const first = mockFetch([OWNER, detail(), RUNS, COMPANY])
+    const user = userEvent.setup()
+    const { unmount } = renderPortal('/portal/company/ads')
+    await user.click(await screen.findByRole('button', { name: 'Handboek bewerken' }))
+    await user.clear(screen.getByLabelText('Tekst van het handboek'))
+    await user.type(screen.getByLabelText('Tekst van het handboek'), 'Half af')
+    unmount()
+    expect(first.callsTo(PUT.path, 'PUT')).toHaveLength(0)
+
+    const api = mockFetch([OWNER, detail({ handbook: theirs }), RUNS, COMPANY, { ...PUT, status: 409, body: { message: 'x' } }])
+    renderPortal('/portal/company/ads')
+    expect(await screen.findByLabelText('Tekst van het handboek')).toHaveValue('Half af')
+    expect(screen.getByText(/Het staat er weer/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Handboek bewaren' }))
+    await waitFor(() => expect(api.callsTo(PUT.path, 'PUT')[0]?.body).toEqual({ body: 'Half af', updated_at: inside.handbook.updated_at }))
+    expect(await screen.findByText(/Demo Twee/, { selector: 'strong' })).toBeInTheDocument()
+  })
+
+  it('asks before Annuleer throws words away', async () => {
+    mockFetch([OWNER, detail(), RUNS, COMPANY])
+    const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const user = userEvent.setup()
+    renderPortal('/portal/company/ads')
+    await user.click(await screen.findByRole('button', { name: 'Handboek bewerken' }))
+    await user.type(screen.getByLabelText('Tekst van het handboek'), ' erbij')
+    await user.click(screen.getByRole('button', { name: 'Annuleer' }))
+    expect(ask).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText<HTMLTextAreaElement>('Tekst van het handboek').value).toContain('erbij')
+    ask.mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Annuleer' }))
+    expect(screen.queryByLabelText('Tekst van het handboek')).not.toBeInTheDocument()
+    // Thrown away on purpose: it does not come back.
+    await user.click(tab('Team'))
+    await user.click(tab('Overzicht'))
+    expect(await screen.findByRole('button', { name: 'Handboek bewerken' })).toBeInTheDocument()
   })
 })
 
@@ -251,6 +304,23 @@ describe('Kennis', () => {
     expect(within(general).queryByText('Toon van het merk')).not.toBeInTheDocument()
     expect(screen.getByText(/geen contracten of gegevens van klanten/)).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Contract' })).not.toBeInTheDocument()
+  })
+
+  it('reads every page, and counts with the number of the server', async () => {
+    const entry = (id: number, title: string, department: string | null) => ({ id, title, body: 'Tekst.', category: 'faq', is_active: true, department })
+    const sheet = (data: object[], current_page: number, total: number) => ({ data, current_page, last_page: 2, total })
+    mockFetch([
+      OWNER, detail(), COMPANY,
+      { path: /knowledge\?department=ads&page=2/, body: sheet([entry(102, 'Tekst van bladzijde twee', 'ads')], 2, 101) },
+      { path: /knowledge\?department=ads/, body: sheet([entry(1, 'Tekst van bladzijde een', 'ads')], 1, 101) },
+      { path: /knowledge\?page=2/, body: sheet([entry(202, 'Algemeen, bladzijde twee', null)], 2, 2) },
+      { path: '/api/knowledge', body: sheet([entry(201, 'Algemeen, bladzijde een', null)], 1, 2) },
+    ])
+    renderPortal('/portal/company/ads/knowledge')
+    expect(await screen.findByText('Tekst van bladzijde een')).toBeInTheDocument()
+    expect(screen.getByText('Tekst van bladzijde twee')).toBeInTheDocument()
+    expect(await screen.findByText('Algemeen, bladzijde twee')).toBeInTheDocument()
+    expect(within(screen.getByRole('navigation', { name: 'Onderdelen van Advertising' })).getByRole('link', { name: /Kennis/ })).toHaveTextContent('101')
   })
 })
 

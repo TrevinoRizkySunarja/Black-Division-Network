@@ -9,7 +9,7 @@ import { useAuth } from '../../auth'
 import { Icon } from '../../icons'
 import { formatTime, type SitePage } from '../../types'
 import { Loading, Notice, TabHead } from '../../ui'
-import { keptWork, useLeaveGuard } from '../../useLeaveGuard'
+import { keptWork, PUT_BACK, useLeaveGuard } from '../../useLeaveGuard'
 import { DISCLAIMER } from '../labels'
 import { reaches } from '../levels'
 import { sectionApi, useSection } from './section'
@@ -56,7 +56,7 @@ function Editor({ world, page, onPage }: { world: WorldKey; page: SitePage; onPa
   /** The version this text started from. The server refuses a save on top of one that is newer. */
   const [version, setVersion] = useState(kept?.version ?? page.version)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [message, setMessage] = useState<{ tone?: 'danger'; text: string } | null>(kept ? { text: 'Dit had je nog niet bewaard. Het staat er weer.' } : null)
+  const [message, setMessage] = useState<{ tone?: 'danger'; text: string } | null>(kept ? { text: PUT_BACK } : null)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState<'publish' | 'revert' | null>(null)
   /** Somebody else saved in between. Their text is in `page`, this one's is still in the fields. */
@@ -67,9 +67,10 @@ function Editor({ world, page, onPage }: { world: WorldKey; page: SitePage; onPa
 
   const dirty = !same(text, saved)
   const waiting = !same(tidy(text), online)
-  useLeaveGuard(place, canEdit && dirty ? ({ text, version } satisfies Kept) : null)
+  const forget = useLeaveGuard(place, canEdit && dirty ? ({ text, version } satisfies Kept) : null)
 
   function take(next: SitePage) {
+    forget()
     onPage(next)
     setVersion(next.version)
     setConflict(false)
@@ -201,7 +202,7 @@ function Editor({ world, page, onPage }: { world: WorldKey; page: SitePage; onPa
       <div className="ds-split">
         <div className="ds-fields">
           {canEdit
-            ? <Fields text={text} errors={errors} onShow={show} onChange={(next) => { setText(next); setErrors({}) }} />
+            ? <Fields text={text} errors={errors} busy={busy} onShow={show} onChange={(next) => { setText(next); setErrors({}) }} />
             : <p className="ds-quiet">Je kijkt hier mee. Wie meewerkt kan de tekst aanpassen.</p>}
           <Fixed world={world} />
         </div>
@@ -238,9 +239,10 @@ function Editor({ world, page, onPage }: { world: WorldKey; page: SitePage; onPa
 
 /* ---- the fields ---- */
 
-type FieldsProps = { text: Text; errors: Record<string, string>; onChange: (text: Text) => void; onShow: (selector: string) => void }
+/** `busy`: the fields wait while the server answers, because its answer replaces what is in them. */
+type FieldsProps = { text: Text; errors: Record<string, string>; busy: boolean; onChange: (text: Text) => void; onShow: (selector: string) => void }
 
-function Fields({ text, errors, onChange, onShow }: FieldsProps) {
+function Fields({ text, errors, busy, onChange, onShow }: FieldsProps) {
   const box = useRef<HTMLDivElement>(null)
   const lines = (key: ListKey) => {
     const { min, max, label } = LIST[key]
@@ -252,26 +254,26 @@ function Fields({ text, errors, onChange, onShow }: FieldsProps) {
         <ol role="list" className="grid gap-3" data-list={key}>
           {list.map((line, i) => (
             <li key={i} className="ds-line-row">
-              <Counted label={`${label}, regel ${i + 1}`} value={line} max={MAX[key]} error={errors[`text.${key}.${i}`]} onChange={(v) => change(list.map((l, n) => (n === i ? v : l)))} />
+              <Counted busy={busy} label={`${label}, regel ${i + 1}`} value={line} max={MAX[key]} error={errors[`text.${key}.${i}`]} onChange={(v) => change(list.map((l, n) => (n === i ? v : l)))} />
               {list.length > min && (
-                <button type="button" className="ds-icon" aria-label={`Haal regel ${i + 1} weg: ${label}`} onClick={() => { change(list.filter((_, n) => n !== i)); focusAt(Math.max(0, i - 1)) }}><Icon name="close" size={18} /></button>
+                <button type="button" className="ds-icon" disabled={busy} aria-label={`Haal regel ${i + 1} weg: ${label}`} onClick={() => { change(list.filter((_, n) => n !== i)); focusAt(Math.max(0, i - 1)) }}><Icon name="close" size={18} /></button>
               )}
             </li>
           ))}
         </ol>
-        {list.length < max && <button type="button" className="p-button-ghost justify-self-start" onClick={() => { change([...list, '']); focusAt(list.length) }}>Regel erbij<span className="sr-only">: {label}</span></button>}
+        {list.length < max && <button type="button" className="p-button-ghost justify-self-start" disabled={busy} onClick={() => { change([...list, '']); focusAt(list.length) }}>Regel erbij<span className="sr-only">: {label}</span></button>}
       </Group>
     )
   }
   return (
     <div ref={box} className="grid gap-8">
       <Group title="Bovenaan" show=".wp-hero" onShow={onShow}>
-        <Counted label="Eerste zin" value={text.line} max={MAX.line} error={errors['text.line']} onChange={(line) => onChange({ ...text, line })} />
+        <Counted busy={busy} label="Eerste zin" value={text.line} max={MAX.line} error={errors['text.line']} onChange={(line) => onChange({ ...text, line })} />
       </Group>
       <Group title="Waar het over gaat" show=".wp-intro" onShow={onShow}>
-        <Counted label="Inleiding" value={text.intro} max={MAX.intro} rows={5} error={errors['text.intro']} onChange={(intro) => onChange({ ...text, intro })} />
+        <Counted busy={busy} label="Inleiding" value={text.intro} max={MAX.intro} rows={5} error={errors['text.intro']} onChange={(intro) => onChange({ ...text, intro })} />
         {text.facts.map((fact, i) => (
-          <Counted key={i} label={`Feit ${i + 1}`} value={fact} max={MAX.fact} error={errors[`text.facts.${i}`]} onChange={(v) => onChange({ ...text, facts: text.facts.map((f, n) => (n === i ? v : f)) as Text['facts'] })} />
+          <Counted key={i} busy={busy} label={`Feit ${i + 1}`} value={fact} max={MAX.fact} error={errors[`text.facts.${i}`]} onChange={(v) => onChange({ ...text, facts: text.facts.map((f, n) => (n === i ? v : f)) as Text['facts'] })} />
         ))}
       </Group>
       {lines('get')}
@@ -280,8 +282,8 @@ function Fields({ text, errors, onChange, onShow }: FieldsProps) {
           const change = (part: Partial<typeof step>) => onChange({ ...text, steps: text.steps.map((s, n) => (n === i ? { ...s, ...part } : s)) as Text['steps'] })
           return (
             <div key={i} className="grid gap-3" onFocus={(e) => { e.stopPropagation(); onShow(`.wp-step[data-step="${i + 1}"]`) }}>
-              <Counted label={`Stap ${i + 1}, titel`} value={step.title} max={MAX.stepTitle} error={errors[`text.steps.${i}.title`]} onChange={(title) => change({ title })} />
-              <Counted label={`Stap ${i + 1}, tekst`} value={step.text} max={MAX.stepText} rows={5} error={errors[`text.steps.${i}.text`]} onChange={(t) => change({ text: t })} />
+              <Counted busy={busy} label={`Stap ${i + 1}, titel`} value={step.title} max={MAX.stepTitle} error={errors[`text.steps.${i}.title`]} onChange={(title) => change({ title })} />
+              <Counted busy={busy} label={`Stap ${i + 1}, tekst`} value={step.text} max={MAX.stepText} rows={5} error={errors[`text.steps.${i}.text`]} onChange={(t) => change({ text: t })} />
             </div>
           )
         })}
@@ -304,7 +306,7 @@ function Group({ title, help, show, onShow, children }: { title: string; help?: 
 /** One line on the page is one line here: Enter would only make a hole in the layout. */
 const noEnter = (e: KeyboardEvent) => { if (e.key === 'Enter') e.preventDefault() }
 
-function Counted({ label, value, max, rows = 2, error, onChange }: { label: string; value: string; max: number; rows?: number; error?: string; onChange: (value: string) => void }) {
+function Counted({ label, value, max, rows = 2, error, busy, onChange }: { label: string; value: string; max: number; rows?: number; error?: string; busy: boolean; onChange: (value: string) => void }) {
   const id = useId()
   return (
     <div className="grid min-w-0 flex-1 gap-1">
@@ -313,7 +315,7 @@ function Counted({ label, value, max, rows = 2, error, onChange }: { label: stri
         <span id={`${id}-count`} className="pt-meta" data-full={value.length >= max || undefined}><span className="sr-only">Tekens: </span>{value.length} / {max}</span>
       </div>
       <textarea
-        id={id} className="p-input ds-grow" rows={rows} maxLength={max} value={value} aria-invalid={!!error} aria-describedby={`${id}-count${error ? ` ${id}-error` : ''}`}
+        id={id} className="p-input ds-grow" rows={rows} maxLength={max} value={value} readOnly={busy} aria-invalid={!!error} aria-describedby={`${id}-count${error ? ` ${id}-error` : ''}`}
         onKeyDown={noEnter} onChange={(e) => onChange(e.target.value.replace(/\s*[\r\n]+\s*/g, ' '))}
       />
       {error && <p id={`${id}-error`} className="pt-error">{error}</p>}

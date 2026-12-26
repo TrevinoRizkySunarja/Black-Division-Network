@@ -4,18 +4,22 @@ import { useAuth } from '../../auth'
 import { Markdown } from '../../Markdown'
 import { formatTime, type DepartmentDetail, type Handbook as Text } from '../../types'
 import { Field, Notice } from '../../ui'
-import { keptWork, useLeaveGuard } from '../../useLeaveGuard'
+import { keptWork, PUT_BACK, throwAway, useLeaveGuard } from '../../useLeaveGuard'
 import { reaches } from '../levels'
 import { sectionApi, useSection } from './section'
 
 const MAX = 20_000
+/** What is being written, and the stamp of the handbook it started from. They belong together: with the stamp of a newer one it would quietly replace that. */
+type Draft = { body: string; from: string | null }
 
 /** How this department works. Everyone reads it; who leads the department writes it, with the result next to it. */
 export function Handbook() {
   const { department, data, level, update } = useSection()
   const place = `handbook:${useAuth().user?.id}:${department}`
   const { handbook } = data
-  const [draft, setDraft] = useState<string | null>(() => (reaches(level, 'lead') ? keptWork<string>(place) : null))
+  const [kept] = useState(() => (reaches(level, 'lead') ? keptWork<Draft>(place) : null))
+  const [draft, setDraft] = useState<Draft | null>(kept)
+  const [back, setBack] = useState(kept !== null)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   /** Somebody else saved while this one was being written: their text, to put next to it. */
@@ -25,7 +29,16 @@ export function Handbook() {
   const button = useRef<HTMLButtonElement>(null)
   const was = useRef(draft !== null)
   const writing = draft !== null
-  useLeaveGuard(place, writing && draft !== (handbook?.body ?? '') ? draft : null)
+  const dirty = writing && draft.body !== (handbook?.body ?? '')
+  const forget = useLeaveGuard(place, dirty ? draft : null)
+
+  function close() {
+    forget()
+    setDraft(null)
+    setTheirs(null)
+    setError(null)
+    setBack(false)
+  }
 
   // Into the text when it opens, back to the button when it closes.
   useEffect(() => {
@@ -36,19 +49,22 @@ export function Handbook() {
   }, [writing])
 
   async function save() {
+    if (!draft) return
     setBusy(true)
     setError(null)
     try {
-      const res = await apiFetch<{ handbook: Text }>(sectionApi(department, '/handbook'), { method: 'PUT', json: { body: draft, updated_at: handbook?.updated_at ?? null } })
+      const res = await apiFetch<{ handbook: Text }>(sectionApi(department, '/handbook'), {
+        method: 'PUT',
+        // Over the text of somebody else only after it was shown.
+        json: { body: draft.body, updated_at: theirs ? theirs.updated_at : draft.from },
+      })
       update((d) => ({ ...d, handbook: res.handbook }))
-      setDraft(null)
-      setTheirs(null)
+      close()
       setSaved(true)
     } catch (err) {
       if (err instanceof ApiError && err.status === 409) {
         try {
           const now = (await apiFetch<DepartmentDetail>(sectionApi(department))).handbook
-          // From here on this text is written over theirs, knowingly.
           update((d) => ({ ...d, handbook: now }))
           setTheirs(now)
           setBusy(false)
@@ -73,10 +89,11 @@ export function Handbook() {
           )}
         </div>
         {reaches(level, 'lead') && !writing && (
-          <button ref={button} type="button" className="p-button-ghost" onClick={() => { setSaved(false); setDraft(handbook?.body ?? '') }}>Handboek bewerken</button>
+          <button ref={button} type="button" className="p-button-ghost" onClick={() => { setSaved(false); setDraft({ body: handbook?.body ?? '', from: handbook?.updated_at ?? null }) }}>Handboek bewerken</button>
         )}
       </div>
       {saved && <Notice>Handboek bewaard.</Notice>}
+      {writing && back && <Notice>{PUT_BACK}</Notice>}
       {writing ? (
         <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void save() }}>
           {theirs && (
@@ -92,22 +109,22 @@ export function Handbook() {
             <div className="grid content-start gap-1.5">
               <Field label="Tekst van het handboek" error={error ?? undefined}>
                 <textarea
-                  ref={field} className="p-input min-h-[28rem] font-mono text-sm! leading-relaxed" value={draft} maxLength={MAX}
-                  onChange={(e) => setDraft(e.target.value)} aria-describedby="handbook-help"
+                  ref={field} className="p-input min-h-[28rem] font-mono text-sm! leading-relaxed" value={draft.body} maxLength={MAX} readOnly={busy}
+                  onChange={(e) => setDraft({ ...draft, body: e.target.value })} aria-describedby="handbook-help"
                 />
               </Field>
               <p id="handbook-help" className="flex flex-wrap justify-between gap-x-4 text-[0.8125rem] text-muted">
                 <span>## voor een kopje, - voor een punt, **vet** voor nadruk.</span>
-                <span className="pt-meta">{draft.length} / {MAX}</span>
+                <span className="pt-meta">{draft.body.length} / {MAX}</span>
               </p>
             </div>
             <section aria-label="Voorbeeld" className="p-card max-h-[34rem] overflow-y-auto" tabIndex={0}>
-              {draft.trim() ? <Markdown source={draft} level={3} /> : <p className="text-sm text-muted">Hier zie je hoe het eruitziet.</p>}
+              {draft.body.trim() ? <Markdown source={draft.body} level={3} /> : <p className="text-sm text-muted">Hier zie je hoe het eruitziet.</p>}
             </section>
           </div>
           <div className="flex flex-wrap gap-2">
-            <button type="submit" className="p-button" disabled={busy || !draft.trim()}>{busy ? 'Bezig…' : theirs ? 'Toch mijn tekst bewaren' : 'Handboek bewaren'}</button>
-            <button type="button" className="p-button-ghost" disabled={busy} onClick={() => { setDraft(null); setError(null); setTheirs(null) }}>Annuleer</button>
+            <button type="submit" className="p-button" disabled={busy || !draft.body.trim()}>{busy ? 'Bezig…' : theirs ? 'Toch mijn tekst bewaren' : 'Handboek bewaren'}</button>
+            <button type="button" className="p-button-ghost" disabled={busy} onClick={() => { if (!dirty || throwAway()) close() }}>Annuleer</button>
           </div>
         </form>
       ) : handbook?.body.trim() ? (

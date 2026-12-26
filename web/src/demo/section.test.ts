@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from 'vitest'
-import type { Company, DepartmentDetail, Item, Knowledge, Member, Paginated, SitePage, User } from '../portal/types'
+import type { Company, DeletedItem, DepartmentDetail, Item, Knowledge, Member, Paginated, SitePage, User } from '../portal/types'
 import { builtInText } from '../worlds/text'
 import { WORLDS } from '../worlds/worlds'
 import { demoFetch, resetDemo } from './demoApi'
@@ -29,7 +29,11 @@ it('moves, adds, deletes and restores a card in memory', async () => {
   expect(added.data).toMatchObject({ file: { name: 'plan.txt', size: 1 }, status: 'busy', updated_at: NOW.toISOString() })
   await demoFetch(`/api/departments/ads/items/${first.id}`, 'DELETE')
   expect((await items()).some((i) => i.id === first.id)).toBe(false)
+  const gone = async (key: string) => (await get<{ data: DeletedItem[] }>(`/api/departments/${key}/items?deleted=1`)).data
+  expect(await gone('ads')).toMatchObject([{ id: first.id, deleted_at: expect.any(String) }])
+  expect(await gone('books')).toEqual([])
   await demoFetch(`/api/departments/ads/items/${first.id}/restore`, 'POST')
+  expect(await gone('ads')).toEqual([])
   expect((await items()).some((i) => i.id === first.id)).toBe(true)
   resetDemo()
   expect((await items()).find((i) => i.id === first.id)?.status).toBe(first.status)

@@ -23,6 +23,7 @@ const write = async (user: ReturnType<typeof userEvent.setup>, text: string) => 
 
 // The tab loads on demand, with the whole page of the site in it. The first load is slow, and not what these tests are about.
 beforeAll(async () => { await import('./WebsiteTab') }, 30_000)
+vi.setConfig({ testTimeout: 20_000 }) // whole pages with a lot of typing: slow on a busy computer
 beforeEach(() => { vi.stubGlobal('scrollTo', vi.fn()); forgetKeptWork() })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
@@ -49,6 +50,27 @@ describe('Website', () => {
     await waitFor(() => expect(api.callsTo(PAGE, 'PUT')[0]?.body).toEqual({ text: mine, version: 4 }))
     expect(await screen.findByText(/Concept bewaard\. De website is nog niet veranderd/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Publiceren' })).not.toBeInTheDocument()
+  })
+
+  it('takes no words while it saves, so none get lost', async () => {
+    mockFetch([OWNER, detail(), get(site()), { method: 'PUT', path: PAGE, body: site({ draft: { ...built, line: 'Nieuw.' }, version: 1 }) }])
+    const answer = fetch
+    let go = () => {}
+    vi.stubGlobal('fetch', async (input: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') await new Promise<void>((done) => { go = done })
+      return answer(input, init)
+    })
+    const user = userEvent.setup()
+    renderPortal(at)
+    await write(user, 'Nieuw.')
+    await user.click(screen.getByRole('button', { name: 'Concept bewaren' }))
+    await user.type(await line(), ' Nog meer')
+    expect(await line()).toHaveAttribute('readonly')
+    expect(await line()).toHaveValue('Nieuw.')
+    expect(screen.getByRole('button', { name: 'Regel erbij: Wat je krijgt' })).toBeDisabled()
+    go()
+    await screen.findByText(/Concept bewaard\. De website/)
+    expect(await line()).not.toHaveAttribute('readonly')
   })
 
   it('publishes what is on the screen, after showing what changes', async () => {

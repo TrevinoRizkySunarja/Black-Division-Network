@@ -48,3 +48,18 @@ export function webAddress(url: string | null): URL | null {
     return null
   }
 }
+
+const withoutExtension = (name: string) => name.replace(/\.[^.]+$/, '').slice(0, 160)
+/** A card that is being made. The board holds it, so it can go to another column with everything in it. */
+export type NewItem = { status: ItemStatus; kind: ItemKind; title: string; body: string; url: string; file: File | null; /** Why the last file cannot go on the board. */ problem?: string }
+export const newItem = (status: ItemStatus): NewItem => ({ status, kind: 'note', title: '', body: '', url: '', file: null })
+export const isWritten = (d: NewItem) => !!(d.title || d.body || d.url || d.file)
+/** The file goes in; what was written stays. Only an empty title, or the name of the file before, is filled in. */
+export function withFile(d: NewItem, file: File): NewItem {
+  const problem = fileProblem(file) ?? undefined
+  const named = !d.title || (d.file && d.title === withoutExtension(d.file.name))
+  return { ...d, kind: 'file', file: problem ? null : file, problem, title: named ? withoutExtension(file.name) : d.title }
+}
+
+/** Where a changed card waits when somebody leaves before it is saved. */
+export const editPlace = (user: number | undefined, department: string, id: number) => `item:${user}:${department}:${id}`

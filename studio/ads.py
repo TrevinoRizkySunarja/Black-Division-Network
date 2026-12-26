@@ -113,7 +113,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((.3, -7.4, .4), (.08, 0, -.02), 62, 2.6, (-.1, -.5, 0), (0, -.13))
         else:
-            c = camera((.5, -6.7, .35), (0, 0, 0), 62, 2.6, (-.1, -.5, 0), (-.16 if shot == 'cover' else 0, 0))
+            c = camera((.5, -6.7, .35), (0, 0, 0), 62, 2.6, (-.1, -.5, 0), (-.16, 0))
             if shot == 'loop':
                 sway(c, (0, 0, 0), 11)
     elif shot == 'step-1':  # five angles; the one without proof falls away

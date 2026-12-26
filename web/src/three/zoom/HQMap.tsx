@@ -1,4 +1,5 @@
 import { memo } from 'react'
+import { WORLDS } from '../../worlds/worlds'
 import { towerStatus, type AgentDot, type HQState, type StripStatus } from '../hq/state'
 import {
   CORE, CORE_HEIGHT, DECKS, DEPARTMENTS, TOWER_HEIGHTS, deckLift, towerAngle, towerPosition, type DeptKey,
@@ -44,6 +45,7 @@ const FILL: Record<StripStatus, string> = {
   needs_tool: 'var(--bd-status-needs-tool)',
   off: 'var(--bd-status-locked)',
 }
+const ACCENT = Object.fromEntries(WORLDS.map((w) => [w.key, w.accent])) as Record<DeptKey, string>
 const TOP = 'color-mix(in srgb, var(--bd-line-strong), var(--bd-raised) 30%)'
 const LIT = 'var(--bd-line)'
 const SHADE = 'var(--bd-raised)'
@@ -94,7 +96,7 @@ function Tower({ dept, name, at, state, lit }: { dept: DeptKey; name: string; at
           </g>
         )
       })}
-      <circle cx={lx} cy={ly - 0.05} r=".13" fill={FILL[status]} />
+      <circle cx={lx} cy={ly - 0.05} r=".13" fill={state.shut?.[dept] ? FILL.off : state.colours ? ACCENT[dept] : FILL[status]} />
       {(state.pending?.[dept] ?? 0) > 0 && <circle cx={lx} cy={ly - 0.05} r=".26" fill="none" stroke="var(--bd-warn)" strokeWidth=".06" />}
       <text x={lx} y={ly - 0.5} textAnchor="middle" fontSize=".34" fontWeight="600" fill="var(--bd-text)" className="hidden font-display @3xl:block">
         {name}

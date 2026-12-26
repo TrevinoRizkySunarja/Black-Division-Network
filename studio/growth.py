@@ -141,7 +141,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-2.4, -7.6, 1.5), (0, 0, 0), 60, 1.4, (-.5, -.5, 0), (0, -.13))
         else:
-            c = camera((-2.0, -6.6, 1.3), (0, 0, 0), 60, 1.4, (-.5, -.5, 0), (-.2 if shot == 'cover' else 0, 0))
+            c = camera((-2.0, -6.6, 1.3), (0, 0, 0), 60, 1.4, (-.5, -.5, 0), (-.2, 0))
             if shot == 'loop':
                 sway(c, (0, 0, 0), 10)
     elif shot == 'step-1':  # reading what is already there: the lens over your own papers

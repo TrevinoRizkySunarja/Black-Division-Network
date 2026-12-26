@@ -202,7 +202,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-5.2, -7.2, 2.5), (.25, .1, .1), 60, 1.8, (-.2, -.9, 0), (0, -.13))
         else:
-            c = camera((-4.9, -6.2, 2.3), (.3, .1, .1), 58, 1.8, (-.2, -.9, 0), (-.13 if shot == 'cover' else 0, 0))
+            c = camera((-4.9, -6.2, 2.3), (.3, .1, .1), 58, 1.8, (-.2, -.9, 0), (-.13, 0))
             if shot == 'loop':
                 sway(c, (.3, .1, .1), 9)
     elif shot == 'step-1':  # one task out of the many: a table of dim cards, one lifted into the light

@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { DECKS, DEPARTMENTS } from '../layout'
 import { MAT, color, glow } from '../materials'
-import { createDetail, drawDetail } from './detail'
+import { createDetail } from './detail'
 import plan from './plan.json'
 
 const N = DEPARTMENTS.length
@@ -21,12 +21,21 @@ export function createWorld() {
     detail, moon, depth,
     /** the model is there */
     arrived: false,
+    /** every shader and the surfaces are there; before that nothing is drawn */
+    awake: false,
+    surfaces: Promise.resolve(false),
+    /** scenes of their own, with shaders that have to be made as well */
+    apart: new Set<THREE.Scene>(),
+    /** holds the whole base */
+    root: null as THREE.Group | null,
     uniforms: {
       uDetail: { value: detail.texture },
       uTime: { value: 0 },
       uDawn: { value: 0 },
       /** 0..1: the base comes out of the dark once its model is there */
       uArrive: { value: 0 },
+      /** 0..1: sky and water, a moment earlier */
+      uWake: { value: 0 },
       uMoonDir: { value: new THREE.Vector3(0, 1, 0) },
       uMoonColor: { value: new THREE.Color() },
       uRimColor: { value: new THREE.Color() },
@@ -57,7 +66,6 @@ export function createWorld() {
       uLampCone: { value: plan.lamps.map((l) => new THREE.Vector2(Math.cos((l.angle * Math.PI) / 180), l.power)) },
       uWarm: { value: glow(MAT.floorLight.emissive, MAT.floorLight.glow) },
     },
-    draw: (gl: THREE.WebGLRenderer) => drawDetail(gl, detail),
     dispose() {
       detail.dispose()
       depth.depthTexture?.dispose()
@@ -65,6 +73,21 @@ export function createWorld() {
       moon.dispose()
     },
   }
+}
+
+/**
+ * Makes the shaders of `what` in the background, for the kind of buffer the base is drawn into: a mirror, the film or
+ * the composer, never straight to the screen. Lights count, so the hidden root is visible for this one moment.
+ */
+export function compileFor(world: World, gl: THREE.WebGLRenderer, target: THREE.WebGLRenderTarget, what: THREE.Object3D, camera: THREE.Camera, scene?: THREE.Scene): Promise<unknown> {
+  const before = gl.getRenderTarget()
+  const shown = world.root?.visible ?? true
+  if (world.root) world.root.visible = true
+  gl.setRenderTarget(target)
+  const made = gl.compileAsync(what, camera, scene)
+  gl.setRenderTarget(before)
+  if (world.root) world.root.visible = shown
+  return made.catch(() => null)
 }
 
 /** How many lamps the lists above hold, for the shaders. */

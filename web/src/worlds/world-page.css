@@ -9,7 +9,8 @@
   --soft: #c9c4b9;
   --paper: var(--l);
   --pad: max(var(--bd-gutter), env(safe-area-inset-left), env(safe-area-inset-right));
-  --side: max(var(--pad), calc((100vw - 88rem) / 2));
+  /* every page starts at the logo, also in a wide window */
+  --side: var(--pad);
   overflow-x: clip;
   background: var(--ink);
   color: var(--bone);
@@ -55,6 +56,7 @@
 .wp-step[data-step='1'] { --lamp: 72%; }
 .wp-step[data-step='2'] { --lamp: 28%; }
 .wp-step[data-step='3'] { --lamp: 58%; }
+.wp-layer { position: absolute; inset: 0; }
 .wp-scene :is(img, video) {
   position: absolute;
   inset: 0;
@@ -75,14 +77,10 @@
   padding: 6rem var(--side) clamp(5.5rem, 12vh, 8rem);
 }
 .wp-hero .wp-scene { z-index: -2; }
-/* the moving picture comes up over the still one, never as a jump */
-.wp-hero video {
-  opacity: 0;
-  transition: opacity 900ms linear 500ms;
-  transform: translateX(calc(var(--over, 0) * max(100vw, 177.78svh)));
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%);
-  mask-image: linear-gradient(90deg, transparent, #000 26%);
-}
+/* with a mouse the picture follows it a little (ui/heroLayer.ts), so there is more of it than the window shows: film/cover.ts */
+@media (hover: hover) and (pointer: fine) and (min-width: 768px) { .wp-hero .wp-layer { inset: -1.5%; } }
+/* the moving picture starts on the still one: it only has to come up */
+.wp-hero video { opacity: 0; transition: opacity 350ms linear; }
 .wp-hero video[data-playing] { opacity: 1; }
 .wp-hero::after {
   content: '';
@@ -91,24 +89,6 @@
   z-index: -1;
   background: linear-gradient(transparent, rgb(8 8 7 / 0.72) 55%, var(--ink));
 }
-.wp-word {
-  position: absolute;
-  top: clamp(5rem, 11vh, 8rem);
-  left: 0;
-  right: 0;
-  z-index: -1;
-  display: flex;
-  justify-content: center;
-  gap: 0.28em;
-  /* the same limits as in the film (film/word.ts): 62% of the width and 24% of the height, 86% on a phone */
-  font-size: min(calc(var(--fit, 84) * 1vw / var(--all)), 30vh);
-  line-height: 0.82;
-  color: var(--l);
-  opacity: 0.92;
-  mix-blend-mode: soft-light;
-  white-space: nowrap;
-}
-@media (max-aspect-ratio: 9/10) { .wp-word { flex-direction: column; align-items: center; gap: 0; font-size: min(calc(116vw / var(--len)), 15vh); } }
 @media (min-width: 900px) {
   .wp-hero::after { inset: 0; background: linear-gradient(transparent 74%, var(--ink)), linear-gradient(68deg, rgb(8 8 7 / 0.86) 12%, rgb(8 8 7 / 0.45) 36%, transparent 58%); }
 }
@@ -478,12 +458,10 @@
 @keyframes wp-approach { from { scale: 1.16; } to { scale: 1; } }
 @keyframes wp-flood { from { clip-path: inset(0 10% 12% round 4rem); } to { clip-path: inset(0 0 0 round 0); } }
 @keyframes wp-show { from { opacity: 0; } to { opacity: 1; } }
-@keyframes wp-away { to { translate: 0 -22%; opacity: 0; } }
 @supports (animation-timeline: view()) {
   .wp-step .wp-scene :is(img, video), .wp-step .wp-scene[data-empty]::before { animation: wp-approach linear both; animation-timeline: view(); animation-range: entry 0% cover 60%; }
   .wp-get { view-timeline: --flood; animation: wp-flood linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
   .wp-get > * { animation: wp-show linear both; animation-timeline: --flood; animation-range: entry 20% entry 55%; }
-  .wp-hero .wp-word { animation: wp-away linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
 }
 
 /* in the portal: the page as it will be, standing still */

@@ -5,6 +5,7 @@ import { DECKS, DEPARTMENTS, clamp01, deckLift, ramp, towerPosition, type DeptKe
 import { MAT, STATUS } from '../materials'
 import { useStage } from '../stageContext'
 import { BASE_QUALITY, deviceTier } from './quality'
+import { drawDetail } from './detail'
 import { towerStatus, type HQState } from './state'
 import { createWorld, type World } from './world'
 
@@ -40,8 +41,9 @@ export function useHQFrame(state: HQState): { frame: FrameRef; world: World } {
   const world = useMemo(createWorld, [])
   // drawn in the effect that also throws it away: React runs both twice while developing
   useLayoutEffect(() => {
-    world.draw(gl)
-    return () => world.dispose()
+    let gone = false
+    world.surfaces = drawDetail(gl, world.detail, () => gone)
+    return () => { gone = true; world.dispose() }
   }, [world, gl])
   const own = useMemo(deviceTier, [])
   const ref = useRef<HQFrame>({
@@ -85,7 +87,11 @@ export function useHQFrame(state: HQState): { frame: FrameRef; world: World } {
     f.quality = Math.min(BASE_QUALITY.length - 1, Math.max(0, f.state.quality ?? own))
     const dt = Math.min(delta, 0.1)
     if (!reducedMotion) f.time += dt
-    if (world.arrived && u.uArrive.value < 1) {
+    if (world.awake && u.uWake.value < 1) {
+      u.uWake.value = reducedMotion ? 1 : Math.min(1, u.uWake.value + dt / 0.6)
+      invalidate()
+    }
+    if (world.awake && world.arrived && u.uArrive.value < 1) {
       u.uArrive.value = reducedMotion ? 1 : Math.min(1, u.uArrive.value + Math.min(delta, 0.4) / ARRIVAL)
       invalidate()
     }
@@ -93,7 +99,7 @@ export function useHQFrame(state: HQState): { frame: FrameRef; world: World } {
     f.open = focus ? clamp01(openness) : 0
     for (let d = 0; d < DECKS; d++) f.lift[d] = deckLift(f.open, d)
     DEPARTMENTS.forEach(({ key }, i) => { f.dim[i] = focus && key !== focus ? f.open : 0 })
-    const key = `${focus}|${f.open.toFixed(4)}|${dawn.toFixed(4)}|${world.arrived}|${f.quality}`
+    const key = `${focus}|${f.open.toFixed(4)}|${dawn.toFixed(4)}|${world.arrived}|${world.awake}|${f.quality}`
     if (key !== shadowKey.current) {
       shadowKey.current = key
       gl.shadowMap.needsUpdate = true
@@ -123,13 +129,16 @@ function tell({ uniforms: u }: World, f: HQFrame, dawn: number, coreFlow: number
   const breathe = 1 + 0.13 * Math.sin((time * Math.PI * 2) / 2.4)
   const pulse = 0.5 + 0.5 * Math.sin((time * Math.PI * 2) / 1.6)
   DEPARTMENTS.forEach(({ key }, i) => {
-    u.uActive.value[i] = there * clamp01(state.activation[key] ?? 0)
+    const shut = state.shut?.[key] ?? false
+    u.uActive.value[i] = shut ? 0 : there * clamp01(state.activation[key] ?? 0)
     u.uTrim.value[i] = state.focus === key ? MAT.trim.focus : f.hover === key ? MAT.trim.hover : 0
     u.uPending.value[i] = (state.pending?.[key] ?? 0) > 0
       ? MAT.pending.low + (MAT.pending.high - MAT.pending.low) * pulse
       : 0
     const status = towerStatus(state.agents?.[key])
-    if (state.colours) u.uStrip.value[i].set(WORLDS[i].accent).multiplyScalar(3.2)
+    // without power a strip still shows a trace of its paint
+    if (shut) u.uStrip.value[i].set(STATUS.off.color).multiplyScalar(6 * there)
+    else if (state.colours) u.uStrip.value[i].set(WORLDS[i].accent).multiplyScalar(3.2)
     else {
       u.uStrip.value[i]
         .set(STATUS[status].color)

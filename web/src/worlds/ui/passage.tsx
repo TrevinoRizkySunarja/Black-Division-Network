@@ -1,7 +1,7 @@
 import { flushSync } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { prefersReducedMotion } from '../../three/motion'
-import { usesPhone } from '../film/cover'
+import { roomNow, usesPhone } from '../film/cover'
 import type { Film } from '../film/store'
 import { DIVE } from '../film/store'
 import { placeOf } from '../film/visit'
@@ -72,7 +72,7 @@ export const comingFrom = () => coming
 
 /* ------------------------------------------------------------------ the copy */
 
-type Copy = { root: HTMLElement; veil: HTMLElement; scene: HTMLElement; ready: Promise<HTMLImageElement>; word: HTMLElement; title: HTMLElement; rest: HTMLElement[]; hero: HTMLElement; remove: () => void }
+type Copy = { root: HTMLElement; veil: HTMLElement; scene: HTMLElement; ready: Promise<HTMLImageElement>; layer: HTMLElement; title: HTMLElement; rest: HTMLElement[]; hero: HTMLElement; remove: () => void }
 
 async function copy(key: WorldKey): Promise<Copy> {
   const { WorldHero, actionsOf, colours } = await hero()
@@ -101,10 +101,13 @@ async function copy(key: WorldKey): Promise<Copy> {
   const holder = document.createElement('div')
   scene.after(holder)
   holder.className = 'wp-scene'
+  const layer = document.createElement('div')
+  layer.className = 'wp-layer'
+  holder.append(layer)
   scene.remove()
-  const ready = picture(key).then((img) => { holder.replaceChildren(img); return img })
+  const ready = picture(key).then((img) => { layer.replaceChildren(img); return img })
   return {
-    root, veil: get('.passage-veil'), hero: get('.wp-hero'), scene: holder, ready, word: get('.wp-word'), title: get('h1'),
+    root, veil: get('.passage-veil'), hero: get('.wp-hero'), scene: holder, layer, ready, title: get('h1'),
     rest: [...root.querySelectorAll<HTMLElement>('.wp-status, .wp-line, .wp-actions')],
     remove: () => { root.remove(); window.setTimeout(() => react.unmount()) },
   }
@@ -147,7 +150,7 @@ export async function rehearse(key: WorldKey) {
     const over = await copy(key)
     over.root.style.opacity = '0.004'
     await atMost(3000, over.ready)
-    const parts = [over.scene, over.title, over.word, ...over.rest]
+    const parts = [over.scene, over.title, ...over.rest]
     parts.forEach((el) => play(el, { opacity: 0.5, transform: 'scale(1.01)' }, { opacity: 0.9, transform: 'none' }, 120))
     fade(over.hero, 0.5, 1, 120, 0, '::after')
     await wait(140)
@@ -172,7 +175,7 @@ export async function enterWorld(key: WorldKey, way: WayIn, change: () => void):
     const film = !still && stage && stage.state.layer.scene === key && !stage.cut && !stage.state.transition ? stage : null
     film?.dive(key)
     over = await copy(key)
-    const { scene, word, title, rest, veil, ready } = over
+    const { scene, title, rest, veil, ready } = over
     if (still) {
       over.root.style.opacity = '0'
       await atMost(1500, ready)
@@ -180,7 +183,6 @@ export async function enterWorld(key: WorldKey, way: WayIn, change: () => void):
     } else {
       const from = film ? DIVE * 1000 : 420
       fade(over.hero, 0, 1, from * 0.8, 0, '::after')
-      fade(word, 0, 0.92, 260, from)
       rest.forEach((el, i) => play(el, { opacity: 0, transform: 'translateY(0.75rem)' }, { opacity: 1, transform: 'none' }, 300, from * 0.6 + i * 60))
       if (way.title) fly(way.title, title, from + 60, () => film?.hush())
       else { film?.hush(); fade(title, 0, 1, 260, from * 0.5) }
@@ -220,7 +222,7 @@ function grow(door: Element, { veil, scene, ready }: Copy, duration: number) {
     // object-fit: cover, in the door and in the window
     const ratio = image.naturalWidth / image.naturalHeight || w / h
     const wide = (bw: number, bh: number) => Math.max(bw, bh * ratio)
-    const scale = wide(r.width, r.height) / wide(w, h)
+    const scale = wide(r.width, r.height) / wide(w, h) / roomNow()
     play(image, { transform: `translate(${r.left + r.width / 2 - w / 2}px, ${r.top + r.height / 2 - h / 2}px) scale(${scale})` }, { transform: 'none' }, duration, 0, THROUGH)
   }, () => {})
   fade(veil, 0, 1, duration * 0.6)
@@ -259,19 +261,21 @@ async function backToFilm(key: WorldKey, change: () => void): Promise<void> {
     const still = prefersReducedMotion()
     const atTop = window.scrollY < 2
     over = await copy(key)
-    const { hero: top, scene, word, title, rest, veil, ready } = over
+    const { hero: top, scene, layer, title, rest, veil, ready } = over
     over.root.style.opacity = '0'
     if (still) {
       over.root.replaceChildren(veil)
       await fade(over.root, 0, 1, 150).finished
     } else {
-      const gone = [title, word, ...rest]
+      const gone = [title, ...rest]
       if (atTop) {
-        // the page may show its moving picture, so the still one comes over it
+        // the page may show its moving picture, so the still one comes over it, in the same place
+        const moved = document.querySelector<HTMLElement>('#root .wp-hero .wp-layer')?.style.transform
+        if (moved) play(layer, { transform: moved }, { transform: 'translate3d(0, 0, 0)' }, 320, 60)
         await atMost(400, ready)
         await frames(1)
         fade(over.root, 0, 1, 110)
-        gone.forEach((el) => fade(el, el === word ? 0.92 : 1, 0, 150, 60))
+        gone.forEach((el) => fade(el, 1, 0, 150, 60))
         fade(top, 1, 0, 200, 60, '::after')
         await wait(230)
       } else {

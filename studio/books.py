@@ -154,7 +154,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-2.0, -9.2, 3.0), (.25, 0, .55), 62, 1.6, (0, -.3, 0), (0, -.13))
         else:
-            c = camera((-3.0, -9.0, 3.3), (.2, 0, .6), 62, 1.6, (0, -.3, 0), (-.15 if shot == 'cover' else 0, 0))
+            c = camera((-3.0, -9.0, 3.3), (.2, 0, .6), 62, 1.6, (0, -.3, 0), (-.15, 0))
             if shot == 'loop':
                 sway(c, (.2, 0, .6))
     elif shot == 'step-1':  # the manuscript: loose pages, a pencil, and a pile that is not a book yet

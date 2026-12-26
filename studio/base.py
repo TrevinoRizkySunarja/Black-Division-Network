@@ -99,10 +99,11 @@ def rock(k):
     for (i, j), (x, z, h, flat) in H.items():
         o = i % 2
         ring = [(0, 1), (1, o), (1, o - 1), (0, -1), (-1, o - 1), (-1, o)]  # clockwise from +z
-        r = R * k.r.uniform(1.02, 1.05)  # a little too wide, so no light comes through between two
+        # all a little too wide, so no light comes through between two, and all as wide as each other: a wall that
+        # stands out a few centimetres would catch the low light as a bright line
+        r = R * 1.03
         tilt = (0, 0) if flat else (k.r.uniform(-.1, .1), k.r.uniform(-.1, .1))
-        turn = k.r.uniform(-.012, .012)
-        P = [(math.sin(rad(60 * q + 30) + turn) * r, math.cos(rad(60 * q + 30) + turn) * r) for q in range(6)]
+        P = [(math.sin(rad(60 * q + 30)) * r, math.cos(rad(60 * q + 30)) * r) for q in range(6)]
         ch = .035
         top = [(x + a, h + a * tilt[0] + b * tilt[1] - ch, z + b) for a, b in P]
         inner = [(x + a * .9, h + (a * tilt[0] + b * tilt[1]) * .9, z + b * .9) for a, b in P]
@@ -122,8 +123,7 @@ def rock(k):
             pts, last = [], None
             for s in range(seg + 1):
                 t = s / seg
-                off = 1 if s in (0, seg) else k.r.uniform(1, 1.06)  # only ever outwards, for the same reason
-                pts += [(x + (p[0] - x) * off, p[1] + (low - p[1]) * t, z + (p[2] - z) * off) for p in (a, b)]
+                pts += [(p[0], p[1] + (low - p[1]) * t, p[2]) for p in (a, b)]
             k.add(pts, [(2 * s, 2 * s + 1, 2 * s + 3, 2 * s + 2) for s in range(seg)], ROCK, centre=c)
 
     # two dark sheets inside the rock: whatever still shows between two columns is black, never sky

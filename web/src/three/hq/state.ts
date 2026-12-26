@@ -29,6 +29,8 @@ export type HQState = {
   pulse?: DeptKey | null
   /** every status strip in the colour of its own world, for the public site; without it the strips show status */
   colours?: boolean
+  /** departments that are locked for this person: no light of their own */
+  shut?: Partial<Record<DeptKey, boolean>>
   /** 0..1, the names in the scene; left out they are on */
   names?: number
   /** tier of the film (worlds/film/quality.ts); left out the device decides */

@@ -115,7 +115,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-2.9, -6.9, 1.9), (.05, .2, -.15), 58, 1.6, (0, -.3, -.3), (0, -.12))
         else:
-            c = camera((-3.3, -7.2, 2.1), (.1, .1, -.32), 54, 1.6, (0, -.3, -.3), (-.16 if shot == 'cover' else 0, 0))
+            c = camera((-3.3, -7.2, 2.1), (.1, .1, -.32), 54, 1.6, (0, -.3, -.3), (-.16, 0))
             if shot == 'loop':
                 sway(c, (.1, .1, -.32), 9)
     elif shot == 'step-1':  # everything comes together on one pile

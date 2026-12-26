@@ -29,6 +29,7 @@ export default function CompanyExplorer({ departments }: { departments: Company[
 
   const keys = departments.filter((d) => d.access).map((d) => d.key).filter(isDept).join()
   const locked = departments.filter((d) => !d.access).map((d) => d.key).join()
+  const shut = useMemo(() => locked.split(',').filter(isDept), [locked])
   useEffect(() => {
     let cancelled = false
     Promise.all(
@@ -73,7 +74,7 @@ export default function CompanyExplorer({ departments }: { departments: Company[
     )
   }
   if (!agents) return <HeadquartersWait />
-  return <DepartmentExplorer agents={agents} pending={pending} initial={isDept(asked) ? asked : null} onChange={onChange} renderPanel={panel} className="pt-hq" />
+  return <DepartmentExplorer agents={agents} pending={pending} locked={shut} initial={isDept(asked) ? asked : null} onChange={onChange} renderPanel={panel} className="pt-hq" />
 }
 
 /** A department this person has no level for. */

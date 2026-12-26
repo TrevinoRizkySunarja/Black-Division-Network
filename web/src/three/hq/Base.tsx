@@ -7,7 +7,7 @@ import { createBaseMaterial, createBaseShadow } from './baseMaterial'
 import type { FrameRef } from './frame'
 import { BASE_QUALITY } from './quality'
 import type { Mirror } from './useReflection'
-import type { World } from './world'
+import { compileFor, type World } from './world'
 
 type Props = {
   frame: FrameRef
@@ -36,17 +36,12 @@ export const Base = memo(function Base({ frame, world, deck, geometry, onSelect,
     parts.shadow.dispose()
   }, [parts])
 
-  // The shader is made next to the picture, not in it: the water and the sky keep moving meanwhile. It is drawn into
-  // a mirror and into the film or the composer, never straight to the screen, and it is made for that.
+  // The shader is made next to the picture, not in it: the water and the sky keep moving meanwhile.
   const mesh = useRef<THREE.Mesh>(null)
   useEffect(() => {
     if (!geometry || !mesh.current) return
     let gone = false
-    const before = gl.getRenderTarget()
-    gl.setRenderTarget(deck.target)
-    const made = gl.compileAsync(mesh.current, camera, scene)
-    gl.setRenderTarget(before)
-    void made.catch(() => null).then(() => {
+    void compileFor(world, gl, deck.target, mesh.current, camera, scene).then(() => {
       if (gone || !mesh.current) return
       mesh.current.visible = true
       world.arrived = true

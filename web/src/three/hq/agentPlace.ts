@@ -23,6 +23,9 @@ export function agentPlace(dept: DeptKey, index: number, total: number, lift: nu
     z: tz - x * Math.sin(a) + z * Math.cos(a),
     /** -1 left, 0 middle, 1 right, as seen from outside */
     side: Math.sign(aside),
+    deck,
+    /** how far from the middle */
+    reach: Math.abs(aside),
     /** 0..1: the node appears once its deck has room */
     shown: ramp(0.6, 1, (lift[deck + 1] - lift[deck]) / DECK_GAP),
   }

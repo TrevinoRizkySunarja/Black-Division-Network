@@ -1,5 +1,5 @@
 import { useFrame, useThree } from '@react-three/fiber'
-import { memo, useEffect, useMemo } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 import { CORE, DEPARTMENTS, WATER_LEVEL } from '../layout'
 import { FOG } from '../materials'
@@ -24,12 +24,14 @@ const TRIANGLE = () => {
 export const Fog = memo(function Fog({ frame, world, geometry }: { frame: FrameRef; world: World; geometry: THREE.BufferGeometry | null }) {
   const gl = useThree((s) => s.gl)
   const { active } = useStage()
+  // steps are part of the shader, so it is made for the tier the scene starts with
+  const [start] = useState(() => BASE_QUALITY[frame.current.state.quality ?? frame.current.quality])
   const parts = useMemo(() => {
     const depthMaterial = createBaseDepth(world)
     const solid = new THREE.Scene()
     const air = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, depthBuffer: false })
     const march = new THREE.ShaderMaterial({
-      depthTest: false, depthWrite: false, defines: { STEPS: 18, SHADOW: 0 },
+      depthTest: false, depthWrite: false, defines: { STEPS: start.fogSteps, SHADOW: start.fogSteps > 12 ? 1 : 0 },
       uniforms: {
         ...world.uniforms,
         tDepth: { value: world.depth.depthTexture }, uShadow: { value: null as THREE.Texture | null }, uShadowMatrix: { value: new THREE.Matrix4() },
@@ -48,7 +50,7 @@ export const Fog = memo(function Fog({ frame, world, geometry }: { frame: FrameR
         uniform vec3 uLampAt[${LAMPS}], uLampTo[${LAMPS}], uPlace[${N}], uStrip[${N}];
         uniform vec2 uLampCone[${LAMPS}];
         uniform float uActive[${N}], uDim[${N}];
-        uniform float uTime, uDawn, uDensity, uLamp, uCore, uBasin, uOpen, uArrive;
+        uniform float uTime, uDawn, uDensity, uLamp, uCore, uBasin, uOpen, uArrive, uWake;
         float drift(vec3 p) {
           float a = texture(uDetail, vec3(p.xz * .032 + vec2(uTime * .0035, uTime * .0012) + p.y * .021, 0.)).a;
           float b = texture(uDetail, vec3(p.xz * .083 - vec2(uTime * .006, -uTime * .003) + p.y * .06, 3.)).b;
@@ -107,7 +109,7 @@ export const Fog = memo(function Fog({ frame, world, geometry }: { frame: FrameR
             vec3 b = p - vec3(-1.5, -.8, 11.6);
             lit += uBasinColor * uBasin * .16 / (.8 + dot(b, b));
             float pass = exp(-density * dt);
-            light += seen * (1. - pass) * lit * (.35 + .65 * uArrive);
+            light += seen * (1. - pass) * lit * (.35 + .65 * uArrive) * uWake;
             seen *= pass;
           }
           gl_FragColor = vec4(light, 1. - seen);
@@ -135,8 +137,14 @@ export const Fog = memo(function Fog({ frame, world, geometry }: { frame: FrameR
     const quad = new THREE.Mesh(triangle, march)
     quad.frustumCulled = false
     scene.add(quad)
-    return { depthMaterial, solid, air, march, lay, scene, triangle, camera: new THREE.OrthographicCamera(), size: new THREE.Vector2() }
-  }, [world])
+    const apart = new THREE.Scene()
+    apart.add(new THREE.Mesh(triangle, march), new THREE.Mesh(triangle, depthMaterial))
+    return { apart, depthMaterial, solid, air, march, lay, scene, triangle, camera: new THREE.OrthographicCamera(), size: new THREE.Vector2() }
+  }, [world, start])
+  useEffect(() => {
+    world.apart.add(parts.apart)
+    return () => { world.apart.delete(parts.apart) }
+  }, [world, parts])
   useEffect(() => () => {
     for (const p of [parts.depthMaterial, parts.air, parts.march, parts.lay, parts.triangle]) p.dispose()
   }, [parts])
@@ -149,7 +157,7 @@ export const Fog = memo(function Fog({ frame, world, geometry }: { frame: FrameR
   }, [geometry, parts])
 
   useFrame(({ camera }) => {
-    if (!active) return
+    if (!active || !world.awake) return
     const f = frame.current
     const quality = BASE_QUALITY[f.quality]
     gl.getDrawingBufferSize(parts.size)

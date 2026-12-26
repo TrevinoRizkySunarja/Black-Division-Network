@@ -4,7 +4,7 @@ import { defaultHQState, towerStatus, type HQState } from '../hq/state'
 import { DECKS, DECK_GAP, DEPARTMENTS, TOWER_HEIGHTS, towerPosition, type DeptKey } from '../layout'
 import { CameraRig, HQScene } from '../lazy'
 import { Stage, prefersReducedMotion } from '../Stage'
-import { DepartmentPanel, type ExplorerAgent } from './DepartmentPanel'
+import { DepartmentPanel, Lock, type ExplorerAgent } from './DepartmentPanel'
 import { HQMap } from './HQMap'
 import { IDLE, focusReducer, opened, openness, wantedKey } from './focusMachine'
 
@@ -12,6 +12,8 @@ type Props = {
   agents: Partial<Record<DeptKey, ExplorerAgent[]>>
   /** approvals waiting, per department */
   pending?: Partial<Record<DeptKey, number>>
+  /** departments this person may not enter: no light in the picture, "op slot" in the list. They open to say why. */
+  locked?: DeptKey[]
   /**
    * The department that is open at the start. A later change is followed too, so a hash or route can drive the
    * explorer (browser back). Changes that come in this way don't call onChange and don't move the focus.
@@ -27,11 +29,12 @@ type Props = {
 
 const ALL_ON = Object.fromEntries(DEPARTMENTS.map((d) => [d.key, 1])) as Record<DeptKey, number>
 const NO_AGENTS: ExplorerAgent[] = []
+const NOTHING_LOCKED: DeptKey[] = []
 /** A press that travels further than this is a drag or a scroll. */
 const TAP = 7.5
 
 /** The base to look into: a picture, a button per department, and a panel for the opened one. */
-export function DepartmentExplorer({ agents, pending, initial = null, onChange, renderPanel, className = '' }: Props) {
+export function DepartmentExplorer({ agents, pending, locked = NOTHING_LOCKED, initial = null, onChange, renderPanel, className = '' }: Props) {
   const [state, dispatch] = useReducer(focusReducer, initial, (key) => (key ? opened(key) : IDLE))
   /** the tower under the pointer, and the button under the pointer or with keyboard focus */
   const [hover, setHover] = useState<DeptKey | null>(null)
@@ -138,6 +141,10 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
     go(key)
   }, [go])
 
+  // The model and its shaders take a moment. Until then the frame is black, and says why.
+  const [arrived, setArrived] = useState(false)
+  const onArrive = useCallback(() => setArrived(true), [])
+
   /** the department in the panel: on a switch the new one is there at once, while the old tower still closes */
   const shown = wanted ?? state.key
   const covered = useCovered(frame, panel, shown !== null)
@@ -145,8 +152,8 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
   // A focused tower that is not open is only outlined and named: exactly what pointing at a button should do.
   const focus = state.key ?? peek
   const hq = useMemo<HQState>(
-    () => ({ ...defaultHQState, toolsLit: 1, coreFlow: 1, activation: ALL_ON, focus, openness: open, agents, pending }),
-    [focus, open, agents, pending],
+    () => ({ ...defaultHQState, toolsLit: 1, coreFlow: 1, activation: ALL_ON, colours: true, shut: Object.fromEntries(locked.map((key) => [key, true])), focus, openness: open, agents, pending }),
+    [focus, open, agents, pending, locked],
   )
   const pose = useMemo(() => (state.key ? towerPose(state.key) : POSES.overview), [state.key])
 
@@ -168,16 +175,16 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
           <Stage
             className="absolute inset-0"
             label="Kaart van de basis met negen afdelingen. Elke afdeling heeft hieronder een eigen knop."
-            fallback={<div className="absolute inset-y-0 left-0" style={{ right: `${covered * 100}%` }}><HQMap state={hq} hover={hover ?? peek} /></div>}
+            fallback={<div className="absolute inset-y-0 left-0" style={{ right: `${covered * 100}%` }}><HQMap state={hq} hover={hover ?? peek} /><Shown then={onArrive} /></div>}
           >
             <CameraRig pose={pose} offset={[-covered / 2, 0]} />
-            <HQScene state={hq} onSelect={onSelect} onHover={setHover} />
+            <HQScene state={hq} onSelect={onSelect} onHover={setHover} onArrive={onArrive} />
             {state.key && open > 0 && <OpenTower dept={state.key} open={open} claim={() => { claimed.current = true }} />}
           </Stage>
           <p
             className={`pointer-events-none absolute bottom-3 left-3 rounded-control bg-panel px-2.5 py-1.5 text-[0.8125rem] text-soft transition-opacity duration-[var(--bd-dur-state)] ${shown ? 'opacity-0' : ''}`}
           >
-            Kies een module, of een afdeling hieronder.
+            {arrived ? 'Kies een module, of een afdeling hieronder.' : 'De kaart wordt geladen. Kies hieronder alvast een afdeling.'}
           </p>
         </div>
         {shown && (
@@ -193,9 +200,15 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
           />
         )}
       </div>
-      <Rail agents={agents} pending={pending} current={wanted} hover={hover} buttons={buttons} go={go} onPeek={setPeek} />
+      <Rail agents={agents} pending={pending} locked={locked} current={wanted} hover={hover} buttons={buttons} go={go} onPeek={setPeek} />
     </div>
   )
+}
+
+/** Tells that the flat map is there. */
+function Shown({ then }: { then: () => void }) {
+  useEffect(then, [then])
+  return null
 }
 
 /** The opened tower is taller than the box HQScene listens on; without this its upper floors count as "outside". */
@@ -260,6 +273,7 @@ function summary(agents: ExplorerAgent[]): string {
 type RailProps = {
   agents: Props['agents']
   pending: Props['pending']
+  locked: DeptKey[]
   current: DeptKey | null
   hover: DeptKey | null
   buttons: React.RefObject<Partial<Record<DeptKey, HTMLButtonElement | null>>>
@@ -268,7 +282,7 @@ type RailProps = {
 }
 
 /** The departments as buttons: the way in for keyboard and screen reader, and the legend of the picture. */
-const Rail = memo(function Rail({ agents, pending, current, hover, buttons, go, onPeek }: RailProps) {
+const Rail = memo(function Rail({ agents, pending, locked, current, hover, buttons, go, onPeek }: RailProps) {
   return (
     <ul
       role="list"
@@ -279,8 +293,9 @@ const Rail = memo(function Rail({ agents, pending, current, hover, buttons, go, 
         const list = agents[key] ?? NO_AGENTS
         const waiting = pending?.[key] ?? 0
         const active = current === key
+        const shut = locked.includes(key)
         return (
-          <li key={key} className="bg-panel">
+          <li key={key} className={shut ? 'bg-ink' : 'bg-panel'}>
             <button
               ref={(el) => { buttons.current[key] = el }}
               type="button"
@@ -290,13 +305,17 @@ const Rail = memo(function Rail({ agents, pending, current, hover, buttons, go, 
               onPointerLeave={() => onPeek(null)}
               onFocus={(e) => { if (!e.currentTarget.hasAttribute('data-quiet') && e.currentTarget.matches(':focus-visible')) onPeek(key) }}
               onBlur={(e) => { e.currentTarget.removeAttribute('data-quiet'); onPeek(null) }}
-              className={`relative flex min-h-14 w-full flex-col justify-center gap-0.5 px-3 py-2 text-left outline-offset-[-3px]! data-quiet:outline-none! transition-colors duration-[var(--bd-dur-hover)] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:origin-left before:bg-signal before:transition-transform before:duration-[var(--bd-dur-state)] before:ease-bd-out hover:bg-raised ${active ? 'bg-raised before:scale-x-100' : 'before:scale-x-0'} ${hover === key ? 'bg-raised' : ''}`}
+              className={`relative flex min-h-14 w-full flex-col justify-center gap-0.5 px-3 py-2 text-left outline-offset-[-3px]! data-quiet:outline-none! transition-colors duration-[var(--bd-dur-hover)] before:absolute before:inset-x-0 before:top-0 before:h-0.5 before:origin-left before:bg-signal before:transition-transform before:duration-[var(--bd-dur-state)] before:ease-bd-out ${active ? 'before:scale-x-100' : 'before:scale-x-0'} ${shut ? 'text-muted hover:text-soft' : `hover:bg-raised ${active || hover === key ? 'bg-raised' : ''}`}`}
             >
-              <span className="text-sm font-medium">{short}</span>{' '}
-              <span className={`flex items-center gap-1.5 text-xs ${waiting ? 'text-warn' : 'text-muted'}`}>
-                <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${waiting ? 'bg-warn' : DOT[towerStatus(list)]}`} />
-                {waiting ? `${waiting} te keuren` : summary(list)}
-              </span>
+              <span className={`text-sm ${shut ? '' : 'font-medium'}`}>{short}</span>{' '}
+              {shut ? (
+                <span className="flex items-center gap-1.5 text-xs"><Lock />op slot</span>
+              ) : (
+                <span className={`flex items-center gap-1.5 text-xs ${waiting ? 'text-warn' : 'text-muted'}`}>
+                  <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${waiting ? 'bg-warn' : DOT[towerStatus(list)]}`} />
+                  {waiting ? `${waiting} te keuren` : summary(list)}
+                </span>
+              )}
             </button>
           </li>
         )

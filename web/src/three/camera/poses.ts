@@ -44,24 +44,25 @@ const IN = {
     [1.9, CORE[0], CORE[1], CORE[2] + 1.15, CORE[0], CORE[1], CORE[2], 52],
   ]),
   tall: channels([
-    [0, -6.2, 2.2, 31, 0.3, 1.9, 0, 40],
-    [0.75, -3.8, 2.1, 22, 0.1, 2.0, 0, 42],
+    // from the right, so the rock with the lone figure stays out of the frame and only water lies under the words
+    [0, 0.7, 2.1, 31, -0.8, 2.2, 0, 41],
+    [0.75, -0.2, 2.0, 22, -0.4, 2.1, 0, 42],
     [1.12, -0.95, 1.65, 10.4, 0, 2.0, -2, 48],
     [1.42, -0.1, 1.98, 1.8, 0, CORE[1], CORE[2], 54],
     [1.9, CORE[0], CORE[1], CORE[2] + 1.15, CORE[0], CORE[1], CORE[2], 60],
   ]),
 }
-/** And out again at first light: seen from the water on the left, slowly moving away. */
+/** And out again at first light: the place of the first shot once more, slowly moving away over the water. */
 const OUT = {
   wide: channels([
-    [-0.7, -9, 2.2, 21, 0.6, 2.2, 0, 34],
-    [0, -14.5, 2.6, 19.5, 0.4, 2.0, 0, 34],
-    [3, -21, 4.6, 17, 0, 1.8, 0, 34],
+    [-0.7, -7.6, 1.3, 23.5, -1.6, 2.7, 0, 34],
+    [0, -9.6, 1.5, 27.5, -2.0, 2.8, 0, 34],
+    [3, -13, 2.6, 36, -2.4, 3.0, 0, 34],
   ]),
   tall: channels([
-    [-0.7, -8, 2.8, 29, 0.3, 1.9, 0, 42],
-    [0, -12.5, 3.2, 28, 0.2, 1.9, 0, 42],
-    [3, -19, 5.2, 26, 0, 1.8, 0, 42],
+    [-0.7, 1.4, 2.0, 27, -0.6, 2.2, 0, 42],
+    [0, 0.4, 2.2, 31, -1.2, 2.4, 0, 42],
+    [3, -2.4, 3.2, 40, -1.6, 2.6, 0, 42],
   ]),
 }
 
@@ -72,7 +73,9 @@ export function filmPose(scene: 'city' | 'dawn', at: number, aspect: number): Po
   const b = tall(at)
   const narrow = clamp01((1.5 - aspect) / 1.04)
   const [px, py, pz, tx, ty, tz, fov] = a.map((v, i) => mix(v, b[i], narrow))
-  return { position: [px, py, pz], target: [tx, ty, tz], fov }
+  // On a short phone the words begin higher. Look down a little there, so the base stays above the sentences.
+  const short = scene === 'city' ? clamp01((aspect - 0.47) / 0.08) * clamp01((0.75 - aspect) / 0.12) * clamp01(1 - at / 0.75) : 0
+  return { position: [px, py, pz], target: [tx, ty - 2.7 * short, tz], fov }
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
@@ -134,7 +137,8 @@ export function fitPose(pose: Pose, aspect: number): Pose {
       dy > 0 ? ty + dy * back * (1 + narrow * whole * 0.4) : pose.position[1],
       tz + dz * back,
     ],
-    target: pose.target,
+    // a little to the right on a tall screen, where the longest names stand
+    target: [tx + narrow * whole * 1.3, ty, tz],
     fov: pose.fov + narrow * mix(5, 16, whole),
   }
 }

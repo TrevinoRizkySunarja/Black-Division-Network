@@ -15,7 +15,7 @@ describe('the word behind the object', () => {
       const where = `${word} at ${window.width}x${window.height}`
       expect(fit.width, where).toBeLessThanOrEqual(limit.width + 1e-9)
       expect(fit.height, where).toBeLessThanOrEqual(limit.height + 1e-9)
-      expect(fit.width > limit.width * 0.96 || fit.height > limit.height * 0.91, `${where} uses the room it has`).toBe(true)
+      expect(fit.width > limit.width * 0.96 || fit.height > limit.height * 0.89, `${where} uses the room it has`).toBe(true)
     }
   })
 

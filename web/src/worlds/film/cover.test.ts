@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { WORLDS } from '../worlds'
-import { COVERS, coverCamera, usesPhone } from './cover'
+import { COVERS, ROOM, coverCamera, usesPhone } from './cover'
 
 describe('the shot of the cover', () => {
   it('has a camera for the wide and the upright picture of every world', () => {
@@ -35,6 +35,11 @@ describe('the shot of the cover', () => {
     const tall = coverCamera('ads', 390, 700, 844)
     const place = (c: typeof fold, y: number, h: number) => ((0.5 + c.shift[1]) * h) + (y / Math.tan((c.fov * Math.PI) / 360)) * (h / 2)
     for (const y of [0, 0.1, -0.2]) expect(place(tall, y, 844)).toBeCloseTo(place(fold, y, 700), 6)
+  })
+
+  it('follows the picture when it is drawn a little larger than the window', () => {
+    const place = (c: ReturnType<typeof coverCamera>, y: number) => c.shift[0] + y / Math.tan((c.fov * Math.PI) / 360)
+    for (const y of [0, 0.1, -0.2]) expect(place(coverCamera('ads', 1440, 900, 900, ROOM), y)).toBeCloseTo(place(coverCamera('ads', 1440, 900), y) * ROOM, 6)
   })
 
   it('uses the upright picture only on a phone held upright', () => {

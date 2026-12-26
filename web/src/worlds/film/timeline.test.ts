@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { WORLDS } from '../worlds'
+import { ramp } from './curve'
 import {
-  EXIT, FILM_LENGTH, WORLD_LENGTH, dockIndex, jumpTargets, progressOf, sceneAt, sceneAtUnit, startOf, transitionFor,
+  EXIT, FILM_LENGTH, TOGETHER_LENGTH, WORLD_LENGTH, dockIndex, jumpTargets, progressOf, sceneAt, sceneAtUnit, startOf, transitionFor,
   type Layer, type SceneState,
 } from './timeline'
 
@@ -130,5 +131,13 @@ describe('timeline', () => {
     expect(jumpTargets(progressOf('trading')).next).toBe(progressOf('together'))
     // halfway through a world, back means the start of this world
     expect(jumpTargets((startOf('ads') + 1.6) / FILM_LENGTH).previous).toBe(progressOf('ads'))
+  })
+
+  it('the last scene always has something to read: the word goes out while the text comes up', () => {
+    for (let w = 0.2; w < TOGETHER_LENGTH - EXIT - 0.12; w += 0.01) {
+      const { layer, text } = sceneAtUnit(startOf('together') + w)
+      const word = layer.object.word * (1 - ramp(0, 0.8, layer.object.recede))
+      expect(word + text.together, `at ${w.toFixed(2)}`).toBeGreaterThan(0.45)
+    }
   })
 })

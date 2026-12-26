@@ -14,7 +14,8 @@ Without a world name it builds all nine. Without an action it makes the model, t
 |---|---|
 | `--glb` | only `hero.glb`, followed by a check through re-import |
 | `--stills` | only the pictures; `--shots cover,step-1` picks some |
-| `--loop` | only `loop.mp4` |
+| `--loop` | only the film: `loop.webm` and `loop.mp4` (then add the world to `web/src/worlds/films.ts`) |
+| `--resume` | with `--loop`: go on with the frames of a film that was stopped halfway |
 | `--draft` | half size, few samples, to a temp folder; never touches `web/public` |
 | `--check` | checks an existing `hero.glb` |
 | `--samples N`, `--preview DIR` | render samples; an extra JPG of each picture |

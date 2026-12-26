@@ -69,6 +69,13 @@ describe('DepartmentExplorer', () => {
     expect(dept(/^Chatbots/)).toHaveAttribute('aria-expanded', 'true')
   })
 
+  it('says op slot for a department without access, and does not call it empty', () => {
+    render(<DepartmentExplorer agents={AGENTS} locked={['ads']} />)
+    expect(dept(/^Advertising/)).toHaveTextContent('op slot')
+    expect(dept(/^Advertising/)).not.toHaveTextContent('geen agents')
+    expect(dept(/^Chatbots/)).not.toHaveTextContent('op slot')
+  })
+
   it('moves focus into the panel, and Escape closes and gives it back to the button', async () => {
     const user = userEvent.setup()
     render(<DepartmentExplorer agents={AGENTS} />)

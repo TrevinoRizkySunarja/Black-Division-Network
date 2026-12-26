@@ -51,7 +51,7 @@ def seam(mat, r=.017, flip=1, inset=-.004):
 def core(P, bright=1.0, scale=1.0):
     """Three glass bulbs in metal collars: the well-known typing dots, as lamps joined by filaments."""
     dark, acc = metal((.06, .062, .055), .26), metal(mix(A, (.9, .85, .6), .3), .22, 'accent', .3)
-    lamp, wire, aura = glow(mix(B, A, .3), 2.4 * bright, 60 * bright, .5), glow(A, .5 * bright, 2 * bright), beam(A, 1.5 * bright)
+    lamp, wire, aura = glow(mix(B, A, .3), 1.5 * bright, 60 * bright, .5), glow(A, .9 * bright, 2 * bright), beam(A, .3 * bright)
     clear = glass(rough=0.0, dispersion=0)
     for i, (x, r) in enumerate(((-.52, .165), (0, .215), (.52, .165))):
         x, r = x * scale, r * scale
@@ -85,7 +85,7 @@ def orbit(P, name, R, tilt, seed=0, squash=.6):
 
 
 def bubble(P, bright=1.0, tint=(.965, .985, .94), flip=1):
-    g = glass(tint, .012, 1.46, .3)
+    g = glass(tint, .004, 1.46, .1)
     P.add('open_1', shell(-1, g, flip))
     P.add('open_2', shell(1, g, flip))
     P.add('hero', seam(metal(mix(A, (.9, .85, .6), .3), .2, 'accent', .3), flip=flip))
@@ -150,7 +150,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-2.3, -7.4, .9), (0, 0, -.05), 60, 1.5, (0, -.4, 0), (0, -.13))
         else:
-            c = camera((-2.5, -6.6, .8), (.05, 0, -.05), 62, 1.5, (0, -.4, 0), (-.15 if shot == 'cover' else 0, 0))
+            c = camera((-2.5, -6.6, .8), (.05, 0, -.05), 62, 1.5, (0, -.4, 0), (-.15, 0))
             if shot == 'loop':
                 sway(c, (.05, 0, -.05), 11)
     elif shot == 'step-1':  # the knowledge base is filled: one glass tablet per subject

@@ -23,6 +23,10 @@ const D = DEPARTMENTS.length
 const T = TOOLS.length
 /** order of the instances: leader lines, departments, tools, agents */
 const COUNT = D + D + T + MAX_AGENTS
+/** In the picture a long name would lie over its neighbour; the list next to it has the full one. */
+const SHORTER: Partial<Record<DeptKey, string>> = { growth: 'Marketing' }
+/** The lights of a neighbour stand right behind these two, so their names begin at the line instead of over it. */
+const ASIDE: DeptKey[] = ['growth', 'software']
 const STATUS_WORD = { running: 'draait', ready: 'klaar', needs_tool: 'wacht op tool' } as const
 
 type Align = 'left' | 'center' | 'right'
@@ -49,6 +53,14 @@ function clear(eye: THREE.Vector3, self: DeptKey, x: number, y: number, z: numbe
 }
 
 const point = new THREE.Vector3()
+
+/** A soft dark ground, so nothing bright behind a name runs through its letters. */
+function plate(ctx: CanvasRenderingContext2D, x: number, width: number, strength: number) {
+  ctx.fillStyle = `rgba(7,9,11,${strength})`
+  ctx.beginPath()
+  ctx.roundRect(x - 5, 4, width + 10, CELL_H - 8, 4)
+  ctx.fill()
+}
 
 /** Names in the scene. Never the only source: every page also lists them in the DOM. */
 export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
@@ -138,10 +150,12 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
   }
 
   function drawFixed() {
-    DEPARTMENTS.forEach(({ short: name }, i) => write(i, 'center', (ctx, x) => {
+    DEPARTMENTS.forEach(({ key, short }, i) => write(i, 'center', (ctx, x) => {
+      const name = SHORTER[key] ?? short
       ctx.font = '600 15px Archivo, sans-serif'
       tracking(ctx, '0.1px')
       parts.widths[i] = ctx.measureText(name).width / 2
+      plate(ctx, x - parts.widths[i], parts.widths[i] * 2, 0.4)
       ctx.fillStyle = '#ECE9E1'
       ctx.fillText(name, x, CELL_H / 2 + 1)
       ctx.fillText(name, x, CELL_H / 2 + 1)
@@ -173,6 +187,9 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
       const name = () => { ctx.fillStyle = agent.enabled ? '#ECE9E1' : '#979186'; ctx.fillText(agent.name, nameX, CELL_H / 2 + 1) }
       ctx.font = '500 11px "IBM Plex Mono", monospace'
       const statusWide = short ? 0 : ctx.measureText(status).width + 8
+      const all = wide + statusWide
+      plate(ctx, sides[i] === 'left' ? x : sides[i] === 'right' ? x - all : x - all / 2, all, 0.72)
+      ctx.font = '500 11px "IBM Plex Mono", monospace'
       let nameX = x
       if (sides[i] === 'right') nameX = x - statusWide
       if (sides[i] === 'center') nameX = x - statusWide / 2
@@ -246,22 +263,23 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
     // where the shader below will put each name; names that would touch give way to the nearest
     camera.updateMatrixWorld()
     const names = [...tops, ...nodes]
+    const shift = (k: number) => (k < D && ASIDE.includes(DEPARTMENTS[k].key) && !tops[k].focused ? parts.widths[k] * zoom + (small ? 8 : -4) : 0)
     const room = labelRoom(names.map((n, k): LabelBox => {
       point.set(n.x, n.y, n.z).project(camera)
       const halfWidth = parts.widths[k] * zoom
       const px = (point.x * 0.5 + 0.5) * size.width
       const outside = Math.max(-px, px - size.width)
       return {
-        x: Math.min(Math.max(px, halfWidth + 8), Math.max(halfWidth + 8, size.width - halfWidth - 8)),
+        x: Math.min(Math.max(px + shift(k), halfWidth + 8), Math.max(halfWidth + 8, size.width - halfWidth - 8)),
         y: (point.y * 0.5 + 0.5) * size.height + (k < D ? leader + 2 + (CELL_H * zoom) / 2 : 22),
         halfWidth, halfHeight: 8 * zoom,
         distance: n.focused ? 0 : distance(n.x, n.y, n.z),
         opacity: point.z < 1 ? n.opacity * (1 - ramp(4, 24, outside)) : 0,
       }
     }))
-    names.forEach((n, k) => { n.opacity *= room[k] })
+    names.forEach((n, k) => { n.opacity *= ramp(0.3, 0.7, room[k]) })
     for (const t of tops) put(t.x, t.y, t.z, COLUMNS * ROWS - 1, 0, leader / 2 + 2, 1, leader, t.opacity * 0.55)
-    tops.forEach((t, k) => put(t.x, t.y, t.z, k, 0, leader + 2 + (CELL_H * zoom) / 2, CELL_W * zoom, CELL_H * zoom, t.opacity,
+    tops.forEach((t, k) => put(t.x, t.y, t.z, k, shift(k), leader + 2 + (CELL_H * zoom) / 2, CELL_W * zoom, CELL_H * zoom, t.opacity,
       parts.widths[k] * zoom))
 
     nodes.forEach((n, k) => put(n.x, n.y, n.z, D + k, 0, 22, CELL_W * zoom, CELL_H * zoom, n.opacity, parts.widths[D + k] * zoom))
@@ -279,8 +297,19 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
       const p = places[k]
       if (!p) { put(0, 0, 0, 0, 0, 0, 0, 0, 0); continue }
       const gap = small ? 12 : 20
-      const dx = p.side * ((CELL_W * zoom) / 2 + gap)
-      put(p.x, p.y + 0.16, p.z, D + T + k, dx, p.side === 0 ? 24 : 0, CELL_W * zoom, CELL_H * zoom, p.shown)
+      let dx = p.side * ((CELL_W * zoom) / 2 + gap)
+      let dy = p.side === 0 ? 24 : 0
+      // two on the same side of one deck: their names stand above each other, both beside the deck
+      const mate = places.find((q) => q !== p && q.deck === p.deck && q.side === p.side)
+      if (mate) {
+        const outer = p.reach > mate.reach
+        dy = (outer ? -11 : 11) * zoom
+        if (!outer) {
+          const x = point.set(p.x, p.y, p.z).project(camera).x
+          dx += (point.set(mate.x, mate.y, mate.z).project(camera).x - x) * 0.5 * size.width
+        }
+      }
+      put(p.x, p.y + 0.16, p.z, D + T + k, dx, dy, CELL_W * zoom, CELL_H * zoom, p.shown)
     }
 
     for (const a of [parts.at, parts.cell, parts.box, parts.alpha, parts.half]) a.needsUpdate = true

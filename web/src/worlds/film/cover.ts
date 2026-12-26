@@ -32,11 +32,16 @@ const WIDE = 1920 / 1080
 const TALL = 1080 / 1620
 /** The same question as the <source> in WorldPage. */
 export const PHONE = '(max-width: 767px) and (orientation: portrait)'
+/** With a mouse the picture at the top of a page follows it a little, so there it is drawn slightly larger than the window. */
+export const MOUSE = '(hover: hover) and (pointer: fine) and (min-width: 768px)'
+export const ROOM = 1.03
+export const roomNow = () => (typeof window.matchMedia === 'function' && window.matchMedia(MOUSE).matches ? ROOM : 1)
 export const usesPhone = (width: number, height: number) => width <= 767 && height >= width
 
 /** The cover's camera for a window that shows the picture with object-fit: cover. `shift` is in shares of the window: x to
- * the right, y down. With `canvas` the picture fills only the upper `height` pixels of a taller canvas. */
-export function coverCamera(key: WorldKey, width: number, height: number, canvas = height): { position: Vec3; target: Vec3; fov: number; shift: [number, number] } {
+ * the right, y down. With `canvas` the picture fills only the upper `height` pixels of a taller canvas; with `room` it is
+ * that much larger than the window, around the same middle. */
+export function coverCamera(key: WorldKey, width: number, height: number, canvas = height, room = 1): { position: Vec3; target: Vec3; fov: number; shift: [number, number] } {
   const phone = usesPhone(width, height)
   const { position, target, lens, shift } = COVERS[key][phone ? 'tall' : 'wide']
   const aspect = width / height
@@ -50,7 +55,7 @@ export function coverCamera(key: WorldKey, width: number, height: number, canvas
   const taller = canvas / height
   return {
     position, target,
-    fov: (2 * Math.atan(half * seenY * taller)) / deg,
-    shift: [(-shift[0] * longest.x) / seenX, ((shift[1] * longest.y) / seenY - (taller - 1) / 2) / taller],
+    fov: (2 * Math.atan((half * seenY * taller) / room)) / deg,
+    shift: [(-shift[0] * longest.x * room) / seenX, ((shift[1] * longest.y * room) / seenY - (taller - 1) / 2) / taller],
   }
 }

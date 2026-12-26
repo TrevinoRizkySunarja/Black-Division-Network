@@ -207,7 +207,6 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
       enter: 0, jump: 1,
     }
     engine.moment = moment
-    ;(window as unknown as Record<string, unknown>).__bd = { engine, film, THREE } // TEMP
     // a jump is a transition in time instead of scroll; if the new place is itself between two scenes, it wins later
     const first = cut ? cut.from : state.layer
     const target = cut && !isCity(state.layer.scene) ? sceneOf(state.layer.scene) : null

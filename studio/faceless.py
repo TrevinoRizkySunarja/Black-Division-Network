@@ -160,7 +160,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-2.2, -7.9, .6), (0, .1, -.03), 60, 1.5, (0, -.3, .1), (0, -.13))
         else:
-            c = camera((-2.6, -7.8, .6), (0, .1, -.03), 60, 1.5, (0, -.3, .1), (-.17 if shot == 'cover' else 0, 0))
+            c = camera((-2.6, -7.8, .6), (0, .1, -.03), 60, 1.5, (0, -.3, .1), (-.17, 0))
             if shot == 'loop':
                 sway(c, (0, .1, -.03), 12)
     elif shot == 'step-1':  # the questions you get every week gather round the head

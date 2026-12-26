@@ -21,7 +21,7 @@ function createSky(world: World) {
     side: THREE.BackSide, depthWrite: false, depthTest: false,
     uniforms: {
       uZenith: { value: new THREE.Color() }, uMiddle: { value: new THREE.Color() }, uHorizon: { value: new THREE.Color() },
-      uDawn: world.uniforms.uDawn, uTime: world.uniforms.uTime, uMoon: world.uniforms.uMoonDir, uMoonColor: world.uniforms.uMoonColor,
+      uWake: world.uniforms.uWake, uDawn: world.uniforms.uDawn, uTime: world.uniforms.uTime, uMoon: world.uniforms.uMoonDir, uMoonColor: world.uniforms.uMoonColor,
       uAirColor: world.uniforms.uAirColor, uLight: { value: color(MAT.coast.color) },
     },
     vertexShader: `
@@ -30,7 +30,7 @@ function createSky(world: World) {
     fragmentShader: `
       varying vec3 vDir;
       uniform vec3 uZenith, uMiddle, uHorizon, uMoon, uMoonColor, uLight, uAirColor;
-      uniform float uDawn, uTime;
+      uniform float uDawn, uTime, uWake;
       ${NOISE}
       void main() {
         vec3 d = normalize(vDir);
@@ -38,7 +38,7 @@ function createSky(world: World) {
         float around = atan(d.x, -d.z);
         vec3 c = mix(uHorizon, uMiddle, smoothstep(0., .16, h));
         c = mix(c, uZenith, smoothstep(.1, .62, h));
-        c *= 1. + 2.6 * uDawn;
+        c *= 1. + .5 * uDawn;
         // long torn clouds; the ones near the moon carry its light on their edges
         vec2 q = d.xz / (h + .12);
         float cloud = fbm(q * vec2(.5, .95) + vec2(uTime * .002, 0.));
@@ -51,9 +51,9 @@ function createSky(world: World) {
         c += uMoonColor * halo * mix(.32, 1., (1. - cover) + fine * .4) * (1. - .55 * uDawn);
         c *= 1. - .55 * cover * (1. - .8 * uDawn) * smoothstep(.02, .2, h);
         c += uMoonColor * .010 * cover * pow(near, 3.) * fine;
-        // first light: a cold band low over the water, on the side where the day comes
-        float side = pow(max(dot(normalize(d.xz), normalize(vec2(-.1, -1.))) * .5 + .5, 0.), 4.);
-        c += (vec3(1., .74, .55) * exp(-h * 6.) * .75 + vec3(.42, .56, .68) * exp(-h * 2.6) * .3) * uDawn * side;
+        // first light: one narrow pale band low over the water, on the side where the day comes, and steel blue above it
+        float side = pow(max(dot(normalize(d.xz), normalize(vec2(-.62, -.78))) * .5 + .5, 0.), 9.);
+        c += (vec3(1., .82, .64) * exp(-h * 38.) * 9. + vec3(.30, .46, .60) * exp(-h * 7.) * .2) * uDawn * side;
         c = mix(c, c * (.7 + .6 * fine), uDawn * smoothstep(.02, .2, h));
         // stars, only where the sky is open
         vec2 cell = vec2(around * 90., d.y * 110.);
@@ -63,14 +63,14 @@ function createSky(world: World) {
         // the coast: a black ridge with a few lights, half lost in the air
         float ridge = .012 + .020 * vnoise(vec2(around * 7., 1.)) + .008 * vnoise(vec2(around * 31., 4.)) - .012 * smoothstep(.2, 1.1, abs(around + .35));
         float land = smoothstep(.0012, -.0012, d.y - ridge);
-        c = mix(c, mix(vec3(.0012, .002, .0028), uAirColor * .75, .5 + .3 * uDawn), land);
+        c = mix(c, mix(vec3(.0012, .002, .0028), uAirColor * .5, .5), land);
         vec2 grid = vec2(around * 260., d.y * 420.);
         float lit = step(.978, hash21(floor(grid) + 3.)) * step(d.y, ridge * .7) * step(.0015, d.y);
         float spot = smoothstep(.5, .05, length(fract(grid) - .5));
         c += uLight * lit * spot * (.35 + .65 * hash21(floor(grid))) * mix(1.1, .25, uDawn) * step(.45, vnoise(vec2(around * 9., 7.)));
         // below the horizon the water takes over; this is only what a mirror sees at its edge
         c = mix(c, uAirColor, smoothstep(.0, -.02, d.y));
-        gl_FragColor = vec4(c, 1.);
+        gl_FragColor = vec4(c * uWake, 1.);
       }`,
   })
 }
@@ -192,7 +192,7 @@ export const Atmosphere = memo(function Atmosphere({ frame, world }: { frame: Fr
     mixes.hemiSky(hemi.color, d)
     mixes.hemiGround(hemi.groundColor, d)
     hemi.intensity = mix(night.hemi, dawn.hemi, d)
-    scene.environmentIntensity = mix(0.55, 1, d)
+    scene.environmentIntensity = mix(0.55, 0.6, d)
     gl.toneMappingExposure = 1.9 // the portal; the film has its own
 
     mixes.fog(fog.color, d)

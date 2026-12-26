@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { mix, ramp } from '../film/curve'
-import { COVERS, coverCamera } from '../film/cover'
+import { COVERS, coverCamera, roomNow } from '../film/cover'
 import { frameWorld, isTall } from '../film/frame'
 import { afterJump, lightAt } from '../film/light'
 import type { Tier } from '../film/quality'
@@ -227,7 +227,7 @@ export class WorldScene implements FilmScene {
     let down = this.word.room * (1 - object.recede)
     if (enter > 0) {
       // the shot of the cover, along an arc around the object
-      const cover = coverCamera(this.world, m.window.width, m.window.fold, m.window.height)
+      const cover = coverCamera(this.world, m.window.width, m.window.fold, m.window.height, roomNow())
       from.setFromVector3(camera.position.sub(v))
       to.setFromVector3(camera.position.set(...cover.position).sub(goal.set(...cover.target)))
       v.lerp(goal, enter)

@@ -1,9 +1,9 @@
 """Build the studio output. Run from the repository root:
 
   blender -b --factory-startup -P studio/build.py -- [world ...] [--draft] [--glb] [--stills] [--loop] [--check]
-                                                     [--shots cover,step-1] [--preview DIR]
+                                                     [--shots cover,step-1] [--preview DIR] [--resume]
 No world means all nine. No --glb, --stills or --loop means all three. --draft renders small and rough, and only
-into the preview folder."""
+into the preview folder. --resume keeps the frames of a film that was stopped halfway, if the scene did not change."""
 import argparse
 import importlib
 import shutil
@@ -18,13 +18,15 @@ sys.path.insert(0, str(Path(__file__).parent))
 import lib  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / 'web' / 'public' / 'worlds'
-SHOTS = {'cover': (1920, 1080), 'cover-phone': (1080, 1620), 'step-1': (1600, 1000), 'step-2': (1600, 1000), 'step-3': (1600, 1000)}
+# These fill the whole window, so they are made for a big or sharp screen and never blown up.
+SHOTS = {'cover': (2560, 1440), 'cover-phone': (1440, 2160), 'step-1': (2240, 1400), 'step-2': (2240, 1400), 'step-3': (2240, 1400)}
+LOOP = (1920, 1080)
 
 
 def args():
     p = argparse.ArgumentParser(prog='build.py')
     p.add_argument('worlds', nargs='*')
-    for f in ('draft', 'glb', 'stills', 'loop', 'check'):
+    for f in ('draft', 'glb', 'stills', 'loop', 'check', 'resume'):
         p.add_argument('--' + f, action='store_true')
     p.add_argument('--shots', default=','.join(SHOTS))
     p.add_argument('--samples', type=int)
@@ -67,17 +69,20 @@ def main():
                 print(f'TIME {w} {shot} {time.time() - t:.1f}s')
         if a.loop:
             tmp = Path(tempfile.gettempdir()) / 'studio-loops' / (w + ('-draft' if a.draft else ''))
-            shutil.rmtree(tmp, ignore_errors=True)
+            if not a.resume:
+                shutil.rmtree(tmp, ignore_errors=True)
             t = time.time()
             opt = scene(w, 'loop')
-            lib.settings((640, 360) if a.draft else (1280, 720), a.samples or (12 if a.draft else 56), **opt)
+            lib.settings((640, 360) if a.draft else LOOP, a.samples or (12 if a.draft else 96), **opt)
             sc = bpy.context.scene
             sc.frame_step = 20 if a.draft else 1
-            sc.render.image_settings.file_format = 'PNG'
-            sc.render.filepath = str(tmp / 'f')
+            sc.render.image_settings.file_format, sc.render.image_settings.color_mode = 'PNG', 'RGB'
+            sc.render.image_settings.color_depth, sc.render.dither_intensity = '16', 0
+            sc.render.filepath, sc.render.use_overwrite = str(tmp / 'f'), not a.resume
             bpy.ops.render.render(animation=True)
             if not a.draft:
-                lib.encode(tmp, OUT / w / 'loop.mp4')
+                lib.encode(tmp, OUT / w / 'loop', LOOP)
+                shutil.rmtree(tmp)  # the frames of one film are more than a gigabyte
             print(f'TIME {w} loop {time.time() - t:.1f}s')
     if failed:
         sys.exit('GLB check failed: ' + ', '.join(failed))

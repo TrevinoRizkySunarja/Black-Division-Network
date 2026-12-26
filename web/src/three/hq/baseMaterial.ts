@@ -281,6 +281,8 @@ export function createBaseMaterial(world: World, taps: number, caustics: number)
         float edge = pow(1. - saturate(dot(normalize(mix(flatN, bumpN, .5)), eye)), 4.);
         float back = .25 + .75 * smoothstep(-.35, .7, dot(flatN, normalize(uMoonDir + vec3(0., .25, -.55))));
         float rimmed = ${is('cloth')} ? 1.5 : module < ${N + 2} && !rock && !stone ? 1. : .35;
+        // a sliver of the side of a column would be a line of light
+        if (rock) rimmed *= mix(.04, 1., up);
         outgoingLight += uRimColor * edge * back * rimmed * (.35 + .65 * ao) * mix(.42, .8, uDawn);
         // the sliver of a triangle can hold a direction of no length; one such pixel would bloom like a star
         if (!(outgoingLight.r + outgoingLight.g + outgoingLight.b < 9.)) outgoingLight = vec3(0.);

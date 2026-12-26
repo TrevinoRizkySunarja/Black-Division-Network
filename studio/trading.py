@@ -103,7 +103,7 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-1.9, -8.0, 1.15), (.38, .3, -.28), 50, 2.6, (.7, -.9, -.4), (0, -.13))
         else:
-            c = camera((-1.9, -7.2, 1.05), (.35, .3, -.25), 52, 2.6, (.7, -.9, -.4), (-.17 if shot == 'cover' else 0, 0))
+            c = camera((-1.9, -7.2, 1.05), (.35, .3, -.25), 52, 2.6, (.7, -.9, -.4), (-.17, 0))
             if shot == 'loop':
                 sway(c, (.35, .3, -.25), 9)
     elif shot == 'step-1':  # from price to candle: the line runs into one candle, with a ring for each of the four prices

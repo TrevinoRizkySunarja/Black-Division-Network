@@ -58,13 +58,13 @@ export const STATUS = {
 
 export const SKY = {
   night: { zenith: '#020305', middle: '#060A0F', horizon: '#101A22' },
-  dawn: { zenith: '#1B2C3C', middle: '#56707F', horizon: '#D9D2C6' },
+  dawn: { zenith: '#0A131D', middle: '#2C4557', horizon: '#5C7C90' },
 } as const
 
 /** Air: `density` is for the far distance in the materials, `low` for the layer over the water (Fog.tsx). */
 export const FOG = {
   night: { color: '#0A1218', density: 0.012, low: 0.2 },
-  dawn: { color: '#5A727F', density: 0.009, low: 0.12 },
+  dawn: { color: '#233646', density: 0.008, low: 0.1 },
 } as const
 
 export const LIGHT = {
@@ -74,9 +74,9 @@ export const LIGHT = {
     rim: '#8FB4CF',
   },
   dawn: {
-    sky: '#6D8796', ground: '#14181A', hemi: 0.9,
-    key: '#F3DDC8', keyPower: 25, keyFrom: [-14, 5.2, -7],
-    rim: '#C6DBE6',
+    sky: '#3D566A', ground: '#06080A', hemi: 0.8,
+    key: '#C3D5E4', keyPower: 30, keyFrom: [-16, 3.0, -2.6],
+    rim: '#A3C1D4',
   },
 } as const
 

@@ -395,7 +395,7 @@ A transition is something from the scene that fills the window and is the next s
 
 | Kind | Where | What fills the window |
 |---|---|---|
-| flood | city → chatbots, ads → faceless, together → contact | light from the core, the horn, the sunrise |
+| shutter | city → chatbots, ads → faceless, together → contact | the dark: the light goes out and one rim comes back |
 | silhouette | chatbots → software, faceless → data | the shape of the object becomes a window |
 | particles | software → growth, data → books | the object falls into points that gather into the next one |
 | iris | growth → admin, trading → together | the lens opens |

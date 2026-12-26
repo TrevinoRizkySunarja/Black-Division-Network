@@ -97,7 +97,7 @@ function AgentList({ agents }: { agents: ExplorerAgent[] }) {
   )
 }
 
-const Lock = () => (
+export const Lock = () => (
   <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.25">
     <path d="M2 5.5h8v5H2zM3.8 5.5V3.6a2.2 2.2 0 0 1 4.4 0v1.9" />
   </svg>

@@ -165,7 +165,7 @@ function layerAt(scene: SceneId, w: number): Layer {
     return {
       scene, at: w, camera: place(yaw, pitch, dist, y, fov),
       object: {
-        ...still, turn: w * 0.25, word: wordAt(w), recede: ramp(0.36, 0.68, w), team: ramp(0.3, 0.8, w),
+        ...still, turn: w * 0.25, word: wordAt(w), recede: ramp(0.4, 0.64, w), team: ramp(0.3, 0.8, w),
         job: 5 * clamp01((w - 0.72) / (exit - 0.77)),
       },
     }
@@ -200,8 +200,8 @@ function textAt(scene: SceneId, w: number): TextState {
   if (scene === 'city') return { ...NO_TEXT, city: 1 - ramp(0.5, 0.82, w) }
   if (scene === 'dawn') return NO_TEXT
   const exit = lengthOf(scene) - EXIT
-  // the first words of the next scene come in while its picture is still opening
-  if (scene === 'together') return { ...NO_TEXT, together: hill(0.62, 0.82, exit - 0.1, exit + 0.08, w) }
+  // the text takes over from the big word in the same place: while one goes out the other comes up
+  if (scene === 'together') return { ...NO_TEXT, together: hill(0.47, 0.64, exit, exit + 0.16, w) }
   return {
     ...NO_TEXT,
     arrival: hill(0.0, 0.2, 0.62, 0.78, w),

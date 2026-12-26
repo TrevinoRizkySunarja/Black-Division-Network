@@ -5,6 +5,7 @@ LOD = 'web' the same functions build light meshes, and every material is reduced
 light or glass. Models face -Y in Blender, which becomes +Z in the GLB."""
 import math
 import random
+import time
 from pathlib import Path
 
 import bmesh
@@ -702,7 +703,7 @@ def camera(loc, target, lens=70, f=1.2, focus=None, shift=(0, 0)):
     d.lens, d.shift_x, d.shift_y = lens, *shift
     d.dof.use_dof = f is not None
     if f:
-        d.dof.aperture_fstop, d.dof.aperture_blades = f / 6, 9
+        d.dof.aperture_fstop, d.dof.aperture_blades = f / 2.6, 9  # shallow enough to feel small and close, sharp enough on a big screen
         d.dof.focus_distance = (Vector(focus or target) - o.location).length
     bpy.context.scene.camera = o
     return o
@@ -724,6 +725,17 @@ def sway(cam, target, yaw=9, pitch=3, push=.05):
         cam.keyframe_insert('rotation_euler', frame=i + 1)
         cam.data.dof.focus_distance = focus * (1 - push * (1 - math.cos(t)) / 2)
         cam.data.dof.keyframe_insert('focus_distance', frame=i + 1)
+
+
+def vignette(size, amount=.34):
+    """A picture to multiply with: the corners go a little darker. The stills and the film share it, so they match."""
+    w, h = size
+    y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
+    v = (1 - amount * np.clip((x * x + y * y) / 2 - .12, 0, 1)) ** 2.2
+    img = bpy.data.images.new('vignette', w, h, float_buffer=True, is_data=True)
+    img.pixels.foreach_set(np.dstack([v, v, v, np.ones_like(v)]).astype(np.float32).ravel())
+    img.pack()
+    return img
 
 
 def settings(size, samples, exposure=0.0, bloom=.35):
@@ -754,13 +766,18 @@ def settings(size, samples, exposure=0.0, bloom=.35):
     for k, v in (('Type', 'Bloom'), ('Quality', 'High'), ('Threshold', .75), ('Smoothness', .5), ('Strength', bloom), ('Size', .55), ('Maximum', 6)):
         b.inputs[k].default_value = v
     g.links.new(a.outputs[0], b.inputs[0])
-    g.links.new(b.outputs[0], o.inputs[0])
+    pic, mul = g.nodes.new('CompositorNodeImage'), g.nodes.new('ShaderNodeMix')
+    pic.image, mul.data_type, mul.blend_type = vignette(size), 'RGBA', 'MULTIPLY'
+    mul.inputs[0].default_value = 1
+    g.links.new(b.outputs[0], mul.inputs[6])
+    g.links.new(pic.outputs[0], mul.inputs[7])
+    g.links.new(mul.outputs[2], o.inputs[0])
     sc.compositing_node_group = g
     r.use_compositing = True
 
 
-def still(path, limit=215_000, preview=None, grain=.006, vignette=.34):
-    """Render, add a vignette and a little grain (against banding), and save as WebP under the size limit."""
+def still(path, limit=420_000, preview=None, grain=.004):
+    """Render, add a little grain (against banding), and save as WebP under the size limit."""
     sc = bpy.context.scene
     tmp = Path(bpy.app.tempdir) / 'still.png'
     s = sc.render.image_settings
@@ -772,10 +789,8 @@ def still(path, limit=215_000, preview=None, grain=.006, vignette=.34):
     px = np.empty(w * h * 4, np.float32)
     img.pixels.foreach_get(px)
     px = px.reshape(h, w, 4)
-    y, x = np.mgrid[-1:1:h * 1j, -1:1:w * 1j]
-    v = 1 - vignette * np.clip((x * x + y * y) / 2 - .12, 0, 1)
     noise = np.random.default_rng(1).normal(0, grain, (h, w, 1))
-    px[..., :3] = np.clip(px[..., :3] * v[..., None] + noise * (.35 + px[..., :3].mean(2, keepdims=True)), 0, 1)
+    px[..., :3] = np.clip(px[..., :3] + noise * (.35 + px[..., :3].mean(2, keepdims=True)), 0, 1)
     img.pixels.foreach_set(px.ravel())
     if preview:
         Path(preview).parent.mkdir(parents=True, exist_ok=True)
@@ -811,36 +826,40 @@ def faststart(path):
     Path(path).write_bytes(d[:start] + moov + d[start:m] + d[m + n:])
 
 
-def encode(frames, path, limit=1_200_000):
-    """Frames to H.264, lowering the bitrate until the file fits."""
+def encode(frames, path, size):
+    """Frames to two films without the ending of `path`: .webm (AV1, 10 bits, so dark colours run without bands) and
+    .mp4 (H.264, for browsers that cannot play the first)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     files = sorted(Path(frames).glob('*.png'))
+    if len(files) != FRAMES:
+        raise RuntimeError(f'{frames}: {len(files)} frames instead of {FRAMES}')
     ed = sc.sequence_editor_create()
     st = ed.strips.new_image('loop', str(files[0]), 1, 1)
     for f in files[1:]:
         st.elements.append(f.name)
     st.frame_final_duration = len(files)
     r = sc.render
-    r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = 1280, 720, 100, FPS
+    r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = *size, 100, FPS
     sc.frame_start, sc.frame_end = 1, len(files)
     sc.view_settings.view_transform = 'Standard'
     r.use_sequencer = True
     if 'media_type' in r.image_settings.bl_rna.properties:
         r.image_settings.media_type = 'VIDEO'
     r.image_settings.file_format = 'FFMPEG'
-    ff = r.ffmpeg
-    ff.format, ff.codec, ff.audio_codec, ff.constant_rate_factor, ff.ffmpeg_preset, ff.gopsize = 'MPEG4', 'H264', 'NONE', 'NONE', 'BEST', 24
     Path(path).parent.mkdir(parents=True, exist_ok=True)
-    for rate in (1750, 1500, 1250, 1000, 800):
-        ff.video_bitrate, ff.maxrate, ff.minrate, ff.buffersize = rate, int(rate * 1.4), 0, 3000
-        r.filepath = str(path)
+    ff = r.ffmpeg
+    for end, container, codec, depth, rate in (('.webm', 'WEBM', 'AV1', '10', 3400), ('.mp4', 'MPEG4', 'H264', '8', 4600)):
+        out = Path(path).with_suffix(end)
+        ff.format, ff.codec, ff.audio_codec, ff.constant_rate_factor, ff.ffmpeg_preset, ff.gopsize = container, codec, 'NONE', 'NONE', 'GOOD', 60
+        r.image_settings.color_depth = depth
+        ff.video_bitrate, ff.maxrate, ff.minrate, ff.buffersize = rate, int(rate * 1.6), 0, 6000
+        r.filepath = str(out)
+        t = time.time()
         bpy.ops.render.render(animation=True)
-        size = Path(path).stat().st_size
-        if size <= limit:
-            break
-    faststart(path)
-    print(f'LOOP {path} {size} at {rate}k')
+        if end == '.mp4':
+            faststart(out)
+        print(f'LOOP {out} {out.stat().st_size} in {time.time() - t:.0f}s')
 
 
 # ---------------------------------------------------------------- GLB

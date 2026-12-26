@@ -118,9 +118,9 @@ def scene(shot):
         if shot == 'cover-phone':
             camera((-2.6, -7.6, 2.6), (.1, .1, -.3), 58, 1.0, (.3, -.2, -.3), (0, -.12))
         else:
-            c = camera((-2.6, -6.4, 1.75), (.1, .1, -.38), 60, 1.1, (.3, -.1, -.3), (-.17 if shot == 'cover' else 0, 0))
+            c = camera((-2.6, -6.4, 1.75), (.1, .1, -.38), 60, 1.1, (.3, -.1, -.3), (-.17, 0))
             if shot == 'loop':
-                sway(c, (.1, .1, -.35), 12)
+                sway(c, (.1, .1, -.38), 12)
     elif shot == 'step-1':  # a cloud of a question, narrowed down to one column that can be answered
         plate(P, m, 1.1, f)
         for i in range(9):

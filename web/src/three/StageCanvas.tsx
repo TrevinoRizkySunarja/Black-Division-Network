@@ -25,6 +25,8 @@ export default function StageCanvas({ children, active, reducedMotion, onReady, 
       camera={{ near: 0.5, far: 240, fov: 34, position: [4.4, 11.6, 21.4] }}
       resize={{ scroll: false, debounce: { scroll: 0, resize: 60 } }}
       onPointerMissed={onPointerMissed}
+      // asking for the log of a shader waits until it is made
+      onCreated={({ gl }) => { gl.debug.checkShaderErrors = import.meta.env.DEV }}
       aria-hidden="true"
     >
       <StageContext value={info}>

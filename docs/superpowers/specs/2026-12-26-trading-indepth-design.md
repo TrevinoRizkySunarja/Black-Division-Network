@@ -185,3 +185,24 @@ services), and contact. No sign-up for trading.
 ## Later (not now)
 Test account at a broker: Trevino makes the account himself; keys only in a gitignored `.env`; only test endpoints on the network
 guard's list; an order needs the pilot on **and** a separate switch. Needs its own design.
+
+## 9. The agent itself, in the repository (A, B, D). Asked for explicitly
+Package `agents/src/blackdivision/departments/trading/pilot/`: `settings.py` (validated settings and limits), `engine.py` (`step`, pure),
+`choose.py`, `review.py`, `changes.py`, `mind.py` (the only part that talks to Claude), `report.py`, `live.py` (loop), `trial.py`,
+`__main__.py`, and **`INSTRUCTIONS.md`**: the instructions to the agent, in Dutch, which the code really loads (package data).
+- `INSTRUCTIONS.md` holds: who you are, your goal (learn honestly whether a rule works, protect the fake money, never flatter), what you
+  see, the loop kijken → kiezen → handelen → terugkijken → bijsturen, how to weigh evidence, when to do nothing, the list of changes
+  and their conditions, what you never do, how you write (short Dutch, numbers first, admit loss), and the output format.
+- Two layers. **The rules layer** (Python) does every sum, stop and size and computes which changes are *allowed* now, with numbers.
+  **The thinking layer** (`mind.py`) gives Claude the instructions plus the review numbers and that list, and Claude picks 0 to 2 changes **from the
+  list** and writes the summary, good and bad points. Code checks the answer: unknown change id, a number that is not in the input, advice or
+  a promise → the answer is thrown away and the rule-based choice and text are used. So the model can never trade, size, pass a
+  limit or invent a figure. Text from outside (news, names) never goes into the prompt.
+- Uses the existing provider layer (`core`), with structured output. Without a key (provider `fake`), in trials and in tests the
+  rule-based choice is used. The review says who chose: `"by":"rules"|"claude"` (extra field in each review).
+- The person can add own instructions: register agent `trading.pilot` ("Pilot") with its `workflow` text, editable where agents are edited
+  today. The service GET carries it as `"instructions":str|null`; it is added under the fixed instructions, marked as wishes of
+  the owner that never overrule the rules. `GET /api/trading/pilot` gives `"instructions"` too, and the Pilot tab shows them with a link to edit.
+  The switch of `trading.pilot` in the register off = the pilot does nothing.
+- By hand: `python -m blackdivision.departments.trading.pilot trial --style swing --markets BTC/EUR ETH/EUR --risk 0.005 [--json out.json]` and
+  `... pilot instructions` (prints what the agent is told). `agents/README.md` explains this in plain steps.

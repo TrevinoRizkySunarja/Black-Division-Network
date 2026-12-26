@@ -374,7 +374,8 @@
   .w-together-head { top: 4.75rem; gap: 0.6rem; }
   .w-together-head p { font-size: 0.9375rem; line-height: 1.45; }
   .w-contact { padding-top: 52svh; }
-  .w-contact-head { max-width: none; }
+  /* the base stands right behind these words */
+  .w-contact-head { max-width: none; margin-inline: calc(var(--edge) * -1); padding: 2.5rem var(--edge) 2rem; background: linear-gradient(transparent, rgb(8 8 7 / 0.66) 26% 74%, transparent); }
   .w-contact-sheet { margin-inline: calc(var(--edge) * -0.5); }
 }
 @media (max-width: 767px) {

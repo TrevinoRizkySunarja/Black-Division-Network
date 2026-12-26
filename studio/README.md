@@ -20,7 +20,7 @@ Without a world name it builds all nine. Without an action it makes the model, t
 | `--check` | checks an existing `hero.glb` |
 | `--samples N`, `--preview DIR` | render samples; an extra JPG of each picture |
 
-Output goes to `web/public/worlds/<world>/`: `hero.glb` (at most 700 KB and 60,000 triangles), `cover.webp`, `cover-phone.webp`, `step-1..3.webp` (at most 220 KB each) and `loop.mp4` (at most 1.2 MB, 5 seconds, first frame follows the last).
+Output goes to `web/public/worlds/<world>/`: `hero.glb` (at most 700 KB and 60,000 triangles), `cover.webp` (2560x1440), `cover-phone.webp`, `step-1..3.webp` (at most 420 KB each) and the film of the page in full HD: `loop.webm` (AV1, 10 bits) and `loop.mp4` (H.264) for other browsers, 5 seconds, 2 to 4 MB each, first frame follows the last and is the cover.
 
 - `lib.py`: materials, geometry, light, camera, export and encoding.
 - `props.py`: small objects that several step pictures share.

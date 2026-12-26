@@ -1,10 +1,10 @@
 import { memo } from 'react'
 import { towerStatus, type AgentDot, type HQState, type StripStatus } from '../hq/state'
 import {
-  CORE_HEIGHT, DECKS, DEPARTMENTS, RING_RADIUS, TOWER_HEIGHTS, deckLift, towerAngle, towerPosition, type DeptKey,
+  CORE, CORE_HEIGHT, DECKS, DEPARTMENTS, TOWER_HEIGHTS, deckLift, towerAngle, towerPosition, type DeptKey,
 } from '../layout'
 
-/** The headquarters as a flat drawing, for browsers without WebGL. Same state as the 3D scene, no animation. */
+/** The base as a flat drawing, for browsers without WebGL. Same state as the 3D scene, no animation. */
 
 type Point = [number, number]
 const TURN = 0.2
@@ -49,33 +49,31 @@ const LIT = 'var(--bd-line)'
 const SHADE = 'var(--bd-raised)'
 
 const RING = DEPARTMENTS.map((d) => ({ ...d, at: towerPosition(d.key) })).sort((a, b) => near(a.at[0], a.at[2]) - near(b.at[0], b.at[2]))
-const BEHIND = RING.filter((d) => near(d.at[0], d.at[2]) < 0)
-const FRONT = RING.filter((d) => near(d.at[0], d.at[2]) >= 0)
+/** The command post stands behind every module. */
+const POST = { x: CORE[0], z: CORE[2] - 1.5, ground: 1.1 }
+const DECK: Point[] = [[-9, -5], [10, -5], [10.2, 5], [9, 8.4], [4, 8.6], [3, 7.2], [-0.4, 7.2], [-0.4, 9.6], [-2.6, 9.6], [-2.6, 7], [-8.4, 5.4]]
 
 export const HQMap = memo(function HQMap({ state, hover }: { state: HQState; hover: DeptKey | null }) {
   const tower = (d: (typeof RING)[number]) => <Tower key={d.key} dept={d.key} name={d.short} at={d.at} state={state} lit={hover === d.key} />
-  const slab = Array.from({ length: 32 }, (_, i): Point => {
-    const a = (i / 32) * Math.PI * 2
-    return project(Math.sin(a) * (RING_RADIUS + 1.9), 0, Math.cos(a) * (RING_RADIUS + 1.9))
-  })
+  const slab = DECK.map(([x, z]) => project(x, 0, z))
+  const [gateX, gateY] = project(CORE[0], POST.ground, CORE[2])
   return (
-    <svg aria-hidden="true" viewBox="-8.6 -8.3 17.2 13.1" className="size-full" strokeLinejoin="round">
+    <svg aria-hidden="true" viewBox="-10.8 -7.6 21.6 13.4" className="size-full" strokeLinejoin="round">
       <polygon points={points(slab.map(([x, y]) => [x, y + 0.35]))} fill="var(--bd-line)" />
       <polygon points={points(slab)} fill="var(--bd-panel)" stroke="var(--bd-line-strong)" strokeWidth=".03" />
       {RING.map(({ key, at }) => {
-        const [x, y] = project(at[0], 0, at[2])
-        return <line key={key} x1="0" y1="0" x2={x} y2={y} stroke="var(--bd-signal)" strokeWidth=".04" opacity=".5" />
+        const [x, y] = project(...at)
+        return <line key={key} x1={gateX} y1={gateY} x2={x} y2={y} stroke="var(--bd-signal)" strokeWidth=".04" opacity=".5" />
       })}
-      {BEHIND.map(tower)}
-      <Solid {...box(0, 0, 0, 0.55, 0, CORE_HEIGHT)} />
-      <line x1={project(0.3, 0, 0.55)[0]} y1={project(0, 0.2, 0.55)[1]} x2={project(0.3, 0, 0.55)[0]} y2={project(0, CORE_HEIGHT - 0.2, 0.55)[1]} stroke="var(--bd-text)" strokeWidth=".09" />
-      {FRONT.map(tower)}
+      <Solid {...box(POST.x, POST.z, 0, 1.5, POST.ground, CORE_HEIGHT)} />
+      <line x1={gateX} y1={gateY - 0.1} x2={gateX} y2={project(CORE[0], POST.ground + 1.7, CORE[2])[1]} stroke="var(--bd-text)" strokeWidth=".3" />
+      {RING.map(tower)}
     </svg>
   )
 })
 
 function Tower({ dept, name, at, state, lit }: { dept: DeptKey; name: string; at: [number, number, number]; state: HQState; lit: boolean }) {
-  const [x, , z] = at
+  const [x, ground, z] = at
   const angle = towerAngle(dept)
   const height = TOWER_HEIGHTS[dept]
   const focused = state.focus === dept
@@ -83,12 +81,12 @@ function Tower({ dept, name, at, state, lit }: { dept: DeptKey; name: string; at
   const marked = focused || lit
   const agents = state.agents?.[dept]
   const status = towerStatus(agents)
-  const roof = height + deckLift(open, DECKS - 1)
+  const roof = ground + height + deckLift(open, DECKS - 1)
   const [lx, ly] = project(x, roof, z)
   return (
     <g data-tower={dept} className="cursor-pointer" opacity={state.openness > 0 && !focused ? 0.35 : 1}>
       {Array.from({ length: DECKS }, (_, deck) => {
-        const y = (height * deck) / DECKS + deckLift(open, deck)
+        const y = ground + (height * deck) / DECKS + deckLift(open, deck)
         return (
           <g key={deck}>
             <Solid {...box(x, z, angle, 0.8 - deck * 0.07, y, y + height / DECKS - 0.05)} marked={marked} />

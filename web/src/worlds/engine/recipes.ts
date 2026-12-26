@@ -26,6 +26,8 @@ export type Recipe = {
   ways?: [number, number, number][]
   /** extra turn that shows the depth of the object on arrival */
   face?: number
+  /** highest point of the object as it stands while the word is read, before scaling */
+  top: number
   /** where the light of the exit starts, in the space of the object */
   heart: [number, number, number]
   flocks: (kit: Kit) => Flock[]
@@ -59,7 +61,7 @@ const HIDE = (p: THREE.Object3D) => p.scale.setScalar(0)
 
 export const RECIPES: Record<WorldKey, Recipe> = {
   chatbots: {
-    body: { color: '#151b10', roughness: 0.3, metalness: 0.6 }, pattern: 'ripples', glow: 0.72, spread: 0.62, heart: [0, 0.05, 0],
+    body: { color: '#151b10', roughness: 0.3, metalness: 0.6 }, pattern: 'ripples', glow: 0.72, spread: 0.62, top: 0.64, heart: [0, 0.05, 0],
     floats: around(1.8, 3.2),
     flocks: (kit) => [
       // small words on their way up
@@ -75,7 +77,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
   software: {
     body: { color: '#0f1420', roughness: 0.32, metalness: 0.7 }, pattern: 'grid', glow: 1.05, spread: 0.62, air: 0.42, face: 0.42, tint: 0.16,
     // glass, screen, back and the laptop: one stack in depth, with the screen of the laptop coming off its base
-    ways: [[0, 0, 0.8], [0, 0, 0.3], [0, 0, -0.3], [-0.3, 0.8, 0.1]], heart: [0.1, 0.1, 0],
+    ways: [[0, 0, 0.8], [0, 0, 0.3], [0, 0, -0.3], [-0.3, 0.8, 0.1]], top: 0.73, heart: [0.1, 0.1, 0],
     floats: around(1.9, 3.1),
     flocks: (kit) => [
       // a floor of keys that ripples under the object
@@ -103,7 +105,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     ],
   },
   growth: {
-    body: { color: '#2a1a12', roughness: 0.26, metalness: 0.9 }, pattern: 'rays', glow: 1.05, spread: 0.72, heart: [0, 0, 0],
+    body: { color: '#2a1a12', roughness: 0.26, metalness: 0.9 }, pattern: 'rays', glow: 1.05, spread: 0.72, top: 0.52, heart: [0, 0, 0],
     floats: around(1.9, 3.2),
     flocks: (kit) => [
       // scattered points come in from the left, pass the lens and leave as one beam
@@ -119,7 +121,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     ],
   },
   admin: {
-    body: { color: '#2c2820', roughness: 0.42, metalness: 0.55 }, pattern: 'folds', glow: 0.6, lamp: 0.1, paper: 0.55, spread: 0.55, heart: [0, 0, 0],
+    body: { color: '#2c2820', roughness: 0.42, metalness: 0.55 }, pattern: 'folds', glow: 0.6, lamp: 0.1, paper: 0.55, spread: 0.55, top: 0.62, heart: [0, 0, 0],
     floats: around(2, 3.2),
     flocks: (kit) => [
       // loose sheets fly in on a wide curve and calm down as they come closer
@@ -136,7 +138,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     ],
   },
   ads: {
-    body: { color: '#1c0c10', roughness: 0.3, metalness: 0.75 }, pattern: 'beam', glow: 1.05, spread: 0.6, heart: [0.62, 0.02, 0.1],
+    body: { color: '#1c0c10', roughness: 0.3, metalness: 0.75 }, pattern: 'beam', glow: 1.05, spread: 0.6, top: 0.84, heart: [0.62, 0.02, 0.1],
     floats: around(1.9, 3.2),
     flocks: (kit) => [
       // posters thrown out by the horn
@@ -152,7 +154,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     ],
   },
   faceless: {
-    body: { color: '#1a1630', roughness: 0.24, metalness: 0.35, clearcoat: 1 }, pattern: 'halo', glow: 0.95, spread: 0.5, heart: [0, 0.32, 0],
+    body: { color: '#1a1630', roughness: 0.24, metalness: 0.35, clearcoat: 1 }, pattern: 'halo', glow: 0.8, lamp: 0.72, spread: 0.5, top: 0.8, heart: [0, 0.32, 0],
     floats: around(1.9, 3),
     flocks: (kit) => [
       // a strip of film frames turning around the head
@@ -175,7 +177,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     ],
   },
   data: {
-    body: { color: '#0e2024', roughness: 0.34, metalness: 0.6 }, pattern: 'contours', glow: 0.95, spread: 0.55, heart: [0, 0, 0],
+    body: { color: '#0e2024', roughness: 0.34, metalness: 0.6 }, pattern: 'contours', glow: 0.95, spread: 0.55, top: 0.48, heart: [0, 0, 0],
     floats: around(1.9, 3.2),
     flocks: (kit) => {
       const height = (x: number, z: number, t: number) =>
@@ -210,7 +212,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     },
   },
   books: {
-    body: { color: '#cdbb98', roughness: 0.78, metalness: 0, clearcoat: 0 }, pattern: 'bokeh', glow: 1, lamp: 0.02, paper: 0.26, spread: 0.7, heart: [0, 0, 0.05],
+    body: { color: '#cdbb98', roughness: 0.78, metalness: 0, clearcoat: 0 }, pattern: 'bokeh', glow: 1, lamp: 0.02, paper: 0.26, spread: 0.7, top: 0.74, heart: [0, 0, 0.05],
     floats: around(1.9, 3.2),
     flocks: (kit) => [
       // pages take off in a spiral
@@ -225,7 +227,7 @@ export const RECIPES: Record<WorldKey, Recipe> = {
     ],
   },
   trading: {
-    body: { color: '#10201a', roughness: 0.36, metalness: 0.65 }, pattern: 'levels', glow: 0.9, lamp: 0.42, spread: 0.55, heart: [0, 0, 0],
+    body: { color: '#10201a', roughness: 0.36, metalness: 0.65 }, pattern: 'levels', glow: 0.9, lamp: 0.42, spread: 0.55, top: 0.58, heart: [0, 0, 0],
     floats: around(1.9, 3.2),
     flocks: (kit) => {
       // two walls of candles, a canyon with the object at its end

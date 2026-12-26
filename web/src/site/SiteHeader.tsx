@@ -45,6 +45,14 @@ export function SiteHeader({ brand }: { brand: string }) {
 function Menu() {
   const dialog = useRef<HTMLDialogElement>(null)
   const [open, setOpen] = useState(false)
+  // the names stay while the menu fades away; without them there is an empty black panel for a moment
+  const [filled, setFilled] = useState(false)
+
+  useEffect(() => {
+    if (open) return
+    const timer = window.setTimeout(() => setFilled(false), 400)
+    return () => window.clearTimeout(timer)
+  }, [open])
 
   useEffect(() => {
     if (!open) return
@@ -59,7 +67,7 @@ function Menu() {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        onClick={() => { dialog.current?.showModal?.(); setOpen(true) }}
+        onClick={() => { dialog.current?.showModal?.(); setOpen(true); setFilled(true) }}
         className="-mr-2 inline-flex min-h-11 cursor-pointer items-center gap-2.5 px-2 text-[0.9375rem] font-medium lg:ml-3"
       >
         Menu
@@ -72,7 +80,7 @@ function Menu() {
         onClose={() => setOpen(false)}
         onClick={(e) => { if ((e.target as Element).closest('a')) dialog.current?.close() }}
       >
-        {open && (
+        {(open || filled) && (
           <div className="flex min-h-full flex-col px-[var(--bd-gutter)] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
             <div className="flex h-16 shrink-0 items-center justify-end">
               <button type="button" onClick={() => dialog.current?.close()} className="-mr-2 inline-flex min-h-11 cursor-pointer items-center gap-2.5 px-2 text-[0.9375rem] font-medium">

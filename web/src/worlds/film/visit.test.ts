@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { leaveAt, opened, placeLeft, shouldOpen } from './visit'
+import { keepPlace, leaveAt, opened, placeLeft, placeOf, shouldOpen, thisStep } from './visit'
 
 const fresh = { still: false, hash: '', scrollY: 0 }
 
@@ -22,6 +22,14 @@ describe('a visit', () => {
     expect(placeLeft()).toBeNull()
     leaveAt(12.3456)
     expect(placeLeft()).toBeCloseTo(12.346, 3)
+  })
+
+  it('remembers the scroll of a page per step in the history', () => {
+    expect(placeOf()).toBe(0)
+    keepPlace(thisStep(), 812.4)
+    keepPlace('other|/diensten/ads', 90)
+    expect(placeOf()).toBe(812)
+    expect(placeOf('other|/diensten/ads')).toBe(90)
   })
 
   it('works without storage', () => {

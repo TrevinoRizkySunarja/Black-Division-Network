@@ -31,6 +31,8 @@ export type HQState = {
   colours?: boolean
   /** 0..1, the names in the scene; left out they are on */
   names?: number
+  /** tier of the film (worlds/film/quality.ts); left out the device decides */
+  quality?: number
 }
 
 export const defaultHQState: HQState = {

@@ -14,7 +14,7 @@ export function Dock({ current, onGo }: Props) {
   const here = WORLDS[current]
   const step = (by: number) => onGo(Math.max(-1, Math.min(WORLDS.length, current + by)))
   return (
-    <nav aria-label="Werelden" className="w-dock" style={hue(current)} data-idle={here ? undefined : ''}>
+    <nav aria-label="Onderdelen" className="w-dock" style={hue(current)} data-idle={here ? undefined : ''}>
       <ol className="w-dock-dots">
         {WORLDS.map((w, i) => (
           <li key={w.key} style={hue(i)}>
@@ -29,18 +29,18 @@ export function Dock({ current, onGo }: Props) {
           </li>
         ))}
       </ol>
-      <p className="w-dock-name" aria-live="polite">{here?.name ?? (current < 0 ? 'Negen werelden' : 'Eén team')}</p>
+      <p className="w-dock-name" aria-live="polite">{here?.name ?? (current < 0 ? 'De basis' : 'Eén team')}</p>
 
       <div className="w-dock-small">
         <button type="button" aria-label="Vorige" disabled={current < 0} onClick={() => step(-1)}><Arrow turn={180} /></button>
         <button type="button" className="w-dock-open" aria-haspopup="dialog" onClick={() => list.current?.showModal?.()}>
-          <span className="sr-only">Kies een wereld. Nu: </span>
-          <span>{here?.name ?? (current < 0 ? 'Negen werelden' : 'Eén team')}</span>
+          <span className="sr-only">Kies een onderdeel. Nu: </span>
+          <span>{here?.name ?? (current < 0 ? 'De basis' : 'Eén team')}</span>
           <span className="w-dock-line" aria-hidden="true">{WORLDS.map((w, i) => <i key={w.key} style={hue(i)} data-on={i === current || undefined} />)}</span>
         </button>
         <button type="button" aria-label="Volgende" disabled={current >= WORLDS.length} onClick={() => step(1)}><Arrow turn={0} /></button>
       </div>
-      <dialog ref={list} aria-label="Kies een wereld" className="w-dock-list" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+      <dialog ref={list} aria-label="Kies een onderdeel" className="w-dock-list" onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
         <ol>
           {WORLDS.map((w, i) => (
             <li key={w.key} style={hue(i)}>

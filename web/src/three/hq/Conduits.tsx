@@ -1,7 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { memo, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { TOOLS, ramp } from '../layout'
+import { HALO_CENTRE, HALO_HEIGHT, HALO_RADIUS, TOOLS, ramp } from '../layout'
 import { MAT, REFLECT_MASK, color } from '../materials'
 import { Builder } from './builder'
 import { CONDUITS, sweep } from './conduitPaths'
@@ -9,7 +9,7 @@ import type { FrameRef } from './frame'
 import { PACKET } from './glsl'
 import { rampAt } from './state'
 
-const PER_CONDUIT = 9
+const PER_CONDUIT = 5
 const COUNT = CONDUITS.length * PER_CONDUIT
 
 function build(radius: number, sides: number, raise: number) {
@@ -21,7 +21,7 @@ function build(radius: number, sides: number, raise: number) {
   return b.build()
 }
 
-/** Light conduits from the tools to the core, with the data that runs through them. */
+/** Cables from the tools in the mast to the command post, with the data that runs through them. */
 export const Conduits = memo(function Conduits({ frame }: { frame: FrameRef }) {
   const dpr = useThree((s) => s.viewport.dpr)
   const height = useThree((s) => s.size.height)
@@ -58,12 +58,12 @@ export const Conduits = memo(function Conduits({ frame }: { frame: FrameRef }) {
         }`,
     })
     const tube = new THREE.MeshStandardMaterial({
-      color: color(MAT.conduit.color), roughness: MAT.conduit.roughness, metalness: MAT.conduit.metalness,
+      color: color(MAT.haloRing.color), roughness: MAT.haloRing.roughness, metalness: MAT.haloRing.metalness,
     })
     const particles = new THREE.BufferGeometry()
     particles.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COUNT * 3), 3).setUsage(THREE.DynamicDrawUsage))
     particles.setAttribute('aPower', new THREE.BufferAttribute(new Float32Array(COUNT), 1).setUsage(THREE.DynamicDrawUsage))
-    particles.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 7, 0), 5)
+    particles.boundingSphere = new THREE.Sphere(new THREE.Vector3(HALO_CENTRE[0], HALO_HEIGHT - 1, HALO_CENTRE[1]), HALO_RADIUS + 2)
     const dots = new THREE.ShaderMaterial({
       uniforms: { uScale: { value: 1 }, uColor: { value: color(MAT.particle.color).multiplyScalar(MAT.particle.glow) } },
       transparent: true,
@@ -76,9 +76,9 @@ export const Conduits = memo(function Conduits({ frame }: { frame: FrameRef }) {
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.);
           gl_Position = projectionMatrix * mv;
-          float size = uScale * .05 / -mv.z;
-          gl_PointSize = max(size, 1.5);
-          vPower = aPower * min(1., size / 1.5);
+          float size = uScale * .026 / -mv.z;
+          gl_PointSize = max(size, 1.2);
+          vPower = aPower * min(1., size / 1.2);
         }`,
       fragmentShader: /* glsl */ `
         varying float vPower;
@@ -90,8 +90,8 @@ export const Conduits = memo(function Conduits({ frame }: { frame: FrameRef }) {
     })
     return {
       uniforms, line, tube, particles, dots,
-      tubes: build(0.026, 6, 0),
-      lines: build(0.0085, 4, 0.031),
+      tubes: build(0.014, 6, 0),
+      lines: build(0.005, 4, 0.017),
       paths: CONDUITS.map((c) => c.getPoints(80)),
     }
   }, [])
@@ -120,7 +120,7 @@ export const Conduits = memo(function Conduits({ frame }: { frame: FrameRef }) {
         const p = points[Math.floor(at)]
         const q = points[Math.floor(at) + 1]
         const f = at % 1
-        const drift = 0.05 * Math.sin(i * 2.4 + t * 9)
+        const drift = 0.02 * Math.sin(i * 2.4 + t * 9)
         position.setXYZ(
           i,
           p.x + (q.x - p.x) * f + drift * Math.cos(i * 1.7),

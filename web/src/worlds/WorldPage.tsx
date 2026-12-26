@@ -1,14 +1,14 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useNavigationType } from 'react-router'
 import { PageLink } from '../site/PageLink'
 import { chooseMotion, useReducedMotion } from '../three/motion'
 import { CONTENT, LAB_RULES } from './content'
-import { ROLES, WORLDS, type World, type WorldKey } from './worlds'
-import './world-page.css'
+import { keepPlace, placeOf, thisStep } from './film/visit'
+import { useWorldText, type Text } from './text'
+import { Scene, WorldHero, actionsOf, colours } from './WorldHero'
+import { ROLES, WORLDS, type WorldKey } from './worlds'
 
-const asset = (key: WorldKey, file: string) => `${import.meta.env.BASE_URL}worlds/${key}/${file}`
 const email = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) ?? ''
-const colours = (w: World) => ({ '--a': w.accent, '--l': w.light, '--len': Math.max(...w.word.split(' ').map((s) => s.length)) }) as CSSProperties
 
 /** The last step belongs to a person. The chat answers known questions by itself, so its text differs. */
 const YOU: Partial<Record<WorldKey, string>> = {
@@ -16,11 +16,16 @@ const YOU: Partial<Record<WorldKey, string>> = {
   trading: 'Leest het oordeel en beslist of de regel verder onderzocht wordt.',
 }
 
-/** One world in depth: what you get, how it goes, who works on it, an example, and how to start. */
-export function WorldPage({ worldKey }: { worldKey: WorldKey }) {
+/**
+ * One world in depth: what you get, how it goes, who works on it, an example, and how to start. With `text` it is a
+ * preview (worlds/WorldPreview): it shows that text and leaves the title, the scroll and the focus alone.
+ */
+export function WorldPage({ worldKey, text: given }: { worldKey: WorldKey; text?: Text }) {
   const at = WORLDS.findIndex((w) => w.key === worldKey)
   const world = WORLDS[at]
   const c = CONTENT[worldKey]
+  const words = useWorldText(worldKey, given)
+  const preview = given !== undefined
   const next = WORLDS[(at + 1) % WORLDS.length]
   const prev = WORLDS[(at - 1 + WORLDS.length) % WORLDS.length]
   const still = useReducedMotion()
@@ -29,43 +34,53 @@ export function WorldPage({ worldKey }: { worldKey: WorldKey }) {
   const sale = world.forSale
 
   useEffect(() => {
+    if (preview) return
     document.title = `${world.name} | Black Division`
-    if (arrived === 'POP') return // a reload or the back button: the browser knows the place
-    window.scrollTo(0, 0)
-    title.current?.focus({ preventScroll: true })
-  }, [world, arrived])
+    if (arrived !== 'POP') title.current?.focus({ preventScroll: true })
+  }, [world, arrived, preview])
+
+  // The page keeps its own place. The browser would already scroll the old page, before this one is there.
+  useLayoutEffect(() => {
+    if (preview) return
+    const step = thisStep()
+    window.history.scrollRestoration = 'manual'
+    window.scrollTo({ top: arrived === 'POP' ? placeOf(step) : 0, behavior: 'instant' })
+    let y = window.scrollY
+    const read = () => { y = window.scrollY }
+    const keep = () => keepPlace(step, y)
+    window.addEventListener('scroll', read, { passive: true })
+    window.addEventListener('pagehide', keep)
+    return () => {
+      window.history.scrollRestoration = 'auto'
+      window.removeEventListener('scroll', read)
+      window.removeEventListener('pagehide', keep)
+      keep()
+    }
+  }, [worldKey, arrived, preview])
 
   return (
-    <main className="wp" data-world={worldKey} style={colours(world)} key={worldKey}>
-      <header className="wp-hero">
-        <Scene world={worldKey} file="cover.webp" phone="cover-phone.webp" eager film={!still} />
-        <p className="wp-word bd-display" aria-hidden="true">{world.word.split(' ').map((s) => <span key={s}>{s}</span>)}</p>
-        <div className="wp-hero-text">
-          <p className="wp-status">{c.status}</p>
-          <h1 ref={title} tabIndex={-1} className="bd-display">{world.name}</h1>
-          <p className="wp-line">{c.line}</p>
-          <div className="wp-actions">
-            {sale && <PageLink to="/#contact" className="wp-button">Plan een kennismaking</PageLink>}
-            <button type="button" className="wp-quiet" onClick={() => chooseMotion(still)}>{still ? 'Met beweging bekijken' : 'Beweging stilzetten'}</button>
-          </div>
-        </div>
-      </header>
+    <main className="wp" data-preview={preview || undefined} data-world={worldKey} style={colours(world)} key={worldKey}>
+      <WorldHero worldKey={worldKey} line={words.line} film={!still && !preview} title={title}>
+        {sale && <PageLink to="/#contact" className="wp-button">{actionsOf(still).contact}</PageLink>}
+        <button type="button" className="wp-quiet" onClick={() => chooseMotion(still)}>{actionsOf(still).motion}</button>
+      </WorldHero>
 
       <section className="wp-intro" aria-label="Waar dit over gaat">
-        <p>{c.intro}</p>
+        <p>{words.intro}</p>
+        <ul className="wp-facts" aria-label="In het kort">{words.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>
       </section>
 
       <section className="wp-get" aria-labelledby="wp-get">
         <h2 id="wp-get" className="bd-display">{sale ? 'Dit krijg je' : 'Dit legt het lab vast'}</h2>
-        <ul>{c.get.map((g) => <li key={g}>{g}</li>)}</ul>
+        <ul>{words.get.map((g) => <li key={g}>{g}</li>)}</ul>
       </section>
 
       <section aria-labelledby="wp-steps">
         <h2 id="wp-steps" className="sr-only">Zo werkt het</h2>
         <ol className="wp-steps">
-          {c.steps.map((s) => (
-            <li key={s.title} className="wp-step" data-step={s.image}>
-              <Scene world={worldKey} file={`step-${s.image}.webp`} />
+          {words.steps.map((s, i) => (
+            <li key={i} className="wp-step" data-step={i + 1}>
+              <Scene world={worldKey} file={`step-${i + 1}.webp`} />
               <div className="wp-step-text">
                 <h3 className="bd-display">{s.title}</h3>
                 <p>{s.text}</p>
@@ -128,7 +143,7 @@ export function WorldPage({ worldKey }: { worldKey: WorldKey }) {
         </div>
         <div className="wp-need">
           <h3 className="bd-heading">{sale ? 'Neem dit mee' : 'Wat een eerlijke test nodig heeft'}</h3>
-          <ul>{c.need.map((n) => <li key={n}>{n}</li>)}</ul>
+          <ul>{words.need.map((n) => <li key={n}>{n}</li>)}</ul>
         </div>
       </section>
 
@@ -146,23 +161,6 @@ export function WorldPage({ worldKey }: { worldKey: WorldKey }) {
         </div>
       </nav>
     </main>
-  )
-}
-
-/** A full-width picture. Until its file exists (or when it fails) the stage stays lit in the colour of the world. */
-function Scene({ world, file, phone, eager, film }: { world: WorldKey; file: string; phone?: string; eager?: boolean; film?: boolean }) {
-  const [empty, setEmpty] = useState(false)
-  const [noFilm, setNoFilm] = useState(false)
-  return (
-    <div className="wp-scene" data-empty={empty || undefined} aria-hidden="true">
-      {!empty && (
-        <picture>
-          {phone && <source media="(max-width: 767px) and (orientation: portrait)" srcSet={asset(world, phone)} />}
-          <img src={asset(world, file)} alt="" loading={eager ? undefined : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" onError={() => setEmpty(true)} />
-        </picture>
-      )}
-      {film && !empty && !noFilm && <video src={asset(world, 'loop.mp4')} autoPlay muted loop playsInline tabIndex={-1} onError={() => setNoFilm(true)} />}
-    </div>
   )
 }
 

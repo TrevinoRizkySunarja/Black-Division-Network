@@ -1,12 +1,13 @@
 import * as THREE from 'three'
 import { mix, ramp } from '../film/curve'
-import { frameWorld, isTall, viewAt } from '../film/frame'
+import { frameWorld, isTall } from '../film/frame'
+import { afterJump, lightAt } from '../film/light'
 import { sceneAtUnit, startOf, type Layer } from '../film/timeline'
 import { WORLDS } from '../worlds'
 import { Backdrop, Dust } from './Backdrop'
 import { LOOKS, studioLight } from './look'
 import { TeamRing } from './TeamRing'
-import { Word3D } from './Word3D'
+import { WordStage, shiftView } from './WordStage'
 import type { FilmScene, Moment } from './WorldScene'
 
 const TAU = Math.PI * 2
@@ -38,14 +39,13 @@ export class TogetherScene implements FilmScene {
   private spin = new THREE.Group()
   private backdrop = new Backdrop(LOOKS.together, 'stars', 0.3)
   private dust = new Dust(LOOKS.together)
-  private word = new Word3D('SAMEN', LOOKS.together)
-  private wordBox = new THREE.Group()
+  private word = new WordStage('SAMEN', LOOKS.together)
   private worlds: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>[]
   private environment: THREE.WebGLRenderTarget
   private shield = new THREE.MeshPhysicalMaterial({ color: '#191a16', roughness: 0.26, metalness: 0.85, clearcoat: 0.6 })
   private eyes = new THREE.MeshBasicMaterial({ color: new THREE.Color('#A6CF6A').multiplyScalar(2.4) })
   private follow = new THREE.PointLight('#ECE9E1', 16, 14)
-  private aspect = 0
+  private shaped: boolean | null = null
   /** a tall screen has the headline above the ring */
   private low = 0
 
@@ -53,40 +53,37 @@ export class TogetherScene implements FilmScene {
     this.environment = studioLight(gl, LOOKS.together)
     this.scene.environment = this.environment.texture
     this.spin.add(emblem(this.shield, this.eyes))
-    this.wordBox.add(this.word.group)
     const ball = new THREE.SphereGeometry(0.075, 20, 14)
     this.worlds = WORLDS.map((w) => new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: new THREE.Color(w.accent).multiplyScalar(2.2) })))
-    this.scene.add(this.backdrop.mesh, this.wordBox, this.dust.points, this.spin, this.ring.group, this.follow, ...this.worlds)
+    this.scene.add(this.backdrop.mesh, this.word.box, this.dust.points, this.spin, this.ring.group, this.follow, ...this.worlds)
   }
 
   update(layer: Layer, m: Moment) {
     const { object, at: w } = layer
     const tall = isTall(m.aspect)
-    if (this.aspect !== m.aspect) {
-      this.aspect = m.aspect
-      const { width } = viewAt(frameWorld(sceneAtUnit(startOf('together') + 0.15).layer.camera, m.aspect), m.aspect, 2.5)
-      this.word.layout(tall, tall ? width * 0.93 : Math.min(width * 0.8, 12))
+    if (this.shaped !== tall) {
+      this.shaped = tall
       this.ring.shape(tall, tall ? 1.02 : 1)
       this.low = tall ? -0.62 : 0
       this.spin.position.y = this.ring.group.position.y = this.low
     }
+    const at = (w: number) => frameWorld(sceneAtUnit(startOf('together') + w).layer.camera, m.aspect)
+    this.word.fit(m.window, at(0.25), at(0.5), this.low + (tall ? 0.56 : 0.74))
+    const light = lightAt(afterJump(w, m.jump))
     const shot = frameWorld(layer.camera, m.aspect)
     this.camera.aspect = m.aspect
     this.camera.fov = shot.fov
     this.camera.position.set(shot.position[0] + m.turn.leanX * 0.3, shot.position[1] + m.turn.leanY * 0.2, shot.position[2])
     this.camera.lookAt(v.set(...shot.target))
-    this.camera.updateProjectionMatrix()
+    shiftView(this.camera, 0, this.word.room * (1 - object.recede))
     this.camera.updateMatrixWorld()
 
     this.spin.scale.setScalar(mix(0.6, tall ? 0.55 : 0.72, ramp(-0.5, 0.3, w)))
     this.spin.rotation.set(m.turn.pitch - m.turn.leanY * 0.1, m.turn.yaw + m.turn.leanX * 0.3 + Math.sin(m.time * 0.3) * 0.2 - 0.1, 0)
-    this.wordBox.rotation.y = Math.atan2(this.camera.position.x, this.camera.position.z) * 0.72
-    this.wordBox.position.y = tall ? 0.8 : 0.5
-    this.word.update({ show: object.word, recede: object.recede, speed: m.speed, time: m.time, lean: m.turn.leanX })
-    this.word.group.position.z += -2.5
+    this.word.update({ show: Math.min(object.word, light.word), recede: object.recede, speed: m.speed, time: m.time, lean: m.turn.leanX }, this.camera, m.turn.leanX)
     this.ring.update(object.team, object.job, m.time, this.camera, m.role)
 
-    const out = ramp(-0.6, 0.3, w)
+    const out = ramp(0.2, 0.8, w)
     this.worlds.forEach((ball, i) => {
       const a = (i / this.worlds.length) * TAU + m.time * 0.05 + w * 0.35
       const r = mix(0.4, tall ? 1.75 : 3.5, out)
@@ -98,7 +95,12 @@ export class TogetherScene implements FilmScene {
     air.uTime.value = m.time
     air.uPointer.value.set(m.turn.leanX, m.turn.leanY)
     air.uPower.value = 0.55
-    this.dust.update(m.time, m.unit, m.pixelRatio, m.tier.particles)
+    air.uWake.value = light.wake
+    air.uBeam.value.set(mix(-1.4, 0, light.sweep), 0.1, light.beam)
+    this.scene.environmentIntensity = mix(0.05, 0.85, light.wake)
+    this.eyes.color.set('#A6CF6A').multiplyScalar(2.4 * mix(0.04, 1, light.wake))
+    this.dust.update(m.time, m.unit, m.pixelRatio, m.tier.particles, mix(0.3, 1, light.wake))
+    this.follow.intensity = 16 * light.wake
     this.follow.position.set(m.turn.leanX * 3, m.turn.leanY * 2 + 1, 3.4)
   }
 

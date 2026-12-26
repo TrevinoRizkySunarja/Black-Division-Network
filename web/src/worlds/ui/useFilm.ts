@@ -20,6 +20,7 @@ export function useFilm(track: RefObject<HTMLElement | null>, draw: (film: Film)
     const el = track.current
     if (!el) return
     const measure = () => {
+      film.fold = el.querySelector<HTMLElement>('.w-frame')?.offsetHeight ?? window.innerHeight
       size.current = { top: el.getBoundingClientRect().top + window.scrollY, unit: Math.max(1, el.offsetHeight / FILM_LENGTH) }
     }
     const read = () => film.scrollTo((window.scrollY - size.current.top) / size.current.unit)
@@ -31,7 +32,8 @@ export function useFilm(track: RefObject<HTMLElement | null>, draw: (film: Film)
     let last = performance.now()
     const tick = (now: number) => {
       frame = requestAnimationFrame(tick)
-      const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000))
+      const passed = (now - last) / 1000
+      const dt = Math.min(0.05, Math.max(0.001, passed))
       last = now
       const g = glide.current
       if (g) {
@@ -40,7 +42,7 @@ export function useFilm(track: RefObject<HTMLElement | null>, draw: (film: Film)
         window.scrollTo({ top: g.from + (g.to - g.from) * e, behavior: 'instant' })
         if (g.t >= 1) glide.current = null
       }
-      film.step(dt)
+      film.step(dt, Math.min(0.25, Math.max(dt, passed)))
       film.render?.(film.time)
       paint.current(film)
     }

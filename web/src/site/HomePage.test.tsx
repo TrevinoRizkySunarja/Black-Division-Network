@@ -20,7 +20,8 @@ describe('HomePage without 3D', () => {
 
   it('tells the whole story as text: nine worlds, one team, contact', () => {
     open()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Negen werelden. Eén bedrijf.')
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Night Operations.')
+    expect(screen.getByText('Jij slaapt. Wij doen het werk.')).toBeInTheDocument()
     const main = within(screen.getByRole('main'))
     for (const w of WORLDS) expect(main.getByRole('heading', { level: 2, name: w.name })).toBeInTheDocument()
     for (const role of ['Tracker', 'Predictor', 'Commander', 'Maker', 'Reflector']) expect(main.getByRole('heading', { level: 3, name: role })).toBeInTheDocument()
@@ -63,7 +64,7 @@ describe('HomePage without 3D', () => {
 
   it('goes to a world from the dock and marks it', async () => {
     const user = open()
-    const dock = within(screen.getByRole('navigation', { name: 'Werelden' }))
+    const dock = within(screen.getByRole('navigation', { name: 'Onderdelen' }))
     expect(dock.getAllByRole('link')).toHaveLength(9)
     await user.click(dock.getByRole('link', { name: 'Administratie' }))
     expect(dock.getByRole('link', { name: 'Administratie' })).toHaveAttribute('aria-current', 'true')

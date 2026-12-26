@@ -1,11 +1,11 @@
 import { createPortal, useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
-import { fitPose } from '../../three/camera/poses'
+import { filmPose } from '../../three/camera/poses'
 import { HQScene } from '../../three/hq/HQScene'
 import type { HQState } from '../../three/hq/state'
 import { StageContext } from '../../three/stageContext'
-import { mix, ramp } from '../film/curve'
+import { mix, ramp, smooth } from '../film/curve'
 import { TIERS, createGovernor, firstTier } from '../film/quality'
 import type { Film } from '../film/store'
 import { sceneAtUnit, startOf, transitionFor, type Layer, type SceneId, type Transition } from '../film/timeline'
@@ -24,7 +24,7 @@ const lit = Object.fromEntries(WORLDS.map((w) => [w.key, 1])) as Record<WorldKey
 const WHITE = new THREE.MeshBasicMaterial({ color: '#ffffff' })
 const point = new THREE.Vector3()
 
-/** The headquarters keeps its own React parts, in a scene of its own. It reads one state object that changes in place. */
+/** The base keeps its own React parts, in a scene of its own. It reads one state object that changes in place. */
 function useCity() {
   return useMemo(() => {
     const scene = new THREE.Scene()
@@ -43,7 +43,7 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
   const setDpr = useThree((s) => s.setDpr)
   const advance = useThree((s) => s.advance)
   const city = useCity()
-  const [cityOn, setCityOn] = useState(true)
+  const [cityOn, setCityOn] = useState(() => isCity(film.state.layer.scene))
 
   const engine = useMemo(() => {
     const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false
@@ -119,7 +119,7 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
     await done
     if (engine.scenes.get(id) !== scene) return
     engine.compiled.add(scene)
-    if (scene instanceof WorldScene) engine.appeared.set(id as WorldKey, film.time)
+    if (scene instanceof WorldScene) engine.appeared.set(id as WorldKey, film.enter ? -9 : film.time)
   }
 
   /** The current scene and its neighbours stay. One piece of work per frame at most, so scrolling stays smooth. */
@@ -155,7 +155,7 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
     }
   }
 
-  /** The city has to be told its state before its own parts prepare the frame. */
+  /** The base has to be told its state before its own parts prepare the frame. */
   useFrame(() => {
     const { state, cut } = film
     const layers = [cut?.from, state.layer, state.next].filter((l): l is Layer => !!l && isCity(l.scene))
@@ -164,25 +164,23 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
     if (!layer) return
     const { state: hq, camera } = city
     const dawn = layer.scene === 'dawn'
-    // first light, not full day: the page stays dark to its end
-    hq.dawn = dawn ? mix(0.36, 0.5, ramp(-0.7, 0.4, layer.at)) : 0.36 * (1 - ramp(0.1, 1.0, layer.at))
-    hq.coreFlow = dawn ? 1 : 0.35 + 0.65 * ramp(0.2, 1.2, layer.at)
+    // night until the end of the film; then a cold first light, never full day
+    hq.dawn = dawn ? mix(0.4, 0.62, ramp(-0.7, 0.8, layer.at)) : 0
+    hq.coreFlow = dawn ? 1 : 0.55 + 0.45 * ramp(0.4, 1.25, layer.at)
+    hq.quality = engine.governor.tier
     const aspect = size.width / Math.max(1, size.height)
-    const pose = fitPose(layer.camera, aspect)
-    // in the first shot the camera stands further back, so the headline has the dark sky to itself
-    const calm = dawn ? 0 : 1 - ramp(0.5, 1.2, layer.at)
-    const back = 1 + (aspect > 1.1 ? 0.3 : 0.06) * (dawn ? 0.6 : calm)
+    const wide = aspect > 1.1
+    const pose = filmPose(dawn ? 'dawn' : 'city', layer.at, aspect)
+    const calm = dawn ? 1 : 1 - ramp(0.5, 1.2, layer.at)
     camera.aspect = aspect
     camera.fov = pose.fov
-    const reach = Math.min(1, layer.camera.position[2] / 20)
-    camera.position.set(pose.position[0] * back + film.turn.leanX * 0.9 * reach, Math.max(0.6, pose.position[1] * back + film.turn.leanY * 0.5 * reach), pose.position[2] * back)
-    camera.lookAt(pose.target[0], pose.target[1], pose.target[2])
-    // the names of the towers never compete with a headline
-    hq.names = dawn ? 0 : 1 - calm
-    const wide = aspect > 1.1
-    // the towers stand to the right of the words, or above them on a tall screen
-    const aside = dawn ? 1 : calm
-    camera.setViewOffset(size.width, size.height, (wide ? -0.26 : 0) * aside * size.width, (wide ? 0 : dawn ? 0.22 : 0.12) * aside * size.height, size.width, size.height)
+    const [x, y, z] = pose.position
+    camera.position.set(x + film.turn.leanX * 0.9 * calm, Math.max(0.2, y + film.turn.leanY * 0.4 * calm), z)
+    camera.lookAt(...pose.target)
+    // the names of the modules never compete with a headline
+    hq.names = dawn ? 0 : (1 - calm) * (1 - ramp(1.1, 1.3, layer.at))
+    // the base stands to the right of the words, or above them on a tall screen
+    camera.setViewOffset(size.width, size.height, (wide ? -0.17 : 0) * calm * size.width, (wide ? 0 : dawn ? 0.22 : 0.2) * calm * size.height, size.width, size.height)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }, -5)
@@ -204,18 +202,22 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
     const { state, cut, enter } = film
     const moment: Moment = {
       time: film.time, unit: film.unit, speed: film.speed, aspect: engine.buffer.x / engine.buffer.y,
+      window: { width: size.width, height: Math.max(1, size.height), fold: Math.min(film.fold || size.height, size.height) },
       pixelRatio: gl.getPixelRatio(), tier, turn: film.turn, role: state.layer.scene === 'together' ? film.role : -1,
-      enter: enter ? enter.t * enter.t : 0,
+      enter: 0, jump: 1,
     }
     engine.moment = moment
+    ;(window as unknown as Record<string, unknown>).__bd = { engine, film, THREE } // TEMP
     // a jump is a transition in time instead of scroll; if the new place is itself between two scenes, it wins later
     const first = cut ? cut.from : state.layer
     const target = cut && !isCity(state.layer.scene) ? sceneOf(state.layer.scene) : null
     film.ready = !target || engine.compiled.has(target)
+    const here = isCity(state.layer.scene) ? null : engine.scenes.get(state.layer.scene)
+    film.settled = isCity(state.layer.scene) || (!!here && engine.compiled.has(here) && here.complete && engine.warmed.has(here))
     const waiting = !!cut && cut.t === 0
     const second = waiting ? null : cut ? state.layer : state.next
     const how: (Transition & { t: number }) | null = waiting ? null : cut
-      ? { kind: 'flood', axis: 'y', t: ramp(0, 1, cut.t) }
+      ? { kind: 'shut', axis: 'y', t: cut.t }
       : state.transition
     keep([state.layer.scene, first.scene, ...(second ? [second.scene] : [])], !!second)
 
@@ -237,9 +239,12 @@ export function Director({ film, onReady, onLost, onTier }: Props) {
           scene.kit.dissolve.value = Math.max(scene.kit.dissolve.value, layer === first ? ramp(0.02, 0.42, t) : 1 - ramp(0.62, 0.98, t))
         }
       }
+      moment.enter = enter?.key === layer.scene ? smooth(enter.t) : 0
+      moment.jump = cut && layer === second ? cut.t : 1
       scene.update(layer, moment)
       gl.shadowMap.needsUpdate = tier.shadows
       gl.render(scene.scene, scene.camera)
+      if (engine.compiled.has(scene)) engine.warmed.add(scene)
       return scene
     }
 

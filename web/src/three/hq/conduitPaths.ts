@@ -1,12 +1,16 @@
 import * as THREE from 'three'
-import { CORE_HEIGHT, TOOLS, toolPosition } from '../layout'
+import { CORE_HEIGHT, HALO_CENTRE, TOOLS, toolPosition } from '../layout'
 import type { Builder } from './builder'
 
-/** The arcs from each tool node over and down into the top of the core. */
-export const CONDUITS: THREE.CubicBezierCurve3[] = TOOLS.map(({ key }) => {
+/** The cables from each receiver in the ring to the mast, and down along it into the roof of the command post. */
+export const CONDUITS: THREE.CatmullRomCurve3[] = TOOLS.map(({ key }, i) => {
   const [x, y, z] = toolPosition(key)
-  const at = (r: number, h: number) => new THREE.Vector3(x * r, h, z * r)
-  return new THREE.CubicBezierCurve3(at(0.92, y + 0.02), at(0.42, y + 0.78), at(0.1, y + 0.62), at(0.075, CORE_HEIGHT - 0.12))
+  const [cx, cz] = HALO_CENTRE
+  const at = (r: number, h: number) => new THREE.Vector3(cx + (x - cx) * r, h, cz + (z - cz) * r)
+  const low = 0.3 + 0.02 * i
+  return new THREE.CatmullRomCurve3([
+    at(0.9, y), at(0.55, y - 0.2), at(0.22, y - 0.34), at(0.2, y - 1), at(low, CORE_HEIGHT + 0.5), at(low + 0.1, CORE_HEIGHT + 0.05),
+  ])
 })
 
 /** A tube along a curve. aUvh.y runs from 0 to 1 along it. */

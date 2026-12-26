@@ -5,6 +5,8 @@ import { createTurn } from './turn'
 const GLIDE = 7.5 // how closely the picture follows the scroll
 const CUT = 1.15 // seconds
 const PATIENCE = 0.9 // seconds a jump waits for the place it goes to
+export const DIVE = 0.46 // seconds to the shot of the cover
+const SURFACE = 0.72 // and back
 const damp = (a: number, b: number, lambda: number, dt: number) => b + (a - b) * Math.exp(-lambda * dt)
 
 /**
@@ -18,7 +20,9 @@ export function createFilm() {
   let time = 0
   let state = sceneAtUnit(0)
   let cut: { from: Layer; t: number; wait: number } | null = null
-  let enter: { key: WorldKey; t: number } | null = null
+  let words = 1
+  let quiet = false
+  let enter: { key: WorldKey; t: number; way: 1 | -1; held?: boolean } | null = null
   const turn = createTurn()
   return {
     turn,
@@ -28,6 +32,10 @@ export function createFilm() {
     anchors: { xy: new Float32Array(10), shown: false },
     /** false while the place of a jump is still being made; the jump waits for it, but never long */
     ready: true,
+    /** true once the scene at this place has been drawn with everything in it */
+    settled: false,
+    /** height of the window in CSS pixels with a phone's own bars in view: that is how tall the top of a page is */
+    fold: 0,
     /** the role the visitor picked in the last scene, or -1 */
     role: -1,
     get goal() { return goal },
@@ -38,6 +46,8 @@ export function createFilm() {
     get state(): SceneState { return state },
     get cut() { return cut },
     get enter() { return enter },
+    /** 0..1: the texts step back while the camera goes into the object */
+    get words() { return words },
     scrollTo(next: number) { goal = Math.max(0, next) },
     start(at: number) {
       goal = unit = Math.max(0, at)
@@ -51,10 +61,16 @@ export function createFilm() {
       speed = 0
       state = sceneAtUnit(unit)
     },
-    /** The camera goes into the object; the page changes when it is done. */
-    dive(key: WorldKey) { enter = { key, t: 0 } },
-    surface() { enter = null },
-    step(dt: number) {
+    /** The camera goes to the shot of the cover and stays there; the page's own picture takes over. */
+    dive(key: WorldKey) { quiet = false; enter = { key, t: enter?.key === key ? enter.t : 0, way: 1 } },
+    /** The copy of the page has the name of the world in its hands: the film's own texts may go. */
+    hush() { quiet = true },
+    /** The film opens on the shot of the cover of the page the visitor comes from. */
+    under(key: WorldKey) { enter = { key, t: 1, way: -1, held: true }; words = 0 },
+    /** And back out of it, to where the film was. */
+    surface() { if (enter) enter = { key: enter.key, t: enter.t, way: -1 } },
+    /** `passed`: the real time since the last frame. The way in and out keeps to the clock, however slow the computer is. */
+    step(dt: number, passed = dt) {
       time += dt
       const before = unit
       unit = damp(unit, goal, GLIDE, dt)
@@ -68,7 +84,13 @@ export function createFilm() {
         if (this.ready || cut.wait <= 0) cut.t += dt / CUT
         if (cut.t >= 1) cut = null
       }
-      if (enter) enter.t = Math.min(1, enter.t + dt / 0.75)
+      const away = enter?.way === 1
+      if (!away || quiet) words = damp(words, away ? 0 : 1, away ? 16 : 7, passed)
+      if (words > 0.996) words = 1
+      if (enter && !enter.held) {
+        enter.t = Math.min(1, enter.t + (enter.way * passed) / (enter.way > 0 ? DIVE : SURFACE))
+        if (enter.t <= 0) enter = null
+      }
       turn.step(dt)
     },
   }

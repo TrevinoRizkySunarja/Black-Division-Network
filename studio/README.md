@@ -26,3 +26,13 @@ Output goes to `web/public/worlds/<world>/`: `hero.glb` (at most 700 KB and 60,0
 - `<world>.py`: `model()` builds the light version for the browser, `scene(shot)` the film version. Each step picture shows what `steps` says for that world in `web/src/worlds/content.ts`.
 
 In `hero.glb` the nodes are `hero`, `open_1` to `open_4` and `float_1` to `float_3`; the materials are `body`, `accent`, `light` and `glass`. The website moves and colours them by those names.
+
+## The base
+
+`base.py` (with the shapes in `base_kit.py`) builds the hidden night base of the homepage and the portal into `web/public/base/base.glb`:
+
+```bash
+blender -b --factory-startup -P studio/base.py -- --samples 640
+```
+
+`--draft` bakes with few samples, `--out DIR` writes somewhere else. The places of all buildings come from `web/src/three/hq/plan.json`, which the website reads too, so change them there. The file is one mesh without textures: every corner carries which module, deck and kind of surface it belongs to, plus four kinds of baked light (ambient occlusion, lamps, coloured strips, the gate). Materials, water, fog and shadows are made in the browser (`web/src/three/hq`).

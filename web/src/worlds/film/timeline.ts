@@ -1,5 +1,6 @@
 import { WORLDS, isWorldKey, type WorldKey } from '../worlds'
 import { channels, clamp01, hill, ramp } from './curve'
+import { wordAt } from './light'
 
 /**
  * The whole film as a pure function of scroll. One unit is one screen of scrolling. Nothing here keeps state, so
@@ -29,27 +30,27 @@ export type ObjectState = {
 export type Layer = { scene: SceneId; at: number; camera: Camera; object: ObjectState }
 
 /**
- * flood: the light of the object fills the screen and becomes the next scene.
+ * shut: the dark closes around the last light, and the next scene comes out of it.
  * silhouette: the object's own outline grows into a window on the next scene.
  * iris: a lens opens, with the next scene bent along its edge.
  * sheets: sheets slide over the picture one after another.
  * particles: the object falls apart into points that land as the next object.
  */
-export type TransitionKind = 'flood' | 'silhouette' | 'iris' | 'sheets' | 'particles'
+export type TransitionKind = 'shut' | 'silhouette' | 'iris' | 'sheets' | 'particles'
 export type Transition = { kind: TransitionKind; axis: 'x' | 'y' }
 
 const EXITS: Record<Exclude<SceneId, 'dawn'>, Transition> = {
-  city: { kind: 'flood', axis: 'y' }, // the core of the headquarters
+  city: { kind: 'shut', axis: 'y' }, // down into the base, and the hatch closes
   chatbots: { kind: 'silhouette', axis: 'y' }, // the speech form
   software: { kind: 'particles', axis: 'y' }, // blocks come apart, scattered points are what the lens gathers
   growth: { kind: 'iris', axis: 'y' }, // the lens
   admin: { kind: 'sheets', axis: 'y' }, // paper
-  ads: { kind: 'flood', axis: 'x' }, // the light from the horn
+  ads: { kind: 'shut', axis: 'x' }, // the horn goes quiet
   faceless: { kind: 'silhouette', axis: 'y' }, // the head
   data: { kind: 'particles', axis: 'y' }, // the cloud of points
   books: { kind: 'sheets', axis: 'x' }, // pages turn
   trading: { kind: 'iris', axis: 'y' }, // the end of the canyon
-  together: { kind: 'flood', axis: 'y' }, // sunrise
+  together: { kind: 'shut', axis: 'y' }, // out of the room, into the first light
 }
 export const transitionFor = (scene: Exclude<SceneId, 'dawn'>): Transition => EXITS[scene]
 
@@ -67,7 +68,7 @@ export type SceneState = {
 
 export const CITY_LENGTH = 1.9
 export const WORLD_LENGTH = 3.3
-export const TOGETHER_LENGTH = 2.6
+export const TOGETHER_LENGTH = 2.9
 /** The last part of every scene is its transition. */
 export const EXIT = 0.7
 export const FILM_LENGTH = CITY_LENGTH + WORLDS.length * WORLD_LENGTH + TOGETHER_LENGTH
@@ -87,8 +88,10 @@ export function startOf(scene: SceneId): number {
 
 /** The moment to land on when jumping to a scene: everything has arrived, the first text is there. */
 const LANDING = 0.34
+/** the last scene first shows its word, then its text */
+const LANDING_TOGETHER = 0.86
 export const progressOf = (scene: SceneId): number =>
-  scene === 'city' ? 0 : scene === 'dawn' ? 1 : (startOf(scene) + LANDING) / FILM_LENGTH
+  scene === 'city' ? 0 : scene === 'dawn' ? 1 : (startOf(scene) + (scene === 'together' ? LANDING_TOGETHER : LANDING)) / FILM_LENGTH
 
 // ------------------------------------------------------------------ cameras
 
@@ -162,8 +165,8 @@ function layerAt(scene: SceneId, w: number): Layer {
     return {
       scene, at: w, camera: place(yaw, pitch, dist, y, fov),
       object: {
-        ...still, turn: w * 0.25, word: ramp(-0.4, 0.2, w), recede: ramp(0.3, 0.7, w), team: ramp(-0.35, 0.25, w),
-        job: 5 * clamp01((w - 0.3) / (exit - 0.35)),
+        ...still, turn: w * 0.25, word: wordAt(w), recede: ramp(0.36, 0.68, w), team: ramp(0.3, 0.8, w),
+        job: 5 * clamp01((w - 0.72) / (exit - 0.77)),
       },
     }
   }
@@ -177,7 +180,7 @@ function layerAt(scene: SceneId, w: number): Layer {
       turn: shot.from + (shot.to - shot.from) * TURN(w)[0],
       open: hill(0.72, 1.12, 1.66, 1.98, w),
       scale: 1,
-      word: ramp(-0.5, 0.12, w),
+      word: wordAt(w),
       recede: ramp(0.66, 1.05, w),
       team: hill(1.74, 2.08, WORLD_LENGTH - EXIT - 0.02, WORLD_LENGTH - EXIT + 0.3, w),
       job: 5 * clamp01((w - 1.98) / (WORLD_LENGTH - EXIT - 2.0)),
@@ -198,7 +201,7 @@ function textAt(scene: SceneId, w: number): TextState {
   if (scene === 'dawn') return NO_TEXT
   const exit = lengthOf(scene) - EXIT
   // the first words of the next scene come in while its picture is still opening
-  if (scene === 'together') return { ...NO_TEXT, together: hill(0.02, 0.24, exit - 0.1, exit + 0.08, w) }
+  if (scene === 'together') return { ...NO_TEXT, together: hill(0.62, 0.82, exit - 0.1, exit + 0.08, w) }
   return {
     ...NO_TEXT,
     arrival: hill(0.0, 0.2, 0.62, 0.78, w),

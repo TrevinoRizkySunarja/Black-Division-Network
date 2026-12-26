@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { memo, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import {
-  CORE_HEIGHT, DECKS, DEPARTMENTS, HALO_HEIGHT, TOOLS, TOWER_HEIGHTS, clamp01, ramp, toolPosition, towerPosition,
+  DECKS, DEPARTMENTS, HALO_HEIGHT, TOOLS, TOWER_HEIGHTS, clamp01, ramp, toolPosition, towerPosition,
   type DeptKey,
 } from '../layout'
 import { STATUS } from '../materials'
@@ -27,7 +27,7 @@ const STATUS_WORD = { running: 'draait', ready: 'klaar', needs_tool: 'wacht op t
 
 type Align = 'left' | 'center' | 'right'
 
-/** 0 when another tower or the core stands between the camera and this point, so names never sit on the wrong tower. */
+/** 0 when another module stands between the camera and this point, so names never sit on the wrong one. */
 function clear(eye: THREE.Vector3, self: DeptKey, x: number, y: number, z: number): number {
   let open = 1
   const dx = x - eye.x
@@ -42,10 +42,9 @@ function clear(eye: THREE.Vector3, self: DeptKey, x: number, y: number, z: numbe
   }
   for (const { key } of DEPARTMENTS) {
     if (key === self) continue
-    const [cx, , cz] = towerPosition(key)
-    test(cx, cz, TOWER_HEIGHTS[key])
+    const [cx, cy, cz] = towerPosition(key)
+    test(cx, cz, cy + TOWER_HEIGHTS[key])
   }
-  test(0, 0, CORE_HEIGHT)
   return open
 }
 
@@ -229,9 +228,9 @@ export const Labels = memo(function Labels({ frame }: { frame: FrameRef }) {
       Math.hypot(camera.position.x - x, camera.position.y - y, camera.position.z - z)
 
     const tops = DEPARTMENTS.map(({ key }) => {
-      const [x, , z] = towerPosition(key)
+      const [x, ground, z] = towerPosition(key)
       const focused = state.focus === key
-      const y = TOWER_HEIGHTS[key] + 0.1 + (key === 'data' ? 1.1 : 0) + (focused ? lift[DECKS - 1] : 0)
+      const y = ground + TOWER_HEIGHTS[key] + 0.1 + (focused ? lift[DECKS - 1] : 0)
       const lit = ramp(0.35, 0.8, clamp01(state.activation[key] ?? 0))
       const wanted = hover === key || focused
         ? 1

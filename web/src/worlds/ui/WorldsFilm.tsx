@@ -1,15 +1,16 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react'
-import { useNavigate, useNavigationType } from 'react-router'
+import { Component, Suspense, lazy, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type PointerEvent, type ReactNode } from 'react'
+import { useNavigationType } from 'react-router'
 import { CONTENT } from '../content'
 import type { Film } from '../film/store'
 import {
-  CITY_LENGTH, FILM_LENGTH, TOGETHER_LENGTH, WORLD_LENGTH, dockIndex, jumpTargets, progressOf, startOf, type SceneId, type TextState,
+  CITY_LENGTH, FILM_LENGTH, TOGETHER_LENGTH, WORLD_LENGTH, dockIndex, jumpTargets, progressOf, sceneAtUnit, startOf, type SceneId, type TextState,
 } from '../film/timeline'
 import { leaveAt, placeLeft } from '../film/visit'
-import { ROLES, WORLDS, isWorldKey, type World } from '../worlds'
+import { usesPhone } from '../film/cover'
+import { ROLES, WORLDS, isWorldKey, type World, type WorldKey } from '../worlds'
 import { Dock } from './Dock'
-import { flood } from './enter'
-import { ROLE_TEXT } from './roles'
+import { comingFrom, onStage, prepare, rehearse } from './passage'
+import { ROLE_TEXT, WHAT_WE_DO } from './roles'
 import { useFilm } from './useFilm'
 import { WorldLink } from './WorldLink'
 
@@ -44,18 +45,22 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
   const [ready, setReady] = useState(false)
   const [dock, setDock] = useState(-1)
   const [role, setRole] = useState(-1)
-  const navigate = useNavigate()
   const arrived = useNavigationType()
   const [from] = useState(() => {
     const key = window.location.hash.slice(1)
     if (isWorldKey(key)) return landing(key)
     return arrived === 'POP' && !key ? placeLeft() : null
   })
+  /** The way back from a page: its picture stands here until the film can take over from it. */
+  const [poster, setPoster] = useState<WorldKey | null>(() => {
+    const key = comingFrom()
+    return key && from !== null && sceneAtUnit(from).layer.scene === key ? key : null
+  })
 
   const cue = (id: string) => (el: HTMLElement | null) => { if (el) cues.current.set(id, el); else cues.current.delete(id) }
 
   const draw = useCallback((film: Film) => {
-    const { state, speed, unit, turn, anchors, cut } = film
+    const { state, speed, unit, turn, anchors, cut, words } = film
     const { scene } = state.layer
     const root = frame.current
     if (root) {
@@ -63,7 +68,7 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
       root.toggleAttribute('data-contact', unit > FILM_LENGTH - 0.3)
       root.toggleAttribute('data-after', unit > FILM_LENGTH + 0.3)
     }
-    const arriving = cut ? Math.max(0, cut.t * 2 - 1) : 1
+    const arriving = (cut ? Math.max(0, cut.t * 2 - 1) : 1) * words
     for (const part of ['city', 'arrival', 'inside', 'team', 'together'] as (keyof TextState)[]) {
       const el = cues.current.get(`${scene}:${part}`)
       if (!el) continue
@@ -93,7 +98,40 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
   }, [])
   const { film, go } = useFilm(track, draw, from)
 
-  useEffect(() => () => leaveAt(film.unit), [film])
+  useLayoutEffect(() => {
+    if (poster) film.under(poster)
+    // only for the first frame
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [film])
+  // in a layout effect: a moment later the next page has already scrolled the window to its own top
+  useLayoutEffect(() => {
+    const leave = () => leaveAt(film.unit)
+    window.history.scrollRestoration = 'manual'
+    window.addEventListener('pagehide', leave)
+    onStage(film)
+    return () => {
+      window.history.scrollRestoration = 'auto'
+      window.removeEventListener('pagehide', leave)
+      onStage(null)
+      leave()
+    }
+  }, [film])
+
+  const at = dock >= 0 && dock < WORLDS.length ? WORLDS[dock].key : null
+  useEffect(() => {
+    if (!ready || poster) return
+    const timer = window.setTimeout(() => void rehearse(at ?? WORLDS[0].key), 250)
+    return () => window.clearTimeout(timer)
+    // once, when the film has started
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready])
+
+  // whoever stays with a world for a moment may want to go in
+  useEffect(() => {
+    if (!ready || !at) return
+    const timer = window.setTimeout(() => prepare(at), 500)
+    return () => window.clearTimeout(timer)
+  }, [ready, at])
 
   // picking a role lasts until the visitor scrolls on
   useEffect(() => { film.role = role }, [film, role])
@@ -151,20 +189,15 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
     if (Math.abs(film.goal - unit) > 0.5) go(unit)
   }
 
-  function enter(world: World) {
-    film.dive(world.key)
-    leaveAt(film.unit)
-    flood(world.key, () => navigate(`/diensten/${world.key}`))
-  }
-
   const goTo = (index: number) => go(landing(STOPS[index + 1]))
 
   return (
     <div ref={frame} className="w-film" onPointerDown={grab}>
-      <div className="w-stage" data-ready={ready || undefined} role="img" aria-label="Een film in 3D: een stad bij nacht, negen werelden met elk een eigen voorwerp, en de stad bij zonsopkomst.">
+      <div className="w-stage" data-ready={ready || undefined} role="img" aria-label="Een film in 3D: een basis bij nacht, negen onderdelen met elk een eigen voorwerp, en de basis bij het eerste licht.">
         <Guard onError={onFail}>
           <Suspense fallback={null}><WorldsCanvas film={film} onReady={() => setReady(true)} onLost={onFail} /></Suspense>
         </Guard>
+        {poster && <Poster world={poster} film={film} onGone={() => setPoster(null)} />}
       </div>
 
       <div className="w-shade" aria-hidden="true" />
@@ -172,10 +205,11 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
         <section aria-labelledby="w-city" className="w-scene" style={screens(CITY_LENGTH)}>
           <div className="w-frame">
             <div ref={cue('city:city')} className="w-cue w-city" style={{ '--in': 1 } as CSSProperties}>
-              <h1 id="w-city" className="w-title"><span className="w-t1">Negen werelden.</span> <span className="w-t2">Eén bedrijf.</span></h1>
-              <p className="w-lead w-t3">Chatbots, software, marketing, administratie, advertenties, video, data en boeken. Elk onderdeel heeft een eigen team van vijf AI-agents. Jij beslist wat er naar buiten gaat.</p>
+              <h1 id="w-city" className="w-title"><span className="w-t1">Night</span> <span className="w-t2">Operations.</span></h1>
+              <p className="w-motto w-t2">Jij slaapt. Wij doen het werk.</p>
+              <p className="w-lead w-t3">{WHAT_WE_DO}</p>
               <p className="w-city-more w-t3">
-                <button type="button" className="w-enter" style={{ '--a': WORLDS[0].accent } as CSSProperties} onClick={() => goTo(0)}>Begin de reis</button>
+                <button type="button" className="w-enter" style={{ '--a': WORLDS[0].accent } as CSSProperties} onClick={() => goTo(0)}>Bekijk wat we doen</button>
                 <button type="button" className="w-quiet" onClick={onStill}>Liever zonder beweging</button>
               </p>
             </div>
@@ -208,7 +242,7 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
                   </ol>
                 </div>
                 <div ref={cue(`${world.key}:enter`)} className="w-cue w-go" onFocus={(e) => reveal(e, at + (film.unit > at + 1.8 && film.unit < at + WORLD_LENGTH ? TEAM_AT : 0.34))}>
-                  <WorldLink world={world} onEnter={enter} />
+                  <WorldLink world={world} />
                 </div>
               </div>
             </section>
@@ -237,6 +271,36 @@ export function WorldsFilm({ onStill, onFail, children }: Props) {
 
       <Dock current={dock} onGo={goTo} />
       {children}
+    </div>
+  )
+}
+
+/** The picture of the page over the film. It dissolves into the same shot in the film, and then the camera pulls back. */
+function Poster({ world, film, onGone }: { world: WorldKey; film: Film; onGone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const gone = useRef(onGone)
+  useEffect(() => { gone.current = onGone })
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let here = true
+    let frame = 0
+    // however slow the 3D part is, or if it never comes: the picture does not stay for ever
+    const late = performance.now() + 6000
+    void el.querySelector('img')!.decode?.().catch(() => {}).then(() => { if (here) el.dataset.ready = '' })
+    const look = () => {
+      if (!film.settled && performance.now() < late) { frame = requestAnimationFrame(look); return }
+      const end = () => { if (here) gone.current() }
+      const out = el.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'linear', fill: 'both' })
+      if (out) out.finished.then(end, end); else end()
+      window.setTimeout(() => film.surface(), 90)
+    }
+    frame = requestAnimationFrame(look)
+    return () => { here = false; cancelAnimationFrame(frame) }
+  }, [film])
+  return (
+    <div ref={ref} className="w-poster">
+      <img src={`${import.meta.env.BASE_URL}worlds/${world}/${usesPhone(window.innerWidth, window.innerHeight) ? 'cover-phone' : 'cover'}.webp`} alt="" decoding="sync" />
     </div>
   )
 }

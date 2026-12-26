@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FocusEvent, type ReactNode } from 'react'
-import { useNavigate, useNavigationType } from 'react-router'
-import { cut } from '../../site/motion'
+import { useNavigationType } from 'react-router'
 import { CONTENT } from '../content'
 import { BEATS, STILL_LENGTH, beatAt, beatOf, dockOf } from '../film/stills'
 import { leaveAt, placeLeft } from '../film/visit'
 import { ROLES, WORLDS, isWorldKey, type World } from '../worlds'
 import { Dock } from './Dock'
-import { ROLE_TEXT } from './roles'
+import { prepare } from './passage'
+import { ROLE_TEXT, WHAT_WE_DO } from './roles'
 import { WorldLink } from './WorldLink'
 
 /** Shots taken from the film itself, so both versions are the same place. A missing one leaves the lit room. */
@@ -51,7 +51,6 @@ type Props = {
 export function WorldsStills({ onPlay, reason, children }: Props) {
   const track = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
-  const navigate = useNavigate()
   const arrived = useNavigationType()
   const [beat, setBeat] = useState(() => {
     const key = window.location.hash.slice(1)
@@ -69,8 +68,10 @@ export function WorldsStills({ onPlay, reason, children }: Props) {
     // coming back from the page of a world, or following a link to one
     const from = isWorldKey(key) ? beatOf(key) : arrived === 'POP' && !key ? placeLeft() : null
     if (from !== null) window.scrollTo({ top: from * unit(), behavior: 'instant' })
+    window.history.scrollRestoration = 'manual'
+    let at = 0
     const read = () => {
-      const at = window.scrollY / unit()
+      at = window.scrollY / unit()
       setBeat(beatAt(at))
       root.current?.toggleAttribute('data-contact', at > STILL_LENGTH - 0.45)
       root.current?.toggleAttribute('data-after', at > STILL_LENGTH + 0.3)
@@ -79,7 +80,8 @@ export function WorldsStills({ onPlay, reason, children }: Props) {
     window.addEventListener('scroll', read, { passive: true })
     window.addEventListener('resize', read)
     return () => {
-      leaveAt(window.scrollY / unit())
+      leaveAt(at)
+      window.history.scrollRestoration = 'auto'
       window.removeEventListener('scroll', read)
       window.removeEventListener('resize', read)
     }
@@ -103,8 +105,12 @@ export function WorldsStills({ onPlay, reason, children }: Props) {
   const reveal = (e: FocusEvent, to: number) => {
     if (e.target.matches(':focus-visible') && BEATS[beat].scene !== BEATS[to].scene) go(to)
   }
-  const enter = (world: World) => cut(() => navigate(`/diensten/${world.key}`))
   const here = BEATS[beat].scene
+  useEffect(() => {
+    if (!isWorldKey(here)) return
+    const timer = window.setTimeout(() => prepare(here), 700)
+    return () => window.clearTimeout(timer)
+  }, [here])
 
   return (
     <div ref={root} className="w-film w-stills">
@@ -117,8 +123,9 @@ export function WorldsStills({ onPlay, reason, children }: Props) {
         <section aria-labelledby="w-city" className="w-scene" style={screens(1)}>
           <div className="w-frame">
             <Cue on={here === 'city'} className="w-city">
-              <h1 id="w-city" className="w-title"><span>Negen werelden.</span> <span>Eén bedrijf.</span></h1>
-              <p className="w-lead">Chatbots, software, marketing, administratie, advertenties, video, data en boeken. Elk onderdeel heeft een eigen team van vijf AI-agents. Jij beslist wat er naar buiten gaat.</p>
+              <h1 id="w-city" className="w-title"><span>Night</span> <span>Operations.</span></h1>
+              <p className="w-motto">Jij slaapt. Wij doen het werk.</p>
+              <p className="w-lead">{WHAT_WE_DO}</p>
               {onPlay && (
                 <div className="w-play">
                   <button type="button" className="w-enter" style={colours(WORLDS[0])} onClick={onPlay}>
@@ -147,7 +154,7 @@ export function WorldsStills({ onPlay, reason, children }: Props) {
                   <ul className="w-facts" aria-label="In het kort">{c.facts.map((fact) => <li key={fact}>{fact}</li>)}</ul>
                 </Cue>
                 <Cue on={here === world.key} className="w-go" onFocus={(e) => reveal(e, at)}>
-                  <WorldLink world={world} onEnter={enter} />
+                  <WorldLink world={world} />
                 </Cue>
               </div>
             </section>

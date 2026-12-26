@@ -12,6 +12,10 @@ export type FlockState = {
   open: number
   team: number
   tall: boolean
+  /** 0..1, how far the visitor has gone into the object: everything loose steps aside */
+  enter: number
+  /** where a word is being read, in -1..1 on screen, and how much it wants the place to itself (0..1) */
+  quiet: { left: number; right: number; bottom: number; top: number; power: number }
   /** projection times view: where a part ends up on screen */
   view: THREE.Matrix4
 }
@@ -66,8 +70,13 @@ export class Flock {
       this.place(part, this.seeds[i], state)
       if (this.shy) {
         on.copy(part.position).applyMatrix4(state.view)
-        part.scale.multiplyScalar(roomFor(on.x, on.y, state.tall, state.open))
+        const { quiet } = state
+        const onWord = quiet.power * between(on.x, quiet.left, quiet.right) * between(on.y, quiet.bottom, quiet.top)
+        // close to the camera things are large and out of focus for the eye: the object comes first
+        const close = ramp(0.5, 1.6, part.position.z)
+        part.scale.multiplyScalar(roomFor(on.x, on.y, state.tall, state.open) * (1 - onWord) * (1 - 0.8 * close))
       }
+      if (state.enter > 0) part.scale.multiplyScalar(1 - ramp(0, 0.6, state.enter))
       part.updateMatrix()
       this.mesh.setMatrixAt(i, part.matrix)
     }

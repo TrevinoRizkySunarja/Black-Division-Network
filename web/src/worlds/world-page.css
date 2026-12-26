@@ -75,6 +75,15 @@
   padding: 6rem var(--side) clamp(5.5rem, 12vh, 8rem);
 }
 .wp-hero .wp-scene { z-index: -2; }
+/* the moving picture comes up over the still one, never as a jump */
+.wp-hero video {
+  opacity: 0;
+  transition: opacity 900ms linear 500ms;
+  transform: translateX(calc(var(--over, 0) * max(100vw, 177.78svh)));
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 26%);
+  mask-image: linear-gradient(90deg, transparent, #000 26%);
+}
+.wp-hero video[data-playing] { opacity: 1; }
 .wp-hero::after {
   content: '';
   position: absolute;
@@ -88,15 +97,18 @@
   left: 0;
   right: 0;
   z-index: -1;
-  display: grid;
-  justify-items: center;
-  font-size: min(calc(124vw / var(--len)), 38vh);
+  display: flex;
+  justify-content: center;
+  gap: 0.28em;
+  /* the same limits as in the film (film/word.ts): 62% of the width and 24% of the height, 86% on a phone */
+  font-size: min(calc(var(--fit, 84) * 1vw / var(--all)), 30vh);
   line-height: 0.82;
   color: var(--l);
   opacity: 0.92;
   mix-blend-mode: soft-light;
   white-space: nowrap;
 }
+@media (max-aspect-ratio: 9/10) { .wp-word { flex-direction: column; align-items: center; gap: 0; font-size: min(calc(116vw / var(--len)), 15vh); } }
 @media (min-width: 900px) {
   .wp-hero::after { inset: 0; background: linear-gradient(transparent 74%, var(--ink)), linear-gradient(68deg, rgb(8 8 7 / 0.86) 12%, rgb(8 8 7 / 0.45) 36%, transparent 58%); }
 }
@@ -129,7 +141,7 @@
 }
 .wp-quiet:hover { color: var(--a); text-decoration-color: currentColor; }
 
-/* ------------------------------------------------------------ intro, then a flood of the colour */
+/* ------------------------------------------------------------ intro, then the colour */
 
 .wp-intro { padding: clamp(4rem, 12vh, 9rem) var(--side) clamp(5rem, 16vh, 11rem); }
 .wp-intro p {
@@ -140,6 +152,8 @@
   line-height: 1.22;
   letter-spacing: -0.02em;
 }
+.wp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: 1rem 2.5rem; margin-top: clamp(2.5rem, 7vh, 4.5rem); max-width: 78rem; }
+.wp-facts li { padding-top: 1rem; border-top: 1px solid color-mix(in oklab, var(--a) 55%, transparent); font-size: var(--bd-fs-lead); line-height: 1.35; color: var(--soft); }
 .wp-get { padding: clamp(5rem, 14vh, 10rem) var(--side); background: var(--a); color: var(--ink); }
 .wp-get :focus-visible { outline-color: var(--ink); }
 .wp-get ul { display: grid; gap: clamp(1.25rem, 2.6vw, 2.25rem); margin-top: clamp(2.5rem, 7vh, 5rem); }
@@ -471,3 +485,7 @@
   .wp-get > * { animation: wp-show linear both; animation-timeline: --flood; animation-range: entry 20% entry 55%; }
   .wp-hero .wp-word { animation: wp-away linear both; animation-timeline: scroll(root); animation-range: 0 80vh; }
 }
+
+/* in the portal: the page as it will be, standing still */
+.wp[data-preview] *, .wp[data-preview] *::before { animation: none !important; transition: none !important; }
+.wp[data-preview] .wp-step { position: relative; }

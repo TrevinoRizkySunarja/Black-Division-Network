@@ -5,6 +5,7 @@ import { chooseMotion, deviceReducesMotion, useReducedMotion } from '../three/mo
 import { supportsWebGL } from '../three/webgl'
 import { ContactBeat } from '../worlds/ui/ContactBeat'
 import { Opening } from '../worlds/ui/Opening'
+import { watchBack } from '../worlds/ui/passage'
 import { WorldsFilm } from '../worlds/ui/WorldsFilm'
 import { WorldsStills } from '../worlds/ui/WorldsStills'
 import '../worlds/ui/worlds.css'
@@ -16,9 +17,12 @@ import './site.css'
 
 const widgetKey = (import.meta.env.VITE_WIDGET_KEY as string | undefined) ?? ''
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
-const TITLE = 'Black Division | Negen werelden, één bedrijf'
+const TITLE = 'Black Division | Night Operations'
 
-/** Black Division's own website: a film through nine worlds, or the same story in still pictures. */
+// before the router starts, so the way back can be shown first
+watchBack()
+
+/** Black Division's own website: a film through its nine parts, or the same story in still pictures. */
 export function HomePage() {
   const onLinkClick = useSectionLinks()
   const chat = useRef<HTMLDivElement>(null)
@@ -55,7 +59,7 @@ export function HomePage() {
   const rest = <ContactBeat onOpenChat={openChat} />
   return (
     // The handler only turns clicks on real links into a cut; keyboard use arrives as a click as well.
-    <div id="top" className="site site-night w-site bd-page-in" onClick={onLinkClick}>
+    <div id="top" className="site site-night w-site" onClick={onLinkClick}>
       <a href="#contact" className="site-skip">Naar contact</a>
       <SiteHeader brand={brand} />
       <main tabIndex={-1}>

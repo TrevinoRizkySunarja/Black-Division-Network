@@ -33,35 +33,25 @@ float ease(float t) { return t * t * (3. - 2. * t); }
 vec3 A(vec2 uv) { return texture2D(tA, clamp(uv, .001, .999)).rgb; }
 vec3 B(vec2 uv) { return texture2D(tB, clamp(uv, .001, .999)).rgb; }
 
-// light runs out of the object, fills the frame, and thins out again around the next scene
-vec3 flood(vec2 uv) {
+// the dark closes around the last light like a lid of fog, and the next scene comes out of it from its middle
+vec3 shut(vec2 uv) {
   vec2 d = (uv - uCentre) * vec2(uAspect, 1.);
   float dist = length(d);
-  vec2 way = d / max(dist, 1e-4);
   float far = length(vec2(max(uCentre.x, 1. - uCentre.x) * uAspect, max(uCentre.y, 1. - uCentre.y)));
-  float ray = vn2(way * 5. + uTime * .15) * .6 + vn2(way * 17. + 3. + uTime * .2) * .4;
-  float out1 = pow(clamp(uT / .58, 0., 1.), 1.7) * (far * 1.35 + .3);
-  float out2 = pow(clamp((uT - .36) / .64, 0., 1.), 1.6) * (far * 1.45 + .3);
-  float front = out1 * (.72 + .5 * ray);
-  float back = out2 * (.8 + .34 * ray);
-  // the first scene is pulled towards the light
-  vec2 pull = (uCentre - uv) * smoothstep(0., .55, uT) * .16;
-  vec3 a = A(uv);
-  if (uT < .62) a = (a + A(uv + pull * .35) + A(uv + pull * .7) + A(uv + pull)) * .25;
-  a *= 1. + 1.4 * smoothstep(.0, .5, uT) * exp(-dist * 2.2);
-  float lit = smoothstep(front + .02, front - .42 * min(1., out1 * 2.), dist);
-  float core = exp(-dist * mix(9., 1.6, clamp(uT * 1.7, 0., 1.)));
-  vec3 glow = mix(uAccentA * 1.05, uLightA * 1.12, clamp(core * 1.5 + ray * .22, 0., 1.));
-  glow = mix(glow, uAccentB * .95, smoothstep(.42, .85, uT));
-  // bright at the object, deep colour towards the edges: the film is dark, so a full bright frame would hurt the eyes
-  float near = exp(-dist * 3.);
-  glow = pow(glow, vec3(mix(2.6, 1.1, near))) * mix(.045, .62, near) * (.6 + .8 * ray);
-  vec3 c = mix(a, glow, lit);
-  float open = smoothstep(back, back - .3 * clamp(out2 * 2., 0., 1.), dist);
-  float rim = open * (1. - open) * 4.;
-  vec2 push = (uv - uCentre) * (1. - open) * .12;
-  c = mix(c, B(uv - push), open);
-  return c + uAccentB * rim * .35 * (1. - smoothstep(.8, 1., uT));
+  float fog = fbm2(d * 2.4 + vec2(uTime * .02, uT * .9)) * .8 + vn2(d * 9. - uT) * .1;
+  float close = ease(clamp(uT / .6, 0., 1.));
+  float r = mix(far + .75, -.62, close);
+  float lid = smoothstep(r - .5, r + .08, dist + (fog - .45) * .62);
+  vec3 a = A(uv + (uCentre - uv) * close * .1) * (1. - lid) * (1. - .55 * close);
+  // the last thing you see: a lamp going out behind the fog
+  float ember = exp(-dist * mix(3., 11., close)) * smoothstep(.12, .42, uT) * (1. - smoothstep(.5, .74, uT));
+  a += uAccentA * (ember * .34 + lid * (1. - lid) * .05 * (1. - close));
+  vec2 m = (uv - .5) * vec2(uAspect, 1.);
+  float open = ease(clamp((uT - .46) / .54, 0., 1.));
+  float q = mix(-.7, length(vec2(uAspect, 1.)) * .5 + .75, open);
+  float seen = 1. - smoothstep(q - .55, q + .1, length(m) + (fog - .45) * .7);
+  vec3 b = B(uv) * seen * mix(.35, 1., open);
+  return a + b + uAccentB * seen * (1. - seen) * .03;
 }
 
 // the object's own outline grows into a window on the next scene
@@ -83,9 +73,10 @@ vec3 silhouette(vec2 uv) {
   vec2 shift = (uv - uCentre) * (1. - ease(uT)) * .22;
   vec3 b = B(uv - shift);
   float edge = clamp(abs(wide - hold) * 2.2 + wide * (1. - wide) * 1.6, 0., 1.) * (1. - disc);
-  vec3 a = A(uv) * (1. - .45 * smoothstep(.1, .8, uT) * (1. - window));
+  // the room around it goes dark while the window grows
+  vec3 a = A(uv) * (1. - .86 * smoothstep(.04, .62, uT) * (1. - window));
   vec3 c = mix(a, b, window * become);
-  return c + mix(uAccentA, uLightA, .5) * edge * become * 1.5 * (1. - smoothstep(.82, 1., uT));
+  return c + mix(uAccentA, uLightA, .3) * edge * become * .5 * (1. - smoothstep(.72, 1., uT));
 }
 
 // a lens opens; the next scene bends along its edge
@@ -104,11 +95,11 @@ vec3 iris(vec2 uv) {
   vec3 b = vec3(B(q + dir * .006 * bend).r, B(q).g, B(q - dir * .006 * bend).b);
   float ring = smoothstep(band * .9, 0., abs(dist - r - band * .32));
   vec2 qa = uv + dir * ring * .05;
-  vec3 a = A(qa) * (1. - .5 * ring * smoothstep(0., .15, uT));
+  vec3 a = A(qa) * (1. - .5 * ring * smoothstep(0., .15, uT)) * (1. - .7 * smoothstep(.05, .7, uT));
   vec3 c = mix(a, b, in1);
   float glint = smoothstep(.012 + r * .01, 0., abs(dist - r)) * (.35 + .65 * pow(.5 + .5 * sin(atan(d.y, d.x) * 2. + 1.1), 3.));
-  c += uLightA * glint * 1.1 * smoothstep(0., .06, uT) * (1. - smoothstep(.85, 1., uT));
-  c += uAccentA * bend * .28 * (1. - smoothstep(.7, 1., uT));
+  c += uLightA * glint * .42 * smoothstep(0., .06, uT) * (1. - smoothstep(.85, 1., uT));
+  c += uAccentA * bend * .1 * (1. - smoothstep(.7, 1., uT));
   return c;
 }
 
@@ -129,11 +120,12 @@ vec3 sheets(vec2 uv) {
   float k = clamp((lead - along) / sheet, 0., 1.);
   vec2 slide = (uAxis > .5 ? vec2(0., 1.) : vec2(1., 0.)) * (1. - p) * .1;
   float shade = smoothstep(lead + .16, lead, along) * (1. - cover) * smoothstep(0., .02, p) * (1. - smoothstep(.95, 1., p));
-  vec3 c = mix(A(uv) * (1. - .72 * shade), B(uv + slide), cover);
+  vec3 c = mix(A(uv) * (1. - .72 * shade) * (1. - .6 * smoothstep(.1, .8, uT)), B(uv + slide), cover);
   // the sheet itself: lit along its fold, darker where it curls away
   float curl = .55 + .45 * sin(k * 3.1416);
   float grain = .94 + .06 * vn2(uv * vec2(uAspect, 1.) * 260.);
-  vec3 page = mix(uAccentA, uLightA, .62) * curl * grain * (.62 + .38 * k);
+  // in this light paper is a shape with a lit edge, not a white sheet
+  vec3 page = mix(uAccentA, uLightA, .5) * curl * grain * (.05 + .2 * pow(k, 3.));
   page *= 1. - .3 * smoothstep(.97, 1., within) - .2 * smoothstep(.03, 0., within);
   c = mix(c, page, paper * (1. - smoothstep(.0, .12, k - .9)));
   // and the shadow it leaves on the new scene
@@ -148,14 +140,14 @@ vec3 dust(vec2 uv) {
   float open = smoothstep(cloud - .16, cloud + .16, uT * 1.75 - length(d) * .42 - .22);
   open = mix(open, 1., smoothstep(.86, 1., uT)) * smoothstep(0., .06, uT);
   float rim = open * (1. - open) * 4.;
-  return mix(A(uv), B(uv), open) + mix(uAccentA, uAccentB, uT) * rim * .22;
+  return mix(A(uv), B(uv), open) + mix(uAccentA, uAccentB, uT) * rim * .07;
 }
 
 void main() {
-  vec3 c = uKind == 0 ? flood(vUv) : uKind == 1 ? silhouette(vUv) : uKind == 2 ? iris(vUv) : uKind == 3 ? sheets(vUv) : dust(vUv);
+  vec3 c = uKind == 0 ? shut(vUv) : uKind == 1 ? silhouette(vUv) : uKind == 2 ? iris(vUv) : uKind == 3 ? sheets(vUv) : dust(vUv);
   gl_FragColor = vec4(max(c, 0.), 1.);
 }`
-export const KIND = { flood: 0, silhouette: 1, iris: 2, sheets: 3, particles: 4 } as const
+export const KIND = { shut: 0, silhouette: 1, iris: 2, sheets: 3, particles: 4 } as const
 
 export const DOWN = /* glsl */ `
 varying vec2 vUv;
@@ -168,7 +160,8 @@ void main() {
   c += (s(vec2(-2., -2.)) + s(vec2(2., -2.)) + s(vec2(-2., 2.)) + s(vec2(2., 2.))) * .03125;
   if (uFirst > .5) {
     float peak = max(c.r, max(c.g, c.b));
-    c = min(c, vec3(7.)) * smoothstep(1., 1.9, peak);
+    // only what gives light itself is this bright: the lamps in the scenes stay under it on every surface
+    c = min(c, vec3(7.)) * smoothstep(1.25, 2.2, peak);
   }
   gl_FragColor = vec4(max(c, 0.), 1.);
 }`
@@ -182,22 +175,26 @@ void main() {
   gl_FragColor = vec4(c / 16. * uPower, 1.);
 }`
 
-/** Neutral tone mapping (as three/post/neutral.ts), bloom, a little colour spread at speed, vignette and grain. */
+/** Bloom, a little colour spread at speed, vignette, the film curve, and grain as the very last. */
 export const FINAL = /* glsl */ `
 varying vec2 vUv;
 uniform sampler2D tSrc, tBloom;
 uniform float uBloom, uExposure, uSpeed, uTime, uAspect, uFade;
 ${NOISE}
+// ACES, the fit of reference and output transform by Stephen Hill (as in three.js)
+vec3 fitted(vec3 v) { return (v * (v + .0245786) - .000090537) / (v * (.983729 * v + .4329510) + .238081); }
+vec3 aces(vec3 c) {
+  c = vec3(dot(vec3(.59719, .35458, .04823), c), dot(vec3(.07600, .90834, .01566), c), dot(vec3(.02840, .13383, .83777), c));
+  c = fitted(c);
+  return max(vec3(dot(vec3(1.60475, -.53108, -.07367), c), dot(vec3(-.10208, 1.10813, -.00605), c), dot(vec3(-.00327, -.07276, 1.07602), c)), 0.);
+}
+// The bare curve turns violet to pink and bleaches the accents. So most of the colour's own ratio is kept: the curve
+// decides how light it gets, and highlights still lose their colour the way film does. Hues stay within 5 degrees.
 vec3 tone(vec3 c) {
-  float peak = max(c.r, max(c.g, c.b));
-  const float start = .76;
-  if (peak > start) {
-    float d = 1. - start;
-    float squeezed = 1. - d * d / (peak + d - start);
-    c *= squeezed / peak;
-    c = mix(c, vec3(squeezed), 1. - 1. / (.15 * (peak - squeezed) + 1.));
-  }
-  return c;
+  c *= 1.42;
+  float peak = max(max(c.r, max(c.g, c.b)), 1e-5);
+  float grey = dot(c, vec3(.2126, .7152, .0722));
+  return mix(aces(max(mix(vec3(grey), c, 1.1), 0.)), c / peak * aces(vec3(peak)).g, .6);
 }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)); }
 void main() {

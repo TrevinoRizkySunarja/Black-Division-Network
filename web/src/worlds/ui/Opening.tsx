@@ -3,7 +3,7 @@ import { opened, shouldOpen } from '../film/visit'
 
 const LENGTH = 1550
 
-/** The emblem drawn as a line of light, then a flood of green that opens the page. Any key, click or scroll skips it. */
+/** Darkness. A beam passes over the emblem, its eyes stay lit for a moment, and the night opens. Any key, click or scroll skips it. */
 export function Opening({ still }: { still: boolean }) {
   const [playing, setPlaying] = useState(() => shouldOpen({ still, hash: window.location.hash, scrollY: window.scrollY }))
   useEffect(() => {
@@ -20,11 +20,10 @@ export function Opening({ still }: { still: boolean }) {
   if (!playing) return null
   return (
     <div className="w-opening" aria-hidden="true" data-testid="opening">
-      <div className="w-opening-flood" />
-      <svg viewBox="0 0 200 200" fill="none" strokeLinejoin="round" strokeLinecap="round">
-        <path pathLength="1" d="M100 14 176 50l-8 84-68 52-68-52-8-84Z" strokeWidth="3" />
-        <path pathLength="1" d="m50 84 43 13-2 13-35-9ZM150 84l-43 13 2 13 35-9Z" strokeWidth="3" />
-        <path pathLength="1" d="M100 116v44" strokeWidth="3" />
+      <svg viewBox="0 0 200 200" fill="none" strokeLinejoin="round" strokeLinecap="round" strokeWidth="2.5">
+        <path d="M100 14 176 50l-8 84-68 52-68-52-8-84Z" />
+        <path className="w-opening-eyes" d="m50 84 43 13-2 13-35-9ZM150 84l-43 13 2 13 35-9Z" />
+        <path d="M100 116v44" />
       </svg>
     </div>
   )

@@ -5,7 +5,7 @@ import { contactEmail } from '../../site/email'
 
 const staticDemo = import.meta.env.VITE_STATIC_DEMO === '1'
 
-/** The last beat: morning over the city, and three ways to get in touch. */
+/** The last beat: first light over the base, and three ways to get in touch. */
 export function ContactBeat({ onOpenChat }: { onOpenChat: () => void }) {
   const [preferred, setPreferred] = useState<string>()
   const email = contactEmail()

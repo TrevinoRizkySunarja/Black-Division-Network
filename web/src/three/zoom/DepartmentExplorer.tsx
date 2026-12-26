@@ -30,7 +30,7 @@ const NO_AGENTS: ExplorerAgent[] = []
 /** A press that travels further than this is a drag or a scroll. */
 const TAP = 7.5
 
-/** The headquarters to look into: a picture, a button per department, and a panel for the opened one. */
+/** The base to look into: a picture, a button per department, and a panel for the opened one. */
 export function DepartmentExplorer({ agents, pending, initial = null, onChange, renderPanel, className = '' }: Props) {
   const [state, dispatch] = useReducer(focusReducer, initial, (key) => (key ? opened(key) : IDLE))
   /** the tower under the pointer, and the button under the pointer or with keyboard focus */
@@ -167,7 +167,7 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
         >
           <Stage
             className="absolute inset-0"
-            label="Kaart van het hoofdkantoor met negen afdelingen. Elke afdeling heeft hieronder een eigen knop."
+            label="Kaart van de basis met negen afdelingen. Elke afdeling heeft hieronder een eigen knop."
             fallback={<div className="absolute inset-y-0 left-0" style={{ right: `${covered * 100}%` }}><HQMap state={hq} hover={hover ?? peek} /></div>}
           >
             <CameraRig pose={pose} offset={[-covered / 2, 0]} />
@@ -177,7 +177,7 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
           <p
             className={`pointer-events-none absolute bottom-3 left-3 rounded-control bg-panel px-2.5 py-1.5 text-[0.8125rem] text-soft transition-opacity duration-[var(--bd-dur-state)] ${shown ? 'opacity-0' : ''}`}
           >
-            Kies een toren, of een afdeling hieronder.
+            Kies een module, of een afdeling hieronder.
           </p>
         </div>
         {shown && (
@@ -200,10 +200,10 @@ export function DepartmentExplorer({ agents, pending, initial = null, onChange, 
 
 /** The opened tower is taller than the box HQScene listens on; without this its upper floors count as "outside". */
 function OpenTower({ dept, open, claim }: { dept: DeptKey; open: number; claim: () => void }) {
-  const [x, , z] = towerPosition(dept)
+  const [x, y, z] = towerPosition(dept)
   const height = TOWER_HEIGHTS[dept] + (DECKS - 1) * DECK_GAP * open + 0.2
   return (
-    <mesh visible={false} position={[x, height / 2, z]} scale-y={height} onClick={(e) => { e.stopPropagation(); claim() }} onPointerOver={(e) => e.stopPropagation()}>
+    <mesh visible={false} position={[x, y + height / 2, z]} scale-y={height} onClick={(e) => { e.stopPropagation(); claim() }} onPointerOver={(e) => e.stopPropagation()}>
       <boxGeometry args={[2.1, 1, 2.1]} />
     </mesh>
   )

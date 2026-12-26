@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { agentPlace } from './hq/agentPlace'
-import { DEPARTMENTS, towerPosition } from './layout'
+import { DECKS, DEPARTMENTS, TOWER_HEIGHTS, towerPosition } from './layout'
 import { agentIntensity, defaultHQState, rampAt, towerStatus, type AgentDot } from './hq/state'
-import { buildTowers } from './hq/towerGeometry'
+import { buildPlainBase } from './hq/model'
 
 const dot = (p: Partial<AgentDot>): AgentDot => ({
   key: 'x', name: 'X', status: 'ready', enabled: true, locked: false, ...p,
@@ -37,28 +37,28 @@ describe('hq state', () => {
   })
 })
 
-describe('tower geometry', () => {
-  it('stays inside the triangle budget and is valid', () => {
-    const g = buildTowers()
-    const triangles = g.index!.count / 3
-    expect(triangles).toBeGreaterThan(5000)
-    expect(triangles).toBeLessThan(36000) // drawn 3 times: view, reflection, shadow
+describe('the base without its model', () => {
+  it('still has every module with all its decks', () => {
+    const g = buildPlainBase()
     for (const v of g.attributes.position.array) if (!Number.isFinite(v)) throw new Error('bad vertex')
+    expect(g.attributes.aLight.count).toBe(g.attributes.position.count)
     const ids = g.attributes.aId.array
-    const towers = new Set<number>()
-    for (let i = 0; i < ids.length; i += 4) towers.add(ids[i])
-    expect(towers.size).toBe(DEPARTMENTS.length)
+    const seen = new Set<string>()
+    for (let i = 0; i < ids.length; i += 4) if (ids[i] < 9) seen.add(`${ids[i]} ${ids[i + 1]}`)
+    expect(seen.size).toBe(DEPARTMENTS.length * DECKS)
   })
 })
 
 describe('agentPlace', () => {
-  it('stands every agent of every tower on its own spot, on the deck and in the tower', () => {
+  it('stands every agent of every module on its own spot, on the deck and in the module', () => {
     const lift = [0, 0.8, 1.6, 2.4]
     for (const { key } of DEPARTMENTS) {
-      const [tx, , tz] = towerPosition(key)
+      const [tx, ground, tz] = towerPosition(key)
       const spots = Array.from({ length: 6 }, (_, i) => agentPlace(key, i, 6, lift))
       for (const p of spots) {
         expect(Math.hypot(p.x - tx, p.z - tz)).toBeLessThan(0.95)
+        expect(p.y).toBeGreaterThan(ground)
+        expect(p.y).toBeLessThan(ground + TOWER_HEIGHTS[key] + lift[DECKS - 1])
         expect(p.shown).toBe(1)
       }
       for (let i = 0; i < 6; i++) {
@@ -69,7 +69,7 @@ describe('agentPlace', () => {
     }
   })
 
-  it('hides the agents while the tower is closed', () => {
+  it('hides the agents while the module is closed', () => {
     expect(agentPlace('growth', 0, 5, [0, 0, 0, 0]).shown).toBe(0)
   })
 })

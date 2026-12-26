@@ -10,8 +10,8 @@ export type Kit = Parts & {
   look: Look
   /** the same four for instanced parts: a material that serves both kinds is looked up again on every draw */
   loose: Parts
-  /** strength of the glowing parts */
-  shine: (power: number) => void
+  /** strength of the glowing parts, and how awake the object is: 0 is a dark shape, 1 has all its colour */
+  shine: (power: number, wake?: number) => void
   /** 0..1: the object falls apart (particle transition) */
   dissolve: { value: number }
   refract: (on: boolean) => void
@@ -67,7 +67,12 @@ export function createKit(look: Look, body: BodyStyle, lamp = 1, tint = 1, paper
   loose.accent.emissiveIntensity = 0.05
   return {
     ...parts, look, dissolve, loose,
-    shine(power) { parts.light.emissiveIntensity = loose.light.emissiveIntensity = power },
+    shine(power, wake = 1) {
+      parts.light.emissiveIntensity = loose.light.emissiveIntensity = power
+      parts.accent.emissiveIntensity = 0.12 * tint * wake
+      loose.accent.emissiveIntensity = 0.04 * wake
+      parts.glass.emissiveIntensity = loose.glass.emissiveIntensity = 0.03 * wake
+    },
     refract(on) {
       for (const { glass } of [parts, loose]) {
         glass.transmission = on ? 1 : 0

@@ -51,6 +51,7 @@
   text-wrap: balance;
 }
 .w-title span { display: block; }
+.w-motto { font-family: var(--font-display); font-size: clamp(1.375rem, 1.05rem + 1.1vw, 2.125rem); font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
 @media (min-width: 768px) { .w-title span { white-space: nowrap; } }
 .w-name {
   font-family: var(--font-display);
@@ -95,7 +96,18 @@
   z-index: 0;
   height: 52lvh;
   pointer-events: none;
-  background: linear-gradient(0deg, rgb(5 5 5 / 0.74), rgb(5 5 5 / 0.46) 32%, rgb(5 5 5 / 0.14) 68%, transparent);
+  background:
+    radial-gradient(ellipse 62% 100% at 0 100%, rgb(5 5 5 / 0.72), rgb(5 5 5 / 0.5) 45%, transparent),
+    linear-gradient(0deg, rgb(5 5 5 / 0.74), rgb(5 5 5 / 0.46) 32%, rgb(5 5 5 / 0.14) 68%, transparent);
+}
+/* a phone on its side: the words stand halfway up the window */
+@media (max-height: 520px) and (min-aspect-ratio: 9/10) {
+  .w-shade {
+    height: 78lvh;
+    background:
+      radial-gradient(ellipse 52% 100% at 0 78%, rgb(5 5 5 / 0.84), rgb(5 5 5 / 0.7) 55%, transparent),
+      linear-gradient(0deg, rgb(5 5 5 / 0.7), rgb(5 5 5 / 0.4) 40%, transparent);
+  }
 }
 
 .w-enter {
@@ -412,7 +424,7 @@
 
 /* ------------------------------------------------------------------ opening */
 
-@property --hole { syntax: '<length-percentage>'; inherits: false; initial-value: 0%; }
+@property --beam { syntax: '<percentage>'; inherits: true; initial-value: -30%; }
 .w-opening {
   position: fixed;
   inset: 0;
@@ -421,41 +433,44 @@
   place-items: center;
   overflow: hidden;
   background: #060605;
-  animation: w-open 520ms cubic-bezier(0.6, 0, 0.2, 1) 1030ms both;
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5%));
-  mask-image: radial-gradient(circle at 50% 50%, transparent var(--hole), #000 calc(var(--hole) + 0.5%));
+  animation: w-open 430ms linear 1120ms both, w-beam 900ms cubic-bezier(0.4, 0, 0.3, 1) 60ms both;
 }
-.w-opening-flood {
+/* the light itself: a soft cone that goes past */
+.w-opening::before {
+  content: '';
   position: absolute;
-  width: 240vmax;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, #e9f5d2, #a6cf6a 22%, #a6cf6a);
-  scale: 0;
-  animation: w-flood 480ms cubic-bezier(0.7, 0, 0.3, 1) 760ms both;
-}
-.w-opening svg { position: relative; width: min(38vmin, 17rem); overflow: visible; filter: drop-shadow(0 0 0.8rem rgb(166 207 106 / 0.7)); }
-.w-opening path {
-  stroke: #e9f5d2;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: w-line 640ms cubic-bezier(0.65, 0, 0.35, 1) 90ms forwards, w-ink 200ms linear 860ms forwards;
-}
-.w-opening path + path { animation-delay: 330ms, 860ms; }
-@keyframes w-line { to { stroke-dashoffset: 0; } }
-@keyframes w-ink { to { stroke: #0b0b0a; } }
-@keyframes w-flood { to { scale: 1; } }
-@keyframes w-open { from { --hole: 0%; } to { --hole: 110%; } }
-
-/* the light between the home page and a world's page; it hangs on <body> */
-.w-flood {
-  position: fixed;
   inset: -20%;
-  z-index: 95;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle, var(--l), var(--a) 42%, color-mix(in oklab, var(--a) 70%, #000));
+  background: linear-gradient(100deg, transparent calc(var(--beam) - 16%), rgb(190 210 230 / 0.09) var(--beam), transparent calc(var(--beam) + 9%));
 }
+.w-opening svg {
+  position: relative;
+  width: min(38vmin, 17rem);
+  overflow: visible;
+  -webkit-mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.24) calc(var(--beam) * 1.6 - 60%), #000 calc(var(--beam) * 1.6 - 34%), transparent calc(var(--beam) * 1.6 - 14%));
+  mask-image: linear-gradient(100deg, rgb(0 0 0 / 0.24) calc(var(--beam) * 1.6 - 60%), #000 calc(var(--beam) * 1.6 - 34%), transparent calc(var(--beam) * 1.6 - 14%));
+}
+.w-opening path { stroke: #c9d6c0; }
+.w-opening .w-opening-eyes { stroke: #a6cf6a; fill: #a6cf6a; fill-opacity: 0; animation: w-eyes 420ms ease-out 620ms both; }
+@keyframes w-beam { from { --beam: -10%; } to { --beam: 112%; } }
+@keyframes w-eyes { to { fill-opacity: 0.9; filter: drop-shadow(0 0 0.6rem rgb(166 207 106 / 0.8)); } }
+@keyframes w-open { to { opacity: 0; } }
+
+/* ------------------------------------------------------------------ between the film and a page */
+
+/* ui/passage.tsx: a copy of the top of a page, on <body>. The menu stays above it, so it never blinks. */
+.passage { position: fixed; inset: 0; z-index: 35; overflow: hidden; pointer-events: none; min-height: 0; }
+.passage.site { background: none; }
+/* the chat button would stand on the picture */
+:root[data-passage] .site-chat { opacity: 0; }
+.site-chat { transition: opacity 200ms linear; }
+.passage-veil { position: absolute; inset: 0; background: #060605; }
+.passage.passage-veil { position: fixed; }
+.passage .wp { position: absolute; inset: 0; overflow: hidden; background: none; }
+.passage .wp-word { animation: none; }
+.passage .wp-scene { background: #060605; }
+/* the way back: the picture of the page, until the film has the same shot */
+.w-stage > .w-poster { position: absolute; inset: 0 0 auto; height: 100svh; z-index: 1; opacity: 1; transition: none; }
+.w-poster img { width: 100%; height: 100%; object-fit: cover; }
 
 /* ------------------------------------------------------------------ the still version */
 

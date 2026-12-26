@@ -1,8 +1,9 @@
 import * as THREE from 'three'
 import { mix, ramp } from '../film/curve'
 import { GLYPHS } from '../film/glyphs'
-import { layoutWord, type Letter } from '../film/word'
+import { layoutWord, type Letter, type WordFit } from '../film/word'
 import type { Look } from './Compositor'
+import { NOISE } from './shaders'
 
 const cache = new Map<string, THREE.ExtrudeGeometry>()
 
@@ -29,57 +30,70 @@ function letterGeometry(set: 'wide' | 'tall', char: string): THREE.ExtrudeGeomet
 
 export type WordState = { show: number; recede: number; speed: number; time: number; /** -1..1, the pointer: it carries the lamp */ lean: number }
 
-/** Dark letters in a dark room. One lamp stands on their left: it lights the faces near it and every edge that turns to it. */
-const letterMaterial = (look: Look) => new THREE.ShaderMaterial({
-  // named blending keeps one shader for the solid and the fading word
-  blending: THREE.CustomBlending,
-  uniforms: {
-    uAccent: { value: look.accent }, uLight: { value: look.light.clone().lerp(look.accent, 0.35) },
-    uLamp: { value: new THREE.Vector3() }, uPower: { value: 1 }, uOpacity: { value: 1 },
-  },
-  vertexShader: `varying vec3 vP; varying vec3 vN; varying float vFace; varying float vUp;
-    void main() {
-      vec4 w = modelMatrix * vec4(position, 1.);
-      vP = w.xyz; vN = mat3(modelMatrix) * (normal / vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz)));
-      vFace = normal.z; vUp = position.y;
-      gl_Position = projectionMatrix * viewMatrix * w;
-    }`,
-  fragmentShader: `uniform vec3 uAccent, uLight, uLamp; uniform float uPower, uOpacity;
-    varying vec3 vP; varying vec3 vN; varying float vFace; varying float vUp;
-    void main() {
-      vec3 n = normalize(vN);
-      vec3 to = uLamp - vP; float d = length(to);
-      float fall = 1. / (1. + d * d * .085);
-      float lit = max(dot(n, to / d), 0.);
-      float face = smoothstep(.6, .97, vFace);
-      vec3 front = uAccent * (.007 + .008 * vUp + .2 * fall * fall * lit * (.3 + .9 * vUp));
-      vec3 edge = mix(uAccent, uLight, .45) * (.09 + 2.6 * fall * lit + .22 * max(n.y, 0.));
-      gl_FragColor = vec4(mix(edge, front, face) * uPower, uOpacity);
-    }`,
-})
+/** How light the letters are, whatever their colour: enough for at least 3:1 against the dark behind them. */
+const LUMINANCE = 0.31
+const luminance = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b
 
-/** The giant word behind the object, letter by letter. */
+/** Letters in the dark. The searching beam runs over them from left to right, and what it has passed stays lit. */
+const letterMaterial = (look: Look) => {
+  const face = look.accent.clone().lerp(look.light, 0.16)
+  face.multiplyScalar(LUMINANCE / luminance(face))
+  return new THREE.ShaderMaterial({
+    // named blending keeps one shader for the solid and the fading word
+    blending: THREE.CustomBlending,
+    uniforms: {
+      uFace: { value: face }, uLight: { value: look.light.clone().lerp(look.accent, 0.35) },
+      uLamp: { value: new THREE.Vector3() }, uPower: { value: 1 }, uOpacity: { value: 1 }, uSweep: { value: 2 }, uWidth: { value: 1 },
+    },
+    vertexShader: `varying vec3 vP; varying vec3 vN; varying float vFace; varying float vUp;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.);
+        vP = w.xyz; vN = mat3(modelMatrix) * (normal / vec3(dot(modelMatrix[0].xyz, modelMatrix[0].xyz), dot(modelMatrix[1].xyz, modelMatrix[1].xyz), dot(modelMatrix[2].xyz, modelMatrix[2].xyz)));
+        vFace = normal.z; vUp = position.y;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: `uniform vec3 uFace, uLight, uLamp; uniform float uPower, uOpacity, uSweep, uWidth;
+      varying vec3 vP; varying vec3 vN; varying float vFace; varying float vUp;
+      ${NOISE}
+      void main() {
+        vec3 n = normalize(vN);
+        vec3 to = uLamp - vP; float d = length(to) / uWidth * 6.;
+        float fall = 1. / (1. + d * d * .05);
+        float lit = max(dot(n, normalize(to)), 0.);
+        float face = smoothstep(.6, .97, vFace);
+        float x = vP.x / uWidth + .5;
+        float seen = smoothstep(uSweep, uSweep - .14, x);
+        float beam = exp(-pow((x - uSweep + .07) / .09, 2.));
+        // metal with a little wear, so a large flat letter is still a thing
+        float worn = .86 + .28 * vn2(vP.xy * 9.) * vn2(vP.xy * vec2(31., 5.));
+        // the light comes from above; at their feet the letters sink into the dark
+        vec3 front = uFace * worn * (.4 + .6 * smoothstep(-.1, .9, vUp)) * (.74 + .5 * fall * lit);
+        vec3 edge = mix(uFace, uLight, .4) * (.26 + .62 * fall * lit + .3 * max(n.y, 0.));
+        vec3 c = mix(edge, front, face) * (seen + .9 * beam) + uLight * beam * .1;
+        gl_FragColor = vec4(c * uPower, uOpacity);
+      }`,
+  })
+}
+
+/** The word behind the object. Size and place come from film/word.ts. */
 export class Word3D {
   readonly group = new THREE.Group()
   readonly material: THREE.ShaderMaterial
   height = 1
   private letters: { mesh: THREE.Mesh; at: Letter }[] = []
-  private word: string
   private key = ''
   private width = 1
 
-  constructor(word: string, look: Look) {
-    this.word = word
-    this.material = letterMaterial(look)
-  }
+  constructor(look: Look) { this.material = letterMaterial(look) }
 
-  layout(tall: boolean, width: number) {
-    const key = `${tall}|${width.toFixed(2)}`
+  /** `width` in the units of the scene */
+  layout({ lines, tall }: Pick<WordFit, 'lines' | 'tall'>, width: number) {
+    const key = `${tall}|${lines.join('/')}|${width.toFixed(3)}`
     if (key === this.key) return
     this.key = key
     this.width = width
     this.group.clear()
-    const { letters, height } = layoutWord(this.word, tall, width)
+    const { letters, height } = layoutWord(lines, tall, width)
     this.height = height
     this.letters = letters.map((at) => {
       const mesh = new THREE.Mesh(letterGeometry(tall ? 'tall' : 'wide', at.char), this.material)
@@ -91,28 +105,27 @@ export class Word3D {
   update({ show, recede, speed, time, lean }: WordState) {
     this.group.visible = show > 0.001 && recede < 0.999
     if (!this.group.visible) return
-    const n = this.letters.length
+    // from just before the first letter to well past the last
+    const sweep = mix(-0.1, 1.3, show)
     for (const { mesh, at } of this.letters) {
-      // letters rise one after another, from the middle outwards; going back they sink the same way
-      const wait = (Math.abs(at.order - (n - 1) / 2) / n) * 0.9
-      const up = ramp(wait * 0.55, wait * 0.55 + 0.55, show)
-      const sway = Math.sin(time * 0.6 + at.order * 0.7) * 0.012
-      mesh.position.set(
-        at.x,
-        at.y - (1 - up) * at.scaleY * 1.25 + sway - speed * (0.16 + 0.05 * (at.order % 3)) * at.scaleY,
-        -(1 - up) * 1.5,
-      )
-      mesh.rotation.x = (1 - up) * -1.1 + speed * 0.16
-      mesh.scale.set(at.scaleX, at.scaleY * (1 + Math.abs(speed) * 0.05), at.scaleX)
+      // every letter settles while the beam is on it
+      const x = at.x / this.width + 0.5
+      const up = ramp(x - 0.12, x + 0.2, sweep)
+      mesh.position.set(at.x, at.y + (1 - up) * at.scaleY * 0.1 - speed * 0.05 * at.scaleY, -(1 - up) * 0.5)
+      mesh.rotation.x = (1 - up) * -0.35 + speed * 0.06
+      mesh.scale.set(at.scaleX, at.scaleY, at.scaleX)
       mesh.visible = up > 0.002
     }
     const back = ramp(0, 1, recede)
-    this.group.position.z = mix(0, -5.5, back)
+    this.group.position.z = mix(0, -3.5, back)
     const u = this.material.uniforms
-    u.uLamp.value.set(this.width * (-0.24 + lean * 0.34) + Math.sin(time * 0.25) * 0.3, this.height * 0.45 + 0.5, 0.2)
-    u.uPower.value = mix(1, 0.45, back)
-    u.uOpacity.value = 1 - ramp(0.5, 1, back)
-    this.material.transparent = back > 0.02
+    u.uSweep.value = sweep
+    u.uWidth.value = this.width
+    u.uLamp.value.set(this.width * (lean * 0.42 + Math.sin(time * 0.22) * 0.2), this.height * 0.5 + 0.7, 1.1 - 2.5)
+    // it does not leave, it goes out
+    u.uPower.value = 1 - ramp(0, 0.8, recede)
+    u.uOpacity.value = 1 - ramp(0.35, 1, recede)
+    this.material.transparent = recede > 0.01
   }
 
   dispose() { this.material.dispose() }

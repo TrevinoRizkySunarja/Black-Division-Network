@@ -49,12 +49,12 @@ export class Backdrop {
         uniforms: {
           uDeep: { value: look.deep }, uAccent: { value: look.accent }, uLight: { value: look.light },
           uTime: { value: 0 }, uPower: { value: 1 }, uPointer: { value: new THREE.Vector2() }, uStrength: { value: strength },
-          uRise: { value: 0 }, uFloor: { value: -0.62 },
+          uRise: { value: 0 }, uFloor: { value: -0.62 }, uWake: { value: 1 }, uBeam: { value: new THREE.Vector3() },
         },
         vertexShader: `varying vec3 vDir;
           void main() { vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
         fragmentShader: `varying vec3 vDir;
-          uniform vec3 uDeep, uAccent, uLight; uniform float uTime, uPower, uStrength, uRise, uFloor; uniform vec2 uPointer;
+          uniform vec3 uDeep, uAccent, uLight; uniform float uTime, uPower, uStrength, uRise, uFloor, uWake; uniform vec2 uPointer; uniform vec3 uBeam;
           ${NOISE}
           void main() {
             vec3 d = normalize(vDir);
@@ -65,14 +65,22 @@ export class Backdrop {
             vec2 c = q - vec2(uPointer.x * .1, uRise + .04 + uPointer.y * .06);
             float glow = exp(-dot(c, c) * 2.4) * ahead;
             float wide = exp(-dot(c * vec2(.55, 1.), c * vec2(.55, 1.)) * 1.1) * ahead;
-            vec3 col = uDeep * (.004 + .1 * wide * wide * (.35 + haze));
-            col += uAccent * (glow * glow * .02 + glow * .0015) * uPower * uStrength * (.5 + .9 * haze);
+            vec3 col = uDeep * (.003 + .075 * wide * wide * (.2 + haze)) * mix(.3, 1., uWake);
+            col += uAccent * (glow * glow * .015 + glow * .001) * uPower * uWake * uStrength * (.3 + 1.1 * haze);
             // the lamp on the left that also lights the letters
             vec2 side = (q - vec2(-1.75 + uPointer.x * .7, .85)) * vec2(.8, 1.);
-            col += uAccent * .014 * exp(-dot(side, side) * 1.4) * ahead * uPower * (.35 + 1.1 * haze);
+            col += uAccent * .008 * exp(-dot(side, side) * 1.4) * ahead * uPower * uWake * (.2 + 1.2 * haze);
             float p = 0.;
             ${PATTERNS[pattern]}
-            col += mix(uAccent, uLight, .35) * p * ahead * .034 * uPower;
+            col += mix(uAccent, uLight, .35) * p * ahead * .024 * uPower * uWake;
+            // the searching beam: a cone in the fog, from high on the right to where it looks (uBeam.xy)
+            if (uBeam.z > .001) {
+              vec2 from = vec2(2.1, 2.3); vec2 way = normalize(uBeam.xy - from); vec2 r = q - from;
+              float along = dot(r, way); float off = abs(r.x * way.y - r.y * way.x);
+              float cone = exp(-pow(off / (.05 + .15 * max(along, 0.)), 2.) * 1.2) * smoothstep(.0, .9, along) * exp(-along * .34);
+              float fog = .25 + 1.5 * fbm2(q * 2.6 + vec2(uTime * .05, -uTime * .03));
+              col += mix(vec3(.62, .74, .9), uLight, .45) * cone * fog * ahead * .13 * uBeam.z;
+            }
             // a wet floor: the light comes back in it, broken up and stretched
             float under = uFloor - q.y;
             if (under > 0.) {
@@ -82,10 +90,10 @@ export class Backdrop {
               float x = q.x + (wet - .5) * .5;
               float back = exp(-x * x * 1.25) * exp(-under * 1.35) * smoothstep(0., .07, under);
               col *= mix(1., .35, smoothstep(0., .25, under));
-              col += uAccent * back * (.012 + .16 * wet * streak) * uPower * ahead;
-              col += uLight * back * pow(streak, 3.) * .12 * uPower * ahead;
+              col += uAccent * back * (.008 + .13 * wet * streak) * uPower * uWake * ahead;
+              col += uLight * back * pow(streak, 3.) * .09 * uPower * uWake * ahead;
             }
-            col *= 1. - .8 * smoothstep(.75, 2.1, length(q * vec2(.6, 1.)));
+            col *= 1. - .88 * smoothstep(.6, 1.9, length(q * vec2(.6, 1.)));
             gl_FragColor = vec4(col, 1.);
           }`,
       }),
@@ -102,7 +110,7 @@ export class Dust {
   readonly points: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>
   private count: number
 
-  constructor(look: Look, count = 460) {
+  constructor(look: Look, count = 260) {
     this.count = count
     const at = new Float32Array(count * 3)
     const seed = new Float32Array(count)
@@ -117,7 +125,7 @@ export class Dust {
     geometry.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1))
     this.points = new THREE.Points(geometry, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uShift: { value: 0 }, uSize: { value: 1 }, uColor: { value: look.light.clone().lerp(look.accent, 0.4) } },
+      uniforms: { uTime: { value: 0 }, uShift: { value: 0 }, uSize: { value: 1 }, uPower: { value: 1 }, uColor: { value: look.light.clone().lerp(look.accent, 0.4) } },
       vertexShader: `attribute float aSeed; uniform float uTime, uShift, uSize; varying float vA;
         void main() {
           vec3 p = position;
@@ -128,17 +136,18 @@ export class Dust {
           gl_PointSize = uSize * (.6 + 2.2 * aSeed * aSeed) * 9. / max(1., -v.z);
           vA = smoothstep(.8, 2.6, -v.z) * (.12 + .5 * aSeed * aSeed);
         }`,
-      fragmentShader: `uniform vec3 uColor; varying float vA;
-        void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(uColor * vA * smoothstep(.5, .05, d), 1.); }`,
+      fragmentShader: `uniform vec3 uColor; uniform float uPower; varying float vA;
+        void main() { float d = length(gl_PointCoord - .5); gl_FragColor = vec4(uColor * vA * uPower * .7 * smoothstep(.5, .05, d), 1.); }`,
     }))
     this.points.frustumCulled = false
   }
 
-  update(time: number, unit: number, pixelRatio: number, share: number) {
+  update(time: number, unit: number, pixelRatio: number, share: number, power = 1) {
     const u = this.points.material.uniforms
     u.uTime.value = time
     u.uShift.value = unit * 2.4
     u.uSize.value = pixelRatio
+    u.uPower.value = power
     this.points.geometry.setDrawRange(0, Math.round(this.count * share))
   }
 

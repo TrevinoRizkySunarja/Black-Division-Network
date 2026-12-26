@@ -1,44 +1,85 @@
-import { DECKS, DECK_GAP, RING_RADIUS, TOWER_HEIGHTS, clamp01, towerAngle, type DeptKey } from '../layout'
+import { channels } from '../../worlds/film/curve'
+import { CORE, DECKS, DECK_GAP, TOWER_HEIGHTS, clamp01, towerAngle, towerPosition, type DeptKey } from '../layout'
 
 type Vec3 = [number, number, number]
 export type Pose = { position: Vec3; target: Vec3; fov: number }
 
 /** Composed for 16:9. CameraRig adapts them to narrower frames with fitPose. */
 export const POSES: { overview: Pose; establishing: Pose; halo: Pose; core: Pose; dawn: Pose } = {
-  overview: { position: [4.4, 11.6, 21.4], target: [0, 2.1, 0], fov: 34 },
-  establishing: { position: [-7.5, 1.5, 19.5], target: [0, 3.9, 0], fov: 34 },
-  halo: { position: [4.6, 9.6, 8.2], target: [0, 6.9, 0], fov: 38 },
-  core: { position: [0.9, 1.7, 12.4], target: [0, 4.0, 0], fov: 38 },
-  dawn: { position: [-15.5, 5.2, 12.5], target: [0, 3.0, 0], fov: 34 },
+  overview: { position: [2.6, 9.6, 25.5], target: [0.5, 1.0, 1.2], fov: 34 },
+  establishing: { position: [-7.5, 1.3, 23], target: [0.6, 2.2, 0], fov: 34 },
+  halo: { position: [1.6, 7.2, 5.4], target: [-1.4, 5.2, -3.4], fov: 38 },
+  core: { position: [-0.6, 1.3, 12.6], target: [0.2, 2.4, 0], fov: 38 },
+  dawn: { position: [-16.5, 3.4, 15.5], target: [0.4, 1.8, 0], fov: 34 },
 }
 
-/** Close-up for the zoom: outside the ring, a little to the side, looking slightly down on the open decks. */
+/** Close-up for the zoom: in front of the module, a little to the side, looking down on the open decks. */
 export function towerPose(key: DeptKey): Pose {
-  const angle = towerAngle(key)
   const openHeight = TOWER_HEIGHTS[key] + (DECKS - 1) * DECK_GAP
   const fov = 34
   const distance = (openHeight / 2 + 1.05) / Math.tan((fov / 2) * (Math.PI / 180))
-  const pitch = 0.2
-  const side = angle + 0.16
-  const y = openHeight / 2 - 0.05
-  const tx = Math.sin(angle) * RING_RADIUS
-  const tz = Math.cos(angle) * RING_RADIUS
+  const pitch = 0.26
+  const side = towerAngle(key) + 0.16
+  const [x, ground, z] = towerPosition(key)
+  const y = ground + openHeight / 2 - 0.05
   return {
     position: [
-      tx + Math.sin(side) * distance * Math.cos(pitch),
+      x + Math.sin(side) * distance * Math.cos(pitch),
       y + Math.sin(pitch) * distance,
-      tz + Math.cos(side) * distance * Math.cos(pitch),
+      z + Math.cos(side) * distance * Math.cos(pitch),
     ],
-    target: [tx, y, tz],
+    target: [x, y, z],
     fov,
   }
+}
+
+/** The way into the base, per screen of the film: low over the water, along the slipway and the tent, into the gate. */
+const IN = {
+  wide: channels([
+    // unit, eye x y z, target x y z, field of view
+    [0, -9.4, 1.25, 28, 0.9, 2.7, 0, 34],
+    [0.75, -6.0, 1.45, 19.6, 0.4, 2.4, 0, 35],
+    [1.12, -0.95, 1.55, 9.8, 0.02, 2.0, -2, 40],
+    [1.42, -0.1, 1.95, 1.6, 0, CORE[1], CORE[2], 46],
+    [1.9, CORE[0], CORE[1], CORE[2] + 1.15, CORE[0], CORE[1], CORE[2], 52],
+  ]),
+  tall: channels([
+    [0, -6.2, 2.2, 31, 0.3, 1.9, 0, 40],
+    [0.75, -3.8, 2.1, 22, 0.1, 2.0, 0, 42],
+    [1.12, -0.95, 1.65, 10.4, 0, 2.0, -2, 48],
+    [1.42, -0.1, 1.98, 1.8, 0, CORE[1], CORE[2], 54],
+    [1.9, CORE[0], CORE[1], CORE[2] + 1.15, CORE[0], CORE[1], CORE[2], 60],
+  ]),
+}
+/** And out again at first light: seen from the water on the left, slowly moving away. */
+const OUT = {
+  wide: channels([
+    [-0.7, -9, 2.2, 21, 0.6, 2.2, 0, 34],
+    [0, -14.5, 2.6, 19.5, 0.4, 2.0, 0, 34],
+    [3, -21, 4.6, 17, 0, 1.8, 0, 34],
+  ]),
+  tall: channels([
+    [-0.7, -8, 2.8, 29, 0.3, 1.9, 0, 42],
+    [0, -12.5, 3.2, 28, 0.2, 1.9, 0, 42],
+    [3, -19, 5.2, 26, 0, 1.8, 0, 42],
+  ]),
+}
+
+/** The camera of the film in the base: `at` is counted in screens from the start of the scene. */
+export function filmPose(scene: 'city' | 'dawn', at: number, aspect: number): Pose {
+  const { wide, tall } = scene === 'city' ? IN : OUT
+  const a = wide(at)
+  const b = tall(at)
+  const narrow = clamp01((1.5 - aspect) / 1.04)
+  const [px, py, pz, tx, ty, tz, fov] = a.map((v, i) => mix(v, b[i], narrow))
+  return { position: [px, py, pz], target: [tx, ty, tz], fov }
 }
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t
 
 /**
  * Blend two poses. The position moves around the vertical axis (angle, radius, height), so the camera walks
- * around the headquarters instead of flying through the core.
+ * around the base instead of flying through it.
  */
 export function lerpPose(a: Pose, b: Pose, t: number): Pose {
   if (t <= 0) return a
@@ -75,7 +116,7 @@ export function poseDistance(a: Pose, b: Pose): number {
 
 /**
  * Adapt a pose to the frame. Below 1.5:1 a view of the whole ring steps back, widens and looks down more, so the
- * ring fills a tall screen. A close-up (target out on the ring) is narrow already and only steps back a little.
+ * ring fills a tall screen. A close-up (target on one module) is narrow already and only steps back a little.
  */
 export function fitPose(pose: Pose, aspect: number): Pose {
   const narrow = clamp01((1.5 - aspect) / 1.04)
@@ -89,7 +130,7 @@ export function fitPose(pose: Pose, aspect: number): Pose {
   return {
     position: [
       tx + dx * back,
-      // a low shot looks up at the towers; stepping back must not sink it into the slab
+      // a low shot looks up at the base; stepping back must not sink it into the water
       dy > 0 ? ty + dy * back * (1 + narrow * whole * 0.4) : pose.position[1],
       tz + dz * back,
     ],

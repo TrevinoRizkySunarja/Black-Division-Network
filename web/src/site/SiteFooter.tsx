@@ -18,6 +18,7 @@ export function SiteFooter({ brand, motion }: Props) {
           <Emblem className="size-12 shrink-0" />
           <div>
             <p translate="no" className="font-display text-lg leading-tight font-bold tracking-[0.14em] uppercase">{brand}</p>
+            <p className="mt-2 font-display text-[0.9375rem] font-semibold">In en uit. Zonder sporen.</p>
             <p className="mt-2 max-w-[24rem] text-sm text-pretty text-soft">
               AI-chatbots draait. De andere diensten zijn nieuw. Trading is een eigen lab op papier, zonder echt geld, en geen advies.
             </p>

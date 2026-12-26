@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { memo, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { HALO_HEIGHT, HALO_RADIUS, TOOLS } from '../layout'
+import { HALO_CENTRE, HALO_HEIGHT, HALO_RADIUS as RADIUS, TOOLS } from '../layout'
 import { MAT, REFLECT_MASK, color, glow } from '../materials'
 import { Builder, inset, rect } from './builder'
 import type { FrameRef } from './frame'
@@ -9,6 +9,8 @@ import { rampAt } from './state'
 
 const METAL = 0
 const LENS = 1
+/** drawn at this size and then scaled to the ring of the plan */
+const HALO_RADIUS = 2.6
 
 function buildHalo() {
   const b = new Builder()
@@ -57,7 +59,7 @@ function buildHalo() {
   return b.build()
 }
 
-/** The ring of eight tools above the core. */
+/** The ring of eight receivers in the mast, one per tool. */
 export const ToolsHalo = memo(function ToolsHalo({ frame }: { frame: FrameRef }) {
   const parts = useMemo(() => {
     const uLit = { value: Array<number>(TOOLS.length).fill(0) }
@@ -99,7 +101,8 @@ export const ToolsHalo = memo(function ToolsHalo({ frame }: { frame: FrameRef })
     <mesh
       geometry={parts.geometry}
       material={parts.material}
-      position-y={HALO_HEIGHT}
+      position={[HALO_CENTRE[0], HALO_HEIGHT, HALO_CENTRE[1]]}
+      scale={RADIUS / HALO_RADIUS}
       castShadow
       layers-mask={REFLECT_MASK}
     />

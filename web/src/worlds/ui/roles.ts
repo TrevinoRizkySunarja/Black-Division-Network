@@ -8,3 +8,6 @@ export const ROLE_TEXT: Record<Role, string> = {
   maker: 'Maakt het resultaat, volgens het plan.',
   reflector: 'Legt het resultaat naast opdracht, plan en grenzen. Goed, of hooguit één keer terug naar de Maker.',
 }
+
+/** The one plain sentence under the motto. */
+export const WHAT_WE_DO = 'Chatbots, software, marketing, administratie, advertenties, video, data en boeken. Elk onderdeel heeft een eigen team van vijf AI-agents. Jij beslist wat er naar buiten gaat.'

@@ -6,7 +6,7 @@ type Vec3 = [number, number, number]
 
 /**
  * Collects flat-shaded quads into one buffer. Everything solid in the scene is built with it, so a whole group of
- * towers is one mesh and one draw call. `id` (vec4) and `uvh` (vec3) carry what the shaders need per part.
+ * things is one mesh and one draw call. `id` (vec4) and `uvh` (vec3) carry what the shaders need per part.
  */
 export class Builder {
   private pos: number[] = []
@@ -14,7 +14,7 @@ export class Builder {
   private id: number[] = []
   private uvh: number[] = []
   private index: number[] = []
-  /** written to every vertex: tower, deck, part, seed */
+  /** written to every vertex: module, deck, part, seed */
   tag: [number, number, number, number] = [0, 0, 0, 0]
   /** 0..1 height within the building, for effects that climb */
   level = 0

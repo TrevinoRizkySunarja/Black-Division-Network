@@ -4,6 +4,7 @@ use App\Models\Agent;
 use App\Models\AgentEvent;
 use App\Models\Department;
 use App\Models\DepartmentAccess;
+use App\Models\KnowledgeEntry;
 use App\Models\Report;
 use App\Models\TeamRun;
 use App\Models\User;
@@ -263,4 +264,15 @@ it('an agent is only for who may look into its department', function () {
     // Lead is not enough for the switch: that stays with owner and director.
     $this->patchJson('/api/agents/ads.ads_maker', ['enabled' => false])->assertForbidden();
     expect(Agent::where('key', 'ads.ads_maker')->value('enabled'))->toBeTrue();
+});
+
+it('a rollback does not put knowledge of a department in front of the public chat', function () {
+    $entry = fn (string $title, ?string $department) => KnowledgeEntry::create(['title' => $title, 'body' => 'b', 'category' => 'faq', 'department' => $department]);
+    $entry('algemeen', null);
+    $entry('GEHEIM', 'ads');
+
+    (require database_path('migrations/2026_12_26_100002_create_department_sections.php'))->down();
+
+    expect(Schema::hasColumn('knowledge_entries', 'department'))->toBeFalse()
+        ->and(DB::table('knowledge_entries')->orderBy('id')->pluck('is_active', 'title')->map(fn ($on) => (bool) $on)->all())->toBe(['algemeen' => true, 'GEHEIM' => false]);
 });

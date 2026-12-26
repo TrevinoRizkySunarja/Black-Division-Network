@@ -12,6 +12,8 @@ return [
     'agents_timeout' => (int) env('BD_AGENTS_TIMEOUT', 45), // agents: bus hop 20 s incl. one Claude call of max 15 s, plus the answer call
     'max_messages_per_session' => (int) env('BD_MAX_MESSAGES_PER_SESSION', 30),
     'retention_days' => (int) env('BD_RETENTION_DAYS', 90),
+    // All files of one department together, deleted ones included until the prune removes them.
+    'board_max_bytes' => (int) env('BD_BOARD_MAX_MB', 500) * 1024 * 1024,
     // Where clients open the site; the link to a proposal is built from it.
     'site_url' => env('BD_SITE_URL', 'http://localhost:5173'),
     'report_time' => env('BD_REPORT_TIME', '07:00'),

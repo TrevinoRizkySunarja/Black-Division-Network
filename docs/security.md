@@ -20,7 +20,8 @@ How Black Division handles each OWASP Top 10 risk, and what proves it. Tests liv
 
 - **Uploads** (department boards): 8 MB, nine kinds, checked on content and not on what the browser says; stored under a
   random name on a private disk outside `public/`; given back only after the level check, as an attachment with `nosniff`.
-  Office files are looked at for macros but never unpacked. There is no virus scanner: open a file from somebody else with
+  Office files are looked at for macros but never unpacked. A department has 500 MB for its files, deleted
+  ones included. There is no virus scanner: open a file from somebody else with
   the same care as an email attachment. Proof: `BoardTest`.
 - **Site text**: plain text only; the public route gives the published text and nothing else, without a cookie. The status
   and disclaimer of Trading cannot be edited. Proof: `DepartmentSectionTest`.

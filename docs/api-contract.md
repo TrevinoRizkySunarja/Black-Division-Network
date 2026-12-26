@@ -196,10 +196,11 @@ decides: `App\Services\Departments\Access`, behind the gates `view-department`, 
 |---|---|---|
 | `PUT /api/departments/{key}/handbook` | lead | `{"body"≤20000,"updated_at"?}` → `{"handbook":{"body","updated_at","updated_by"}}` |
 | `GET /api/departments/{key}/items` | view | `{"data":[Item]}`, by column and position |
-| `POST /api/departments/{key}/items` | edit | `{"kind","title"≤160,"body"?≤5000,"url"?≤2048,"status"?}`, or multipart with `file` → 201 `{"data":Item}`. `url` only and always on a link, http or https. Goes to the bottom of its column. At most 500 items per board |
+| `GET /api/departments/{key}/items?deleted=1` | edit | `{"data":[Item + "deleted_at"]}`: what can still be put back, newest first, at most 100. The files themselves are not served until the item is back |
+| `POST /api/departments/{key}/items` | edit | `{"kind","title"≤160,"body"?≤5000,"url"?≤2048,"status"?}`, or multipart with `file` → 201 `{"data":Item}`. `url` only and always on a link, http or https. Goes to the bottom of its column. At most 500 items per board (422 on `title`) |
 | `PATCH /api/departments/{key}/items/{id}` | edit | `{"title"?,"body"?,"url"?,"status"?,"position"?}` → `{"data":Item}`. `position` is the place in the column, from 0; the others shift, so read the list again after a move |
 | `DELETE /api/departments/{key}/items/{id}` | edit | 204. Kept for 30 days, then really gone, with its file |
-| `POST /api/departments/{key}/items/{id}/restore` | edit | `{"data":Item}` |
+| `POST /api/departments/{key}/items/{id}/restore` | edit | `{"data":Item}`; the board already has 500 items → 422 on `item` |
 | `GET /api/departments/{key}/items/{id}/file` | view | the file, always as a download |
 | `GET /api/departments/{key}/page` | view | `{"draft":Text\|null,"published":Text\|null,"published_at","published_by","version"}` |
 | `PUT /api/departments/{key}/page` | edit | `{"text":Text,"version"?}` → same shape |
@@ -226,6 +227,8 @@ decides: `App\Services\Departments\Access`, behind the gates `view-department`, 
   from. Somebody saved in between → 409 `{"message"}` and nothing is stored. Without it the last one wins.
 - **Files**: at most 8 MB; pdf, png, jpg, webp, txt, md, csv, xlsx, docx. The content has to match the name; Office files
   with macros are refused. PHP has to allow it too: `upload_max_filesize` 9M, `post_max_size` 10M.
+  All files of a department together, deleted ones included, have 500 MB (`BD_BOARD_MAX_MB`); above that → 422 on `file`.
+  Text is UTF-8, or UTF-16 with a byte order mark.
 - **Text**: control characters and text over the limit are refused (422), never cleaned up quietly. Show it as text.
 - `created_by`, `updated_by` and `published_by` are names, `null` when that account is gone.
 - Writes: 60 per minute per person.

@@ -159,6 +159,26 @@ it('refuses a file whose content is something else, or that is not on the list',
     'long name' => [str_repeat('a', 200).'.pdf', fn () => sample('pdf')],
 ]);
 
+it('takes text as Excel and Kladblok write it in UTF-16', function (string $bom, string $encoding) {
+    $this->actingAs(boardUser(), 'sanctum');
+    $bytes = $bom.mb_convert_encoding("naam\tprijs\r\nEén\t€ 5\r\n", $encoding, 'UTF-8');
+    $id = $this->post('/api/departments/ads/items', ['kind' => 'file', 'title' => 'x', 'file' => upload('cijfers.txt', $bytes)], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+    expect($this->get("/api/departments/ads/items/{$id}/file")->streamedContent())->toBe($bytes);
+})->with([["\xFF\xFE", 'UTF-16LE'], ["\xFE\xFF", 'UTF-16BE']]);
+
+it('looks through UTF-16 for what it refuses in other text', function (string $bytes, string $message) {
+    $this->actingAs(boardUser(), 'sanctum');
+    $this->post('/api/departments/ads/items', ['kind' => 'file', 'title' => 'x', 'file' => upload('a.txt', $bytes)], ['Accept' => 'application/json'])
+        ->assertJsonValidationErrors(['file' => $message]);
+})->with([
+    'html' => ["\xFF\xFE".mb_convert_encoding('<!doctype html><html><script>alert(1)</script></html>', 'UTF-16LE'), 'past niet bij de naam'],
+    'script' => ["\xFE\xFF".mb_convert_encoding("#!/bin/sh\nls", 'UTF-16BE'), 'past niet bij de naam'],
+    'html after a UTF-8 mark' => ["\xEF\xBB\xBF<!doctype html><html><script>alert(1)</script></html>", 'past niet bij de naam'],
+    'control character' => ["\xFF\xFE".mb_convert_encoding("a\x07b", 'UTF-16LE'), 'UTF-8'],
+    'half a character' => ["\xFF\xFEa\x00b", 'UTF-8'],
+    'UTF-16 without a mark' => [mb_convert_encoding('gewone tekst', 'UTF-16LE'), 'bewaar het dan als UTF-8'],
+]);
+
 it('refuses a file over 8 MB and takes one of exactly 8 MB', function () {
     $this->actingAs(boardUser(), 'sanctum');
     $send = fn (int $bytes) => $this->post('/api/departments/ads/items', ['kind' => 'file', 'title' => 'x', 'file' => upload('groot.txt', str_repeat('a', $bytes))], ['Accept' => 'application/json']);
@@ -292,6 +312,59 @@ it('every change is in the log, with who and where and without the text', functi
         ->and($events->toJson())->not->toContain('GEHEIM');
 });
 
+it('the deleted items are a list of their own, for who may put them back', function () {
+    $this->actingAs(boardUser('lead', 'books'), 'sanctum');
+    $this->deleteJson('/api/departments/books/items/'.boardAdd([], 'books')['id'])->assertNoContent();
+    $this->actingAs(boardUser(), 'sanctum');
+    [$first, $last, $kept] = array_map(fn ($title) => boardAdd(['title' => $title]), ['eerst', 'laatst', 'blijft']);
+    $this->deleteJson("/api/departments/ads/items/{$last['id']}");
+    $this->travel(1)->minutes();
+    $this->deleteJson("/api/departments/ads/items/{$first['id']}");
+
+    $deleted = $this->getJson('/api/departments/ads/items?deleted=1')->assertOk()->json('data');
+    expect(array_column($deleted, 'title'))->toBe(['eerst', 'laatst'])
+        ->and(array_keys($deleted[0]))->toBe([...array_keys($first), 'deleted_at'])
+        ->and($deleted[0]['deleted_at'])->toBe(BoardItem::withTrashed()->find($first['id'])->deleted_at->toJSON());
+    foreach (['', '?deleted=0'] as $query) {
+        $list = $this->getJson("/api/departments/ads/items{$query}")->assertOk()->json('data');
+        expect(array_column($list, 'id'))->toBe([$kept['id']])->and($list[0])->not->toHaveKey('deleted_at');
+    }
+    $this->getJson('/api/departments/ads/items?deleted=ja')->assertJsonValidationErrors('deleted');
+    $this->getJson('/api/departments/books/items?deleted=1')->assertForbidden();
+
+    $this->actingAs(boardUser('view'), 'sanctum');
+    $this->getJson('/api/departments/ads/items?deleted=1')->assertForbidden();
+    $this->getJson('/api/departments/ads/items')->assertOk();
+});
+
+it('the list of deleted items stops at the newest 100', function () {
+    BoardItem::insert(array_map(fn ($i) => ['department' => 'ads', 'kind' => 'note', 'title' => "n{$i}", 'deleted_at' => now()->subMinutes($i)], range(1, 105)));
+    $this->actingAs(boardUser(), 'sanctum')->getJson('/api/departments/ads/items?deleted=1')->assertJsonCount(100, 'data')
+        ->assertJsonPath('data.0.title', 'n1')->assertJsonPath('data.99.title', 'n100');
+});
+
+it('the files of a department have a limit together, deleted ones included', function () {
+    config(['blackdivision.board_max_bytes' => 10]);
+    $this->actingAs(boardUser('edit', 'books'), 'sanctum');
+    $send = fn (string $bytes, string $department = 'ads') => $this->post("/api/departments/{$department}/items", ['kind' => 'file', 'title' => 'x', 'file' => upload('a.txt', $bytes)], ['Accept' => 'application/json']);
+    $send('123456789', 'books')->assertCreated(); // another department does not count
+
+    $this->actingAs(boardUser(), 'sanctum');
+    $id = $send('123456')->assertCreated()->json('data.id');
+    $this->deleteJson("/api/departments/ads/items/{$id}")->assertNoContent();
+    $send('12345')->assertJsonValidationErrors(['file' => 'opslag van deze afdeling is vol']);
+    expect(Storage::disk(Board::DISK)->allFiles())->toHaveCount(2)->and(BoardItem::withTrashed()->count())->toBe(2);
+    $send('1234')->assertCreated();
+    boardAdd(); // a note takes no room
+
+    // What is there already may always come back: it was counted all along.
+    $this->postJson("/api/departments/ads/items/{$id}/restore")->assertOk();
+});
+
+it('the limit is 500 MB unless the settings say otherwise', function () {
+    expect(config('blackdivision.board_max_bytes'))->toBe(500 * 1024 * 1024);
+});
+
 it('writing is limited per person', function () {
     $this->actingAs(boardUser(), 'sanctum');
     foreach (range(1, 60) as $i) {
@@ -305,6 +378,16 @@ it('a board holds 500 items', function () {
     $this->actingAs(boardUser(), 'sanctum');
     BoardItem::insert(array_fill(0, 500, ['department' => 'ads', 'kind' => 'note', 'title' => 'x', 'created_at' => now(), 'updated_at' => now()]));
     $this->postJson('/api/departments/ads/items', ['kind' => 'note', 'title' => 'x'])->assertJsonValidationErrors('title');
+
+    // Also when one comes back.
+    $id = BoardItem::first()->id;
+    $this->deleteJson("/api/departments/ads/items/{$id}")->assertNoContent();
+    $new = boardAdd()['id'];
+    $this->postJson("/api/departments/ads/items/{$id}/restore")->assertJsonValidationErrors(['item' => 'Dit bord is vol']);
+    expect(BoardItem::find($id))->toBeNull();
+    $this->deleteJson("/api/departments/ads/items/{$new}");
+    $this->postJson("/api/departments/ads/items/{$id}/restore")->assertOk();
+    $this->postJson("/api/departments/ads/items/{$id}/restore")->assertOk(); // already back, so nothing to add
 });
 
 it('the demo board is made up, says so, and is not put back after a delete', function () {

@@ -11,6 +11,7 @@ use App\Services\Departments\Board;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -20,11 +21,26 @@ class BoardController extends Controller
 {
     public function __construct(private readonly Board $board) {}
 
-    public function index(Department $department): JsonResponse
+    public function index(Request $request, Department $department): JsonResponse
     {
+        $request->validate(['deleted' => ['sometimes', 'boolean']]);
+        if ($request->boolean('deleted')) {
+            return $this->deleted($department);
+        }
+
         $items = BoardItem::with('creator:id,name')->where('department', $department->key)->orderBy('position')->orderBy('id')->get();
 
         return response()->json(['data' => $items->map(fn (BoardItem $item) => $item->toItemArray())->all()]);
+    }
+
+    /** What can still be put back, so only for who may do that. */
+    private function deleted(Department $department): JsonResponse
+    {
+        Gate::authorize('edit-department', $department);
+        $items = BoardItem::onlyTrashed()->with('creator:id,name')->where('department', $department->key)
+            ->orderByDesc('deleted_at')->orderByDesc('id')->limit(100)->get();
+
+        return response()->json(['data' => $items->map(fn (BoardItem $item) => $item->toItemArray() + ['deleted_at' => $item->deleted_at->toJSON()])->all()]);
     }
 
     public function store(Request $request, Department $department): JsonResponse

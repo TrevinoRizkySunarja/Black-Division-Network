@@ -57,8 +57,12 @@ return new class extends Migration
         $this->placeOldEvents();
     }
 
+    /** Uploaded files stay in storage/app/private/board: a rollback is not the moment to throw work away (docs/otap.md). */
     public function down(): void
     {
+        // Without the column these entries would count as general, and the public chat reads those.
+        DB::table('knowledge_entries')->whereNotNull('department')->update(['is_active' => false]);
+
         Schema::table('agent_events', function (Blueprint $table) {
             $table->dropIndex(['department']);
             $table->dropColumn('department');

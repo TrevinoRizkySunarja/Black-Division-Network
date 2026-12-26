@@ -169,4 +169,9 @@ After the release:
 - [ ] Check `storage/logs/laravel.log` for errors.
 - [ ] Take a fresh backup.
 
+`migrate:rollback` on the department sections (`2026_12_26_100002`) removes boards, site texts and handbooks from the
+database. Knowledge of a department is switched off first, because without its department the public chat would read it.
+Uploaded files are not deleted: they stay in `storage/app/private/board` under random names, and only the database backup
+knows which is which.
+
 If something is wrong, roll back: deploy the previous commit, restore the backup if a migration changed data, and note what happened.

@@ -29,10 +29,6 @@ class Board
     /** @param  array{kind: string, title: string, body?: ?string, url?: ?string, status?: string}  $data */
     public function add(Department $department, array $data, ?UploadedFile $file, User $by): BoardItem
     {
-        if (BoardItem::where('department', $department->key)->count() >= self::MAX_ITEMS) {
-            throw ValidationException::withMessages(['title' => 'Dit bord is vol ('.self::MAX_ITEMS.' items). Ruim eerst iets op.']);
-        }
-
         $path = null;
         if ($file !== null) {
             // A random name without extension: nothing the uploader typed ends up in a path.
@@ -43,6 +39,8 @@ class Board
 
         try {
             return DB::transaction(function () use ($department, $data, $by) {
+                $this->checkItems($department->key, 'title');
+                $this->checkBytes($department->key, $data['file_size'] ?? 0);
                 $item = new BoardItem($data + ['department' => $department->key, 'created_by' => $by->id]);
                 $item->position = ($this->column($item)->max('position') ?? -1) + 1;
                 $item->save();
@@ -88,6 +86,7 @@ class Board
     {
         if ($item->trashed()) {
             DB::transaction(function () use ($item, $by) {
+                $this->checkItems($item->department, 'item');
                 $item->restore();
                 $this->event($item, 'board.restored', 'teruggezet', $by);
             });
@@ -113,6 +112,25 @@ class Board
         }
 
         return $removed;
+    }
+
+    /** Locks the department first, so two people at once cannot both take the last place. */
+    private function checkItems(string $department, string $field): void
+    {
+        Department::where('key', $department)->lockForUpdate()->first();
+        if (BoardItem::where('department', $department)->count() >= self::MAX_ITEMS) {
+            throw ValidationException::withMessages([$field => 'Dit bord is vol ('.self::MAX_ITEMS.' items). Ruim eerst iets op.']);
+        }
+    }
+
+    /** Deleted files count too, because they are still on the disk until the prune. */
+    private function checkBytes(string $department, int $extra): void
+    {
+        $max = (int) config('blackdivision.board_max_bytes');
+        if ($extra > 0 && BoardItem::withTrashed()->where('department', $department)->sum('file_size') + $extra > $max) {
+            throw ValidationException::withMessages(['file' => 'De opslag van deze afdeling is vol ('.intdiv($max, 1024 * 1024)
+                .' MB). Verwijderde bestanden tellen nog '.self::KEEP_DAYS.' dagen mee.']);
+        }
     }
 
     /** Puts the item at a place in its column (the end without one) and numbers the rest again from 0. */

@@ -88,6 +88,9 @@ const ROUTES = [
     'DELETE api/users/{user}' => 'role:manage-users',
 ];
 
+/** A query that asks for more than its route: the same address, another level. */
+const QUERIES = ['GET api/departments/{department}/items?deleted=1' => 'edit'];
+
 const LOCKABLE = ['chatbots', 'software', 'growth', 'admin', 'ads', 'faceless', 'data', 'books', 'trading'];
 
 /** @return array<string, Illuminate\Routing\Route> "GET api/me" => route */
@@ -105,7 +108,7 @@ function appRoutes(): array
 
 function routesOf(string ...$kinds): array
 {
-    return array_keys(array_filter(ROUTES, fn (string $kind) => in_array($kind, $kinds, true) || in_array(strstr($kind, ':', true), $kinds, true)));
+    return array_keys(array_filter(ROUTES + QUERIES, fn (string $kind) => in_array($kind, $kinds, true) || in_array(strstr($kind, ':', true), $kinds, true)));
 }
 
 /** Something in every department that nobody else may read, all of it with the mark GEHEIM-<key>. */
@@ -166,7 +169,8 @@ function callRoute(string $name, array $parameters)
 
 it('every route is classified', function () {
     expect(array_diff(array_keys(appRoutes()), array_keys(ROUTES)))->toBe([], 'add the new route to ROUTES and decide who may see it')
-        ->and(array_diff(array_keys(ROUTES), array_keys(appRoutes())))->toBe([], 'this route is gone, remove it from ROUTES');
+        ->and(array_diff(array_keys(ROUTES), array_keys(appRoutes())))->toBe([], 'this route is gone, remove it from ROUTES')
+        ->and(array_diff(array_map(fn (string $name) => strstr($name, '?', true), array_keys(QUERIES)), array_keys(ROUTES)))->toBe([]);
 });
 
 it('every route without a login is public on purpose', function () {
@@ -199,7 +203,7 @@ it('a level opens exactly its own routes, only in its own department', function 
     foreach (routesOf('view', 'edit', 'lead') as $name) {
         if (! str_starts_with($name, 'GET api/trading')) {
             $allowed = callRoute($name, $places['ads'])->getStatusCode() !== 403;
-            expect($allowed)->toBe(in_array(ROUTES[$name], $open, true), "{$level}: {$name}")
+            expect($allowed)->toBe(in_array((ROUTES + QUERIES)[$name], $open, true), "{$level}: {$name}")
                 ->and(callRoute($name, $places['books'])->getStatusCode())->toBe(403, "{$level} elsewhere: {$name}");
         }
     }

@@ -75,6 +75,11 @@ class BoardFile implements ValidationRule
             return;
         }
         $bytes = (string) file_get_contents($value->getRealPath());
+        if (in_array(self::extension($value), ['txt', 'md', 'csv'], true)) {
+            $this->checkText($bytes, $fail);
+
+            return;
+        }
         if (! $this->contentFits(self::extension($value), (string) (new finfo(FILEINFO_MIME_TYPE))->buffer($bytes), $bytes)) {
             $fail('De inhoud van dit bestand past niet bij de naam.');
         }
@@ -83,6 +88,28 @@ class BoardFile implements ValidationRule
     private static function extension(UploadedFile $file): string
     {
         return strtolower(pathinfo($file->getClientOriginalName(), PATHINFO_EXTENSION));
+    }
+
+    /** Text in UTF-8, or in UTF-16 with its mark in front (how Excel saves "Unicode-tekst"); that is read as UTF-8 first. */
+    private function checkText(string $bytes, Closure $fail): void
+    {
+        $utf16 = match (substr($bytes, 0, 2)) {
+            "\xFF\xFE" => 'UTF-16LE',
+            "\xFE\xFF" => 'UTF-16BE',
+            default => null,
+        };
+        $readable = $utf16 === null || mb_check_encoding(substr($bytes, 2), $utf16);
+        $text = match (true) {
+            $utf16 !== null => mb_convert_encoding(substr($bytes, 2), 'UTF-8', $utf16),
+            str_starts_with($bytes, "\xEF\xBB\xBF") => substr($bytes, 3),
+            default => $bytes,
+        };
+
+        if (str_starts_with($text, '#!') || in_array((new finfo(FILEINFO_MIME_TYPE))->buffer($text), self::ACTIVE_TEXT, true)) {
+            $fail('De inhoud van dit bestand past niet bij de naam.');
+        } elseif (! $readable || preg_match('/[\x00-\x08\x0B\x0E-\x1F\x7F]/', $text) === 1) {
+            $fail('Dit bestand is niet als tekst te lezen. Is het wel tekst, bewaar het dan als UTF-8.');
+        }
     }
 
     /** @param  string  $detected  what PHP's fileinfo reads from the content */
@@ -95,9 +122,7 @@ class BoardFile implements ValidationRule
                 && str_contains($bytes, '[Content_Types].xml')
                 && str_contains($bytes, self::OFFICE_PART[$extension])
                 && ! str_contains($bytes, 'vbaProject.bin'), // macros belong in docm and xlsm, which are not allowed
-            default => ! in_array($detected, self::ACTIVE_TEXT, true)
-                && ! str_starts_with($bytes, '#!')
-                && preg_match('/[\x00-\x08\x0B\x0E-\x1F\x7F]/', $bytes) === 0,
+            default => false,
         };
     }
 }

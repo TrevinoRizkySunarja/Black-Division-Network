@@ -19,6 +19,8 @@ class FakeProvider:
     async def complete(self, task: Task, system: str, user: str, schema: dict[str, Any] | None = None) -> str:
         if task in ("think", "make", "review"):
             return team_answer(task, user)
+        if task == "pilot":
+            return ""  # no answer: the Pilot's rules decide by themselves
         if task == "check":
             return "1.0"
         if task == "reply":

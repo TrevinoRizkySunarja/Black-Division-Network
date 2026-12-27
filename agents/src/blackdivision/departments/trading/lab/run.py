@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 
 from ..backtest import DISCLAIMER
 from ..desk_state import nl
-from .data import Series
+from .data import Series, kind
 from .evidence import VERDICTS
 from .simulate import Costs
 from .strategies import STRATEGIES
@@ -23,10 +23,12 @@ class Stopped(Exception):
 
 def jobs(series: Series, costs: Costs) -> list[Job]:
     """`tried` counts every parameter set on every market, timeframe and side of this run: the strictest reading."""
-    markets = [(key, candles) for key, candles in series.items() if len(candles) > sum(WINDOWS[key[1]])]
-    tried = sum(len(s.grid) for s in STRATEGIES.values()) * len(markets) * len(SIDES)
-    return [Job(s, pair, timeframe, side, candles, costs, tried)
-            for (pair, timeframe), candles in markets for s in STRATEGIES for side in SIDES]
+    work = [(s, pair, timeframe, side, candles)
+            for (pair, timeframe), candles in series.items() if len(candles) > sum(WINDOWS[timeframe])
+            for s in STRATEGIES.values() if s.sets(pair, timeframe)
+            for side in (SIDES if kind(pair) == "crypto" else SIDES[:1])]  # the tokens are long only
+    tried = sum(len(s.sets(pair, timeframe)) for s, pair, timeframe, *_ in work)
+    return [Job(s.key, pair, timeframe, side, candles, costs, tried) for s, pair, timeframe, side, candles in work]
 
 
 def _polite() -> None:

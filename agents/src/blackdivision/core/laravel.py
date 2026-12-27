@@ -48,6 +48,14 @@ def _ratio(value: float) -> float:
     return 100.0 if math.isnan(value) else min(max(value, 0.0), 100.0)
 
 
+class PilotMoved(Exception):
+    """A person changed the pilot since it was read, or switched it off: drop the work and read again."""
+
+
+class ReportRefused(Exception):
+    """Laravel's contract check refused a report of the pilot; the old one stays."""
+
+
 class LaravelClient:
     def __init__(self, base_url: str, token: str, client: httpx.AsyncClient | None = None) -> None:
         self._client = client or httpx.AsyncClient(timeout=10)
@@ -211,3 +219,30 @@ class LaravelClient:
         """The strategy lab's whole set at once (a few MB, hence the longer timeout)."""
         body = {"made_at": made_at.isoformat(), "results": results}
         (await self._put("/api/service/trading/lab", body, timeout=60.0)).raise_for_status()
+
+    async def replace_candle_stats(self, made_at: datetime, results: list[dict]) -> None:
+        body = {"made_at": made_at.isoformat(), "results": results}
+        (await self._put("/api/service/trading/candle-stats", body, timeout=60.0)).raise_for_status()
+
+    # --- the Pilot and the jobs of the portal ---------------------------------------------------------
+
+    async def pilot(self) -> dict:
+        """running, revision, settings, state, decisions, instructions and started_at."""
+        return await self._get("/api/service/trading/pilot")
+
+    async def put_pilot(self, revision: int, state: dict, report: dict) -> int:
+        response = await self._put("/api/service/trading/pilot", {"revision": revision, "state": state, "report": report}, timeout=60.0)
+        if response.status_code == 409:
+            raise PilotMoved(f"revision {revision} is no longer the latest")
+        if response.status_code == 422:
+            raise ReportRefused(response.text[:500])
+        response.raise_for_status()
+        return int(response.json()["revision"])
+
+    async def update_job(self, uuid: str, status: str, progress: float | None = None, result: dict | None = None, error: str | None = None) -> None:
+        """RunGone when Laravel no longer waits for this job."""
+        body = {"status": status, "progress": progress, "result": result, "error": error}
+        response = await self._put(f"/api/service/trading/jobs/{uuid}", {k: v for k, v in body.items() if v is not None}, timeout=60.0)
+        if response.status_code in (404, 409):
+            raise RunGone(f"HTTP {response.status_code}")
+        response.raise_for_status()

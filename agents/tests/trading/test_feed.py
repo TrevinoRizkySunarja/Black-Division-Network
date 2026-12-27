@@ -99,7 +99,7 @@ def test_guard_only_reads():
 
 def test_trading_code_has_no_private_endpoints_or_keys():
     package = Path(netguard.__file__).parent
-    for source in package.glob("*.py"):
+    for source in package.rglob("*.py"):  # the lab, the Pilot and the jobs too
         text = source.read_text(encoding="utf-8").lower()
         for banned in ("/0/private", "addorder", "api-key", "api_key", "api-sign", "secret"):
             assert banned not in text, f"{source.name} mentions {banned}"
@@ -208,3 +208,16 @@ async def test_guard_stops_reading_a_body_that_is_too_large(monkeypatch):
     with pytest.raises(httpx.HTTPError):
         await guard.get_text(RSS)
     assert sent <= 1200
+
+
+async def test_a_stock_token_stays_on_the_public_path_with_its_asset_class():
+    rows = {"error": [], "result": {"AAPLxUSD": [[0, "1", "2", "1", "2", "0", "3", 1], [86400, "2", "2", "2", "2", "0", "1", 1]], "last": 0}}
+    guard, seen = _guard(lambda r: httpx.Response(200, json=rows))
+    assert len(await KrakenFeed(guard).ohlc("AAPLx/USD", 1440)) == 1
+    url = seen[0].url
+    assert (url.scheme, url.host, url.path, seen[0].method) == ("https", "api.kraken.com", "/0/public/OHLC", "GET")
+    assert dict(url.params) == {"pair": "AAPLxUSD", "interval": "1440", "asset_class": "tokenized_asset"}
+    with pytest.raises(BlockedHost):  # the parameter opens nothing else
+        await guard.get_json("https://api.kraken.com/0/private/AddOrder", params={"asset_class": "tokenized_asset"})
+    with pytest.raises(BlockedHost):
+        await guard.get_json("https://example.com/0/public/OHLC", params={"asset_class": "tokenized_asset"})

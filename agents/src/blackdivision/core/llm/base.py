@@ -1,8 +1,8 @@
 from typing import Any, Literal, Protocol
 
-# answer/check/reply/report: the customer department. think/make/review: one step of a team run.
-Task = Literal["answer", "check", "reply", "report", "think", "make", "review"]
-TEAM_TASKS: frozenset[Task] = frozenset({"think", "make", "review"})  # long texts, nobody waits in a chat window
+# answer/check/reply/report: the customer department. think/make/review: one step of a team run. pilot: the review of the trading Pilot.
+Task = Literal["answer", "check", "reply", "report", "think", "make", "review", "pilot"]
+TEAM_TASKS: frozenset[Task] = frozenset({"think", "make", "review", "pilot"})  # long texts, nobody waits in a chat window
 
 
 class LLMUnavailable(Exception):

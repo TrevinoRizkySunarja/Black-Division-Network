@@ -10,13 +10,15 @@ from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 
 from ..desk_state import nl
+from ..feed import MARKETS, PAIRS
+from .data import timeframes
 from .evidence import MIN_TRADES
 from .simulate import Costs
 from .strategies import STRATEGIES
 from .synthetic import planted_trend, random_walk
 from .walkforward import Job, run_job
 
-TRIED = sum(len(s.grid) for s in STRATEGIES.values()) * 12  # as in a normal run: 2 pairs x 3 timeframes x 2 sides
+TRIED = sum(len(s.sets(m, t)) * (2 if m in PAIRS else 1) for s in STRATEGIES.values() for m in MARKETS for t in timeframes(m))  # as in a normal run
 CASES = {
     "720 candles, met kosten": (random_walk, 720, Costs()),
     "720 candles, zonder kosten": (random_walk, 720, Costs(0.0, 0.0)),

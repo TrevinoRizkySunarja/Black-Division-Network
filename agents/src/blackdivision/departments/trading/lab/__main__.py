@@ -24,13 +24,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 4) - 2))
     parser.add_argument("--minutes", action="store_true",
                         help="also test 5-minute candles from the downloaded 1-minute history (printed, never posted)")
+    parser.add_argument("--fee", type=float, help="another fee per side in percent, such as 0.8 (printed, never posted)")
     args = parser.parse_args(argv)
+    if args.fee is not None and (args.post or not 0 <= args.fee <= 5):
+        parser.error("--fee is a percentage from 0 to 5 and does not go together with --post")
     try:
         # Without --post nothing goes to Laravel, so the token only has to pass validation.
         settings = get_settings() if args.post else Settings(service_token="lab-does-not-post-so-this-is-unused")
     except ValidationError:
         print("SERVICE_TOKEN ontbreekt of is niet geldig (agents/.env); zonder --post is hij niet nodig.", file=sys.stderr)
         return 1
+    if args.fee is not None:
+        settings = settings.model_copy(update={"trading_fee_rate": args.fee / 100})
     costs = Costs(settings.trading_fee_rate, settings.trading_backtest_spread)
     try:
         results = asyncio.run(run_and_post(settings, args.workers, pause=1.1, post=args.post))

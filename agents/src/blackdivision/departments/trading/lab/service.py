@@ -1,4 +1,4 @@
-"""Once a day, next to the desk loop: fetch, run, and replace the set in Laravel.
+"""Once a day, next to the desk loop: fetch, run, and replace the set and the counts of the candle patterns in Laravel.
 
 The desk's minute tick shares this event loop, so nothing here may block it: the sums run in two separate processes
 that a thread waits for, and the few Kraken calls are spread out because the desk uses the same rate limit.
@@ -14,7 +14,8 @@ import httpx
 
 from ....core.config import Settings
 from ....core.laravel import LaravelClient
-from ..feed import KrakenFeed
+from ..candles import candle_stats
+from ..feed import STOCK_TOKENS, KrakenFeed
 from ..netguard import GuardedClient
 from .data import fetch
 from .run import run_all
@@ -32,15 +33,18 @@ FETCH_PAUSE = 5.0
 async def run_and_post(settings: Settings, workers: int | None = WORKERS, pause: float = FETCH_PAUSE, post: bool = True) -> list[dict]:
     costs = Costs(settings.trading_fee_rate, settings.trading_backtest_spread)
     async with httpx.AsyncClient(timeout=20, trust_env=False) as market:
-        series = await fetch(KrakenFeed(GuardedClient(market, [])), settings.trading_pairs, pause=pause)
+        series = await fetch(KrakenFeed(GuardedClient(market, [])), [*settings.trading_pairs, *STOCK_TOKENS], pause=pause)
     stop = threading.Event()
     try:
         results = await asyncio.to_thread(run_all, series, costs, workers, stop)
     finally:
         stop.set()  # on a shutdown the thread ends by itself, within the time of one job
     if post:
+        stats = await asyncio.to_thread(candle_stats, series)
         async with httpx.AsyncClient(timeout=10) as ledger:
-            await LaravelClient(settings.laravel_url, settings.service_token, client=ledger).replace_lab(datetime.now(UTC), results)
+            laravel = LaravelClient(settings.laravel_url, settings.service_token, client=ledger)
+            await laravel.replace_lab(datetime.now(UTC), results)
+            await laravel.replace_candle_stats(datetime.now(UTC), stats)
     return results
 
 

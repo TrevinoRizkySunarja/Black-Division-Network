@@ -10,6 +10,9 @@ from .netguard import GuardedClient
 
 KRAKEN = "https://api.kraken.com/0/public/"
 PAIRS = {"BTC/EUR": "XBTEUR", "ETH/EUR": "ETHEUR"}
+# Tokens that follow a share or an index fund. Not shares: no vote, no dividend, thin trade outside US hours, in dollars.
+STOCK_TOKENS = {"AAPLx/USD": "AAPLxUSD", "NVDAx/USD": "NVDAxUSD", "TSLAx/USD": "TSLAxUSD", "SPYx/USD": "SPYxUSD", "QQQx/USD": "QQQxUSD"}
+MARKETS = (*PAIRS, *STOCK_TOKENS)
 
 
 class FeedError(Exception):
@@ -33,10 +36,13 @@ class KrakenFeed:
         self._guard = guard
 
     @staticmethod
-    def _pair(pair: str) -> str:
-        if pair not in PAIRS:
-            raise FeedError(f"pair {pair} is not traded")
-        return PAIRS[pair]
+    def _pair(pair: str) -> dict[str, str]:
+        """The query of a market. Kraken keeps the stock tokens in their own asset class, on the same public path."""
+        if pair in PAIRS:
+            return {"pair": PAIRS[pair]}
+        if pair in STOCK_TOKENS:
+            return {"pair": STOCK_TOKENS[pair], "asset_class": "tokenized_asset"}
+        raise FeedError(f"pair {pair} is not traded")
 
     async def _get(self, endpoint: str, params: dict) -> dict:
         try:
@@ -46,7 +52,7 @@ class KrakenFeed:
 
     async def ohlc(self, pair: str, interval: int = 1) -> list[Candle]:
         """Finished candles, oldest first (Kraken returns up to 720). The last, unfinished one is dropped."""
-        rows = _result(await self._get("OHLC", {"pair": self._pair(pair), "interval": interval}))
+        rows = _result(await self._get("OHLC", {**self._pair(pair), "interval": interval}))
         if not isinstance(rows, list):
             raise FeedError("OHLC rows are not a list")
         try:
@@ -56,7 +62,7 @@ class KrakenFeed:
         return candles[:-1]
 
     async def quote(self, pair: str) -> Quote:
-        ticker = _result(await self._get("Ticker", {"pair": self._pair(pair)}))
+        ticker = _result(await self._get("Ticker", self._pair(pair)))
         try:
             quote = Quote(bid=float(ticker["b"][0]), ask=float(ticker["a"][0]))
         except (TypeError, ValueError, KeyError, IndexError) as exc:

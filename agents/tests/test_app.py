@@ -120,6 +120,32 @@ def test_the_strategy_lab_runs_next_to_the_desk_and_stops_with_it(team):
     assert len(seen) == 2
 
 
+def test_the_pilot_runs_next_to_the_desk_and_stops_with_it(team):
+    seen: list[str] = []
+
+    async def pilot(settings, llm):
+        assert llm is team.llm
+        seen.append("started")
+        try:
+            await asyncio.Event().wait()
+        finally:
+            seen.append("stopped")
+
+    with TestClient(create_app(team, open_desk=DeskSpy().open, run_pilot_loop=pilot)) as c:
+        c.get("/health")
+    assert seen == []  # off by default, like the desk
+    team.commander.settings.trading_enabled = True
+    with TestClient(create_app(team, open_desk=DeskSpy().open, run_pilot_loop=pilot)) as c:
+        assert c.get("/health").json()["trading"] == "running" and seen == ["started"]
+    assert seen == ["started", "stopped"]
+
+    async def broken(settings, llm):
+        raise RuntimeError("no pilot")
+
+    with TestClient(create_app(team, open_desk=DeskSpy().open, run_pilot_loop=broken)) as c:
+        assert c.get("/health").json()["trading"] == "running"
+
+
 def test_a_broken_lab_does_not_touch_the_desk(team):
     async def lab(settings):
         raise RuntimeError("no lab")

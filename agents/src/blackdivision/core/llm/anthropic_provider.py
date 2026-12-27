@@ -17,7 +17,7 @@ from .base import TEAM_TASKS, LLMCutOff, LLMRefused, LLMUnavailable, Task
 log = logging.getLogger(__name__)
 
 EFFORT: dict[Task, str] = {"answer": "low", "check": "low", "reply": "low", "report": "medium",
-                          "think": "medium", "make": "medium", "review": "medium"}
+                          "think": "medium", "make": "medium", "review": "medium", "pilot": "medium"}
 
 
 class AnthropicProvider:

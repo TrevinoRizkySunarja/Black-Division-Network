@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CONTENT, LAB_RULES, type WorldContent } from './content'
+import { CONTENT, type WorldContent } from './content'
 import { ROLES, WORLDS, type WorldKey } from './worlds'
 
 const words = (text: string) => text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length
@@ -61,7 +61,6 @@ describe('content of the nine worlds', () => {
     expect(text).not.toMatch(/kennismaking|offerte|abonnement|opdrachtgever|voor klanten|prijs na|meld je aan/i)
     // docs/trading-rule-study.md, "Last 10 days", 3×, 30 min
     for (const figure of ['41', '€ 880', '€ 1.000', '3,0%', '63,0%']) expect(CONTENT.trading.example.body.replaceAll('\u00a0', ' ')).toContain(figure)
-    expect(LAB_RULES).toHaveLength(6)
   })
 
   it.each(entries)('%s makes no banned claims and reads as plain Dutch', (key, c) => {

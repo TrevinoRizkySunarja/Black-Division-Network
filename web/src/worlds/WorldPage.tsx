@@ -1,19 +1,21 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
+import { Component, Suspense, lazy, useEffect, useLayoutEffect, useRef, type CSSProperties, type ReactNode } from 'react'
 import { useNavigationType } from 'react-router'
 import { PageLink } from '../site/PageLink'
 import { chooseMotion, useReducedMotion } from '../three/motion'
-import { CONTENT, LAB_RULES } from './content'
+import { CONTENT } from './content'
 import { keepPlace, placeOf, thisStep } from './film/visit'
 import { useWorldText, type Text } from './text'
 import { Scene, WorldHero, actionsOf, colours } from './WorldHero'
 import { ROLES, WORLDS, type WorldKey } from './worlds'
+
+const CandleStage = lazy(() => import('../trading3d/CandleStage'))
+const PilotAd = lazy(() => import('../trading3d/pilot/PilotAd'))
 
 const email = (import.meta.env.VITE_CONTACT_EMAIL as string | undefined) ?? ''
 
 /** The last step belongs to a person. The chat answers known questions by itself, so its text differs. */
 const YOU: Partial<Record<WorldKey, string>> = {
   chatbots: 'Bepaalt wat er in de kennisbank staat en keurt elke e-mail aan een klant goed.',
-  trading: 'Leest het oordeel en beslist of de regel verder onderzocht wordt.',
 }
 
 /**
@@ -65,18 +67,28 @@ export function WorldPage({ worldKey, text: given }: { worldKey: WorldKey; text?
         <button type="button" className="wp-quiet" onClick={() => chooseMotion(still)}>{actionsOf(still).motion}</button>
       </WorldHero>
 
+      {!sale && (
+        <Suspense fallback={<div className="wp-loading" />}>
+          <Part><CandleStage autoplay still={preview} /></Part>
+          <Part><PilotAd still={preview} /></Part>
+        </Suspense>
+      )}
+
       <section className="wp-intro" aria-label="Waar dit over gaat">
+        {!sale && <h2 id="wp-steps" className="bd-display">Zo testen we een regel</h2>}
         <p>{words.intro}</p>
         <ul className="wp-facts" aria-label="In het kort">{words.facts.map((f, i) => <li key={i}>{f}</li>)}</ul>
       </section>
 
-      <section className="wp-get" aria-labelledby="wp-get">
-        <h2 id="wp-get" className="bd-display">{sale ? 'Dit krijg je' : 'Dit legt het lab vast'}</h2>
-        <ul>{words.get.map((g) => <li key={g}>{g}</li>)}</ul>
-      </section>
+      {sale && (
+        <section className="wp-get" aria-labelledby="wp-get">
+          <h2 id="wp-get" className="bd-display">Dit krijg je</h2>
+          <ul>{words.get.map((g) => <li key={g}>{g}</li>)}</ul>
+        </section>
+      )}
 
       <section aria-labelledby="wp-steps">
-        <h2 id="wp-steps" className="sr-only">Zo werkt het</h2>
+        {sale && <h2 id="wp-steps" className="sr-only">Zo werkt het</h2>}
         <ol className="wp-steps">
           {words.steps.map((s, i) => (
             <li key={i} className="wp-step" data-step={i + 1}>
@@ -90,32 +102,30 @@ export function WorldPage({ worldKey, text: given }: { worldKey: WorldKey; text?
         </ol>
       </section>
 
-      {!sale && <Lab />}
-
-      <section className="wp-team" aria-labelledby="wp-team">
-        <h2 id="wp-team" className="bd-display">{sale ? 'Eén opdracht, vijf paar ogen' : 'Eén regel, vijf paar ogen'}</h2>
-        <p className="wp-lead">
-          {worldKey === 'chatbots'
-            ? 'Vijf AI-agents verdelen het werk. De eerste drie draaien bij elk chatbericht, de laatste twee helpen bij de kennisbank.'
-            : sale
-              ? 'Vijf AI-agents geven je opdracht aan elkaar door. Ze werken met wat jij aanlevert en zoeken niets op internet.'
-              : 'Vijf AI-agents geven een regel aan elkaar door, van ruwe koers tot oordeel.'}
-        </p>
-        <ol className="wp-relay">
-          {ROLES.map((r, i) => (
-            <li key={r.key} style={{ '--i': i } as CSSProperties} data-role={r.key}>
-              <span className="wp-rail" aria-hidden="true"><i /></span>
-              <h3 className="bd-heading">{r.name}</h3>
-              <p>{c.team[r.key]}</p>
-              {r.key === 'reflector' && <p className="wp-return">Niet goed? Dan gaat het hooguit één keer terug naar de Maker.</p>}
+      {sale ? (
+        <section className="wp-team" aria-labelledby="wp-team">
+          <h2 id="wp-team" className="bd-display">Eén opdracht, vijf paar ogen</h2>
+          <p className="wp-lead">
+            {worldKey === 'chatbots'
+              ? 'Vijf AI-agents verdelen het werk. De eerste drie draaien bij elk chatbericht, de laatste twee helpen bij de kennisbank.'
+              : 'Vijf AI-agents geven je opdracht aan elkaar door. Ze werken met wat jij aanlevert en zoeken niets op internet.'}
+          </p>
+          <ol className="wp-relay">
+            {ROLES.map((r, i) => (
+              <li key={r.key} style={{ '--i': i } as CSSProperties} data-role={r.key}>
+                <span className="wp-rail" aria-hidden="true"><i /></span>
+                <h3 className="bd-heading">{r.name}</h3>
+                <p>{c.team[r.key]}</p>
+                {r.key === 'reflector' && <p className="wp-return">Niet goed? Dan gaat het hooguit één keer terug naar de Maker.</p>}
+              </li>
+            ))}
+            <li className="wp-you" style={{ '--i': 5 } as CSSProperties}>
+              <h3 className="bd-heading">Jij</h3>
+              <p>{YOU[worldKey] ?? 'Er gaat niets naar buiten zonder menselijk akkoord. Wij kijken het na, jij beslist.'}</p>
             </li>
-          ))}
-          <li className="wp-you" style={{ '--i': 5 } as CSSProperties}>
-            <h3 className="bd-heading">{sale ? 'Jij' : 'De eigenaar'}</h3>
-            <p>{YOU[worldKey] ?? 'Er gaat niets naar buiten zonder menselijk akkoord. Wij kijken het na, jij beslist.'}</p>
-          </li>
-        </ol>
-      </section>
+          </ol>
+        </section>
+      ) : <Soon get={words.get} need={words.need} />}
 
       <section className="wp-example" aria-labelledby="wp-example">
         <h2 id="wp-example" className="bd-heading">{c.example.title}</h2>
@@ -127,25 +137,40 @@ export function WorldPage({ worldKey, text: given }: { worldKey: WorldKey; text?
         <ul className="bd-heading">{c.never.map((n) => <li key={n}>{n}</li>)}</ul>
       </section>
 
-      <section className="wp-start" aria-labelledby="wp-start">
-        <div>
-          <h2 id="wp-start" className="bd-display">{worldKey === 'chatbots' ? 'Wat het kost' : sale ? 'Prijs na kennismaking' : 'Vragen over het lab?'}</h2>
-          {worldKey === 'chatbots' ? (
-            // same indicative prices as the home page (site/sections/Prices.tsx)
-            <p className="wp-lead">Eenmalig € 250 tot € 500 voor de inrichting en € 49 tot € 99 per maand. Dit is indicatief en inclusief btw. Na de kennismaking krijg je een vaste prijs.</p>
-          ) : (
-            <p className="wp-lead">{sale ? 'Deze dienst is nieuw. We bespreken eerst wat je nodig hebt en noemen dan een vaste prijs. Pas daarna beslis je.' : 'Het lab is niet te koop en geeft geen advies. Wil je weten hoe een test is opgezet, stuur dan een bericht.'}</p>
-          )}
-          <div className="wp-actions">
-            <PageLink to="/#contact" className="wp-button">{sale ? 'Plan een kennismaking' : 'Stuur een bericht'}</PageLink>
-            {email && <a className="wp-quiet" href={`mailto:${email}?subject=${encodeURIComponent(world.name)}`}>{email}</a>}
+      {sale ? (
+        <section className="wp-start" aria-labelledby="wp-start">
+          <div>
+            <h2 id="wp-start" className="bd-display">{worldKey === 'chatbots' ? 'Wat het kost' : 'Prijs na kennismaking'}</h2>
+            {worldKey === 'chatbots' ? (
+              // same indicative prices as the home page (site/sections/Prices.tsx)
+              <p className="wp-lead">Eenmalig € 250 tot € 500 voor de inrichting en € 49 tot € 99 per maand. Dit is indicatief en inclusief btw. Na de kennismaking krijg je een vaste prijs.</p>
+            ) : (
+              <p className="wp-lead">Deze dienst is nieuw. We bespreken eerst wat je nodig hebt en noemen dan een vaste prijs. Pas daarna beslis je.</p>
+            )}
+            <div className="wp-actions">
+              <PageLink to="/#contact" className="wp-button">Plan een kennismaking</PageLink>
+              {email && <a className="wp-quiet" href={`mailto:${email}?subject=${encodeURIComponent(world.name)}`}>{email}</a>}
+            </div>
           </div>
-        </div>
-        <div className="wp-need">
-          <h3 className="bd-heading">{sale ? 'Neem dit mee' : 'Wat een eerlijke test nodig heeft'}</h3>
-          <ul>{words.need.map((n) => <li key={n}>{n}</li>)}</ul>
-        </div>
-      </section>
+          <div className="wp-need">
+            <h3 className="bd-heading">Neem dit mee</h3>
+            <ul>{words.need.map((n) => <li key={n}>{n}</li>)}</ul>
+          </div>
+        </section>
+      ) : (
+        <section className="wp-start wp-own" aria-labelledby="wp-start">
+          <div>
+            <h2 id="wp-start" className="bd-display">Wil je zo’n agent voor je eigen werk?</h2>
+            <p className="wp-lead">De Pilot is van ons en niet te koop. Wel bouwen we iets op maat voor de taak die jou nu te veel tijd kost, en zoeken we antwoorden in je eigen cijfers.</p>
+            <div className="wp-actions">
+              <PageLink to="/diensten/software" className="wp-button">Bekijk software en apps</PageLink>
+              <PageLink to="/diensten/data" className="wp-button">Bekijk data-analyse</PageLink>
+              <PageLink to="/#contact" className="wp-quiet">Stuur een bericht</PageLink>
+              {email && <a className="wp-quiet" href={`mailto:${email}?subject=${encodeURIComponent(world.name)}`}>{email}</a>}
+            </div>
+          </div>
+        </section>
+      )}
 
       <nav className="wp-next" aria-label="Andere onderdelen" style={colours(next)}>
         <PageLink to={`/diensten/${next.key}`} className="wp-next-door">
@@ -164,38 +189,29 @@ export function WorldPage({ worldKey, text: given }: { worldKey: WorldKey; text?
   )
 }
 
-/* ------------------------------------------------------------------ trading: how the lab looks at a price */
+/** A part that cannot be loaded, on a bad connection or just after an update, must not take the page with it. */
+class Part extends Component<{ children: ReactNode }, { broken: boolean }> {
+  state = { broken: false }
+  static getDerivedStateFromError() { return { broken: true } }
+  render() {
+    return this.state.broken ? <p className="wp-broken" role="status">Dit deel kon niet worden geladen. Ververs de pagina om het nog eens te proberen.</p> : this.props.children
+  }
+}
 
-function Lab() {
+/* ------------------------------------------------------------------ trading: a service that is not there yet */
+
+function Soon({ get, need }: { get: string[]; need: string[] }) {
   return (
-    <section className="wp-lab" aria-labelledby="wp-lab">
-      <h2 id="wp-lab" className="bd-display">Zes regels, elk met een gok erin</h2>
-      <p className="wp-lead">Elke regel gaat uit van een idee over hoe koersen bewegen. Het lab test of dat idee na kosten overeind blijft.</p>
-      <figure className="wp-candles">
-        <svg viewBox="0 0 640 300" role="img" aria-label="Een stijgende candle: opent laag, sluit hoger, met een dunne lijn naar de hoogste en laagste prijs. Onderin een smalle rode band: de kosten die een trade eerst moet goedmaken.">
-          <rect className="wp-cost" x="0" y="194" width="640" height="36" />
-          <path className="wp-wick" d="M150 20V280" />
-          <rect className="wp-body" x="105" y="70" width="90" height="160" rx="4" />
-          <path className="wp-mark" d="M150 20h70M195 70h25M195 230l25 14M150 280h70" />
-          <g className="wp-candle-text">
-            <text x="230" y="26">hoogste</text>
-            <text x="230" y="76">laatste</text>
-            <text x="230" y="252">eerste</text>
-            <text x="230" y="286">laagste</text>
-            <text x="400" y="218">kosten: ongeveer 0,55%</text>
-          </g>
-        </svg>
-        <figcaption>Eén candle, vier prijzen. Een trade die binnen de rode band blijft, heeft verlies gemaakt.</figcaption>
-      </figure>
-      <dl className="wp-rules">
-        {LAB_RULES.map((r) => (
-          <div key={r.name}>
-            <dt className="bd-heading">{r.name}</dt>
-            <dd>{r.rule}</dd>
-            <dd className="wp-bet">De gok: {r.bet}</dd>
-          </div>
-        ))}
-      </dl>
+    <section className="wp-get wp-soon" aria-labelledby="wp-soon">
+      <p className="wp-soon-state">In voorbereiding</p>
+      <h2 id="wp-soon" className="bd-display">Strategie laten testen</h2>
+      <p className="wp-lead">Jij brengt de regel, wij testen hem op koersen die hij nooit zag. Je leest de uitkomst, ook als die tegenvalt. We zeggen nooit of je moet kopen of verkopen. Aanmelden kan nog niet.</p>
+      <h3 className="bd-heading">Dit zou in je rapport staan</h3>
+      <ul>{get.map((g) => <li key={g}>{g}</li>)}</ul>
+      <div className="wp-soon-need">
+        <h3 className="bd-heading">Dit heeft een eerlijke test nodig</h3>
+        <ul>{need.map((n) => <li key={n}>{n}</li>)}</ul>
+      </div>
     </section>
   )
 }

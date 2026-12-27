@@ -240,21 +240,19 @@
 
 /* ------------------------------------------------------------ trading only */
 
-.wp-lab { position: relative; padding: clamp(6rem, 16vh, 11rem) var(--side); background: color-mix(in oklab, var(--a) 11%, #080807); }
-.wp-lab h2 { max-width: 16ch; }
-.wp-lab .wp-lead { margin-top: 1.5rem; }
-.wp-candles { margin: clamp(2.5rem, 7vh, 4rem) 0; max-width: 60rem; }
-.wp-candles svg { width: 100%; height: auto; }
-.wp-candles figcaption { margin-top: 1rem; max-width: 34rem; color: var(--soft); }
-.wp-wick, .wp-mark { fill: none; stroke: var(--a); stroke-width: 4; }
-.wp-mark { stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 3 4; }
-.wp-body { fill: var(--a); }
-.wp-cost { fill: color-mix(in oklab, var(--l) 42%, transparent); }
-.wp-candle-text { fill: var(--bone); font: 500 17px var(--font-sans); }
-.wp-rules { display: grid; gap: 2.25rem 3rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
-.wp-rules dt { font-size: 1.5rem; }
-.wp-rules dd { margin-top: 0.375rem; color: var(--soft); }
-.wp-rules .wp-bet { color: var(--a); }
+.wp-loading { min-height: 200svh; background: #050706; }
+.wp-broken { padding: 8rem var(--side) 4rem; color: var(--soft); }
+.wp-intro h2 { margin-bottom: clamp(2rem, 5vh, 3.5rem); }
+.wp-soon-state { display: inline-block; margin-bottom: 1.25rem; padding: 0.375rem 1rem; border: 2px solid var(--ink); border-radius: 999px; font-weight: 600; }
+.wp-soon .wp-lead { margin-top: 1.5rem; color: var(--ink); }
+.wp-soon h3 { margin-top: clamp(2.5rem, 7vh, 4.5rem); font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem); }
+.wp-soon ul { margin-top: 1.5rem; }
+.wp-soon-need { margin-top: clamp(2.5rem, 7vh, 4.5rem); padding: clamp(1.75rem, 4vw, 3rem); border-radius: 2rem; background: var(--ink); color: var(--bone); }
+.wp-soon-need h3 { margin: 0; }
+.wp-get .wp-soon-need ul { display: grid; gap: 0.875rem 3rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); margin-top: 1.25rem; }
+.wp-get .wp-soon-need li { width: auto; max-width: none; justify-self: stretch; margin: 0; padding: 0; font: inherit; font-size: 1.125rem; letter-spacing: normal; }
+.wp-start.wp-own { grid-template-columns: minmax(0, 1fr); }
+.wp-own h2 { max-width: 18ch; }
 
 /* ------------------------------------------------------------ the example, on lit paper */
 

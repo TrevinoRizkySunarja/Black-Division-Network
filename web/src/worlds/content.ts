@@ -552,7 +552,7 @@ export const CONTENT: Record<WorldKey, WorldContent> = {
     status: 'Eigen lab, niet te koop. Papier, geen echt geld, geen advies',
     facts: ['Echte koersen, nepgeld', 'Getest op prijzen die de regel nooit zag', 'De huidige regel verliest ongeveer zijn kosten'],
     intro:
-      'Dit is het eigen lab achter Black Division. Hier onderzoeken we of eenvoudige handelsregels iets waard zijn, met openbare koersen van bitcoin en ether en met geld dat niet bestaat. Tot nu toe is het antwoord ontnuchterend. Dat laten we zien, omdat je zo ook ziet hoe we met cijfers omgaan.',
+      'Dit is het eigen lab achter Black Division. Hier onderzoeken we of eenvoudige handelsregels iets waard zijn, met openbare koersen van bitcoin, ether en aandelen-tokens. Zo’n token volgt een aandeel, maar is er geen. Het geld bestaat niet. We deden tot nu toe 338 tests. Geen enkele gaf bewijs dat een regel werkt.',
     get: [
       'De regel in één zin, vastgelegd voordat de test begint',
       'De koersen waarop getest is, met begin- en einddatum',
@@ -613,13 +613,3 @@ export const CONTENT: Record<WorldKey, WorldContent> = {
     ],
   },
 }
-
-/** The six rules the lab tests: what they do and what they bet on. Shown on the trading page only. */
-export const LAB_RULES: { name: string; rule: string; bet: string }[] = [
-  { name: 'Trend volgen', rule: 'Een snel gemiddelde kruist een langzaam gemiddelde.', bet: 'Wat stijgt, stijgt nog even door.' },
-  { name: 'Uitbraak', rule: 'De koers komt boven het hoogste punt van de afgelopen periode.', bet: 'Een nieuwe top trekt kopers aan.' },
-  { name: 'Momentum', rule: 'De koers staat hoger dan een vast aantal candles geleden.', bet: 'Kracht houdt een tijdje aan.' },
-  { name: 'Terugval', rule: 'Binnen een stijgende lijn zakt de RSI, een maat voor de snelheid van de koers, kort weg.', bet: 'De dip is tijdelijk.' },
-  { name: 'Terug naar het midden', rule: 'De koers raakt de rand van de band rond zijn gemiddelde.', bet: 'Uitschieters keren terug.' },
-  { name: 'De huidige regel', rule: 'Twee gemiddelden kruisen terwijl de RSI in een vaste zone ligt.', bet: 'Twee signalen zijn beter dan één. Na kosten bleek dat niet.' },
-]

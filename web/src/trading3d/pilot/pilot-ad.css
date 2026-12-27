@@ -1,0 +1,90 @@
+/* The Pilot on the Trading page. It uses the colours of the page around it: --a, --l, --bone, --soft and --side. */
+.pa { position: relative; padding: clamp(5rem, 14vh, 9rem) var(--side); background: #0b100e; }
+.pa-head { display: grid; gap: 1.5rem; }
+.pa .pa-head h2 { max-width: 16ch; font-size: clamp(2.5rem, 1.5rem + 4vw, 5.25rem); }
+.pa-body { display: grid; gap: 3rem; margin-top: clamp(2.5rem, 7vh, 4.5rem); }
+
+/* the three controls */
+.pa-dials { display: grid; gap: 2.25rem; align-content: start; }
+.pa-dial { min-width: 0; margin: 0; padding: 0; border: 0; }
+.pa-dial legend, .pa-switch span { font-size: 1.375rem; }
+.pa-dial > p { margin-top: 0.75rem; max-width: 26rem; font-size: 1rem; color: var(--soft); }
+.pa-track { position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); margin-top: 0.875rem; max-width: 26rem; border-radius: var(--bd-radius-control); background: #1a221e; }
+.pa-track::before { content: ''; position: absolute; inset: 0 auto 0 0; width: calc(100% / var(--n)); border-radius: inherit; background: var(--a); transform: translateX(calc(100% * var(--at))); transition: transform var(--bd-dur-panel) var(--bd-ease-out); }
+.pa-track label { position: relative; cursor: pointer; }
+.pa-track input { position: absolute; inset: 0; opacity: 0; cursor: inherit; }
+.pa-track span { display: grid; place-items: center; min-height: 3rem; padding: 0 0.25rem; transition: color var(--bd-dur-hover); }
+.pa-track input:checked + span { color: var(--ink); font-weight: 600; }
+.pa-track label:hover input:not(:checked) + span { color: var(--a); }
+.pa-track input:focus-visible + span { outline: 2px solid var(--bone); outline-offset: 3px; border-radius: var(--bd-radius-control); }
+.pa-switch { display: flex; align-items: center; gap: 1rem; min-height: 3rem; cursor: pointer; }
+.pa-switch input { appearance: none; position: relative; flex: none; width: 3.75rem; height: 2.125rem; border-radius: 999px; background: #3a453f; cursor: inherit; transition: background-color var(--bd-dur-panel); }
+.pa-switch input::before { content: ''; position: absolute; inset: 0.25rem auto 0.25rem 0.25rem; aspect-ratio: 1; border-radius: 50%; background: var(--bone); transition: transform var(--bd-dur-panel) var(--bd-ease-out); }
+.pa-switch input:checked { background: var(--a); }
+.pa-switch input:checked::before { transform: translateX(1.625rem); background: var(--ink); }
+
+/* the run */
+.pa-run, .pa-wait { min-width: 0; }
+.pa-wait { min-height: 34rem; color: var(--soft); }
+.pa-now { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; }
+.pa-money { display: grid; }
+.pa-money span { color: var(--soft); }
+.pa-money strong { font-size: clamp(2.75rem, 2rem + 2.6vw, 4.5rem); line-height: 1.05; font-variant-numeric: tabular-nums; }
+.pa-money b { font-weight: 600; font-size: 1.125rem; }
+.pa-run[data-sign='winst'] .pa-money b { color: var(--a); }
+.pa-run[data-sign='verlies'] .pa-money b { color: var(--l); }
+.pa-money em { font-style: normal; font-size: 0.9375rem; color: var(--soft); }
+.pa-now dl { display: grid; grid-template-columns: repeat(2, auto); gap: 0.75rem 2rem; }
+.pa-now dt { font-size: 0.9375rem; color: var(--soft); }
+.pa-now dd { font-size: 1.25rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+.pa-curve { height: clamp(15rem, 38vh, 24rem); margin-top: 1.5rem; }
+.pa-curve svg { display: block; }
+.pa-curve path { fill: none; stroke-linejoin: round; }
+.pa-start { stroke: #55605a; stroke-dasharray: 2 6; }
+.pa-curve .pa-above { fill: color-mix(in oklab, var(--a) 34%, transparent); }
+.pa-curve .pa-below { fill: color-mix(in oklab, var(--l) 42%, transparent); }
+.pa-holding { stroke: #8fa39a; stroke-width: 2; }
+.pa-pilot { stroke: var(--bone); stroke-width: 3; }
+.pa-look { fill: var(--bone); }
+.pa-turn path { stroke: #ffcb6b; stroke-opacity: 0.45; }
+.pa-turn circle { fill: #0b100e; stroke: #ffcb6b; stroke-width: 3; }
+.pa-dot { fill: var(--bone); }
+.pa-dot-holding { fill: #8fa39a; }
+.pa-curve text { font: 500 0.9375rem var(--font-sans); paint-order: stroke; stroke: #0b100e; stroke-width: 5px; stroke-linejoin: round; }
+.pa-name-pilot { fill: var(--bone); }
+.pa-name-holding { fill: #a9bab2; }
+.pa-curve .pa-date { font-weight: 400; font-size: 0.875rem; fill: var(--soft); }
+.pa-play { display: flex; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+.pa-play label { flex: 1; }
+.pa-play input { display: block; width: 100%; height: 2.75rem; accent-color: var(--a); cursor: pointer; }
+.pa-round { display: grid; place-items: center; flex: none; width: 3.25rem; height: 3.25rem; border-radius: 50%; background: var(--bone); color: var(--ink); cursor: pointer; }
+.pa-round[hidden] { display: none; }
+.pa-round:hover { background: #fff; }
+.pa-round svg { width: 1.375rem; fill: currentColor; }
+
+.pa-diary { display: grid; gap: 2rem 3rem; margin-top: 1.75rem; }
+.pa-diary h3 { font-size: 1.25rem; }
+.pa-diary p { margin-top: 0.375rem; font-size: 1rem; color: var(--soft); }
+.pa-diary > :first-child { min-height: 9rem; }
+.pa-diary time { font-variant-numeric: tabular-nums; }
+.pa-diary ol { display: grid; gap: 1.25rem; }
+.pa-diary li { padding-top: 1rem; border-top: 1px solid #ffcb6b66; animation: pa-new 700ms var(--bd-ease-out) both; }
+@keyframes pa-new { from { opacity: 0; transform: translateY(0.75rem); } }
+.pa-diary ol:not(:empty) { margin-top: 0.875rem; }
+.pa-diary li strong { display: block; font-weight: 500; color: var(--bone); }
+.pa-change s { text-decoration-color: var(--l); }
+.pa-diary .pa-change b { font-weight: 600; color: #ffcb6b; }
+.pa-diary .pa-state { color: var(--bone); }
+.pa-end { display: grid; gap: 0.5rem; align-content: start; min-height: 11.5rem; margin-top: 1rem; padding: 1.25rem 1.5rem; border-radius: var(--bd-radius-panel); background: #17201b; }
+.pa-end h3 { font-size: 1.25rem; }
+.pa-end p { max-width: 46rem; }
+.pa-small { margin-top: 1.5rem; max-width: 52rem; font-size: 0.9375rem; color: var(--soft); }
+.pa-small strong { font-weight: 500; color: var(--bone); }
+
+@media (min-width: 768px) { .pa-end { min-height: 9.5rem; } .pa-diary { grid-template-columns: 1fr 1fr; } .pa-now dl { grid-template-columns: repeat(4, auto); } }
+@media (min-width: 1080px) {
+  .pa-head { grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 4rem; align-items: end; }
+  .pa-body { grid-template-columns: minmax(18rem, 23rem) minmax(0, 1fr); gap: clamp(3rem, 6vw, 7rem); }
+  .pa-dials { position: sticky; top: 7rem; }
+}
+@media (min-width: 1080px) and (max-width: 1500px) { .pa-now dl { grid-template-columns: repeat(2, auto); } }

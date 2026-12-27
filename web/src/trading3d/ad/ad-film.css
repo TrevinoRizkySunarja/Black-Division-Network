@@ -1,0 +1,23 @@
+/* The short film, in the sizes 1080x1920 and 1920x1080. One unit is a hundredth of the short side. */
+.af { --u: 1vmin; position: fixed; inset: 0; z-index: 9999; overflow: hidden; background: #050706; color: #ece9e1; cursor: none; }
+.af canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.af::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 52%, rgb(5 7 6 / 0.86) 78%, #050706); }
+.af > p, .af-close, .af-dark { z-index: 1; }
+.af-caption { position: absolute; left: calc(var(--u) * 7); right: calc(var(--u) * 7); bottom: calc(var(--u) * 14); font-size: calc(var(--u) * 7.4); line-height: 1.04; text-wrap: balance; }
+.af-small { position: absolute; left: calc(var(--u) * 7); bottom: calc(var(--u) * 7); font-size: calc(var(--u) * 2.5); color: #c9c4b9; opacity: calc(1 - var(--close, 0)); }
+.af-close { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 calc(var(--u) * 7); background: rgb(5 7 6 / 0.93); opacity: var(--close, 0); }
+.af-mark { width: calc(var(--u) * 13); height: calc(var(--u) * 13); }
+.af-brand { margin-top: calc(var(--u) * 2.4); font: 700 calc(var(--u) * 3) var(--font-display); letter-spacing: 0.14em; text-transform: uppercase; }
+.af-title { margin-top: calc(var(--u) * 6); font-size: calc(var(--u) * 10.6); line-height: 1; }
+.af-text { margin-top: calc(var(--u) * 3.4); max-width: calc(var(--u) * 120); font-size: calc(var(--u) * 3.6); line-height: 1.35; color: #c9c4b9; }
+.af-dark { position: absolute; inset: 0; background: #000; opacity: calc(1 - var(--fade, 0)); pointer-events: none; }
+@media (orientation: portrait) {
+  /* the buttons of a phone app lie over the lowest part of an upright film */
+  .af-caption { bottom: calc(var(--u) * 42); font-size: calc(var(--u) * 10.4); }
+  .af-small { bottom: calc(var(--u) * 34); font-size: calc(var(--u) * 3.2); }
+  .af::after { background: linear-gradient(transparent 46%, rgb(5 7 6 / 0.86) 66%, #050706 84%); }
+  .af-title { font-size: calc(var(--u) * 12.4); }
+  .af-text { font-size: calc(var(--u) * 4.8); }
+  .af-mark { width: calc(var(--u) * 20); height: calc(var(--u) * 20); }
+  .af-brand { font-size: calc(var(--u) * 4); }
+}

@@ -48,13 +48,13 @@ beforeEach(function () {
 
 // --- The real catalogue (database/seeders/data/company.php) ---
 
-it('seeds 9 departments in site order, 52 agents and 8 tools', function () {
+it('seeds 9 departments in site order, 53 agents and 8 tools', function () {
     config(['blackdivision.company_data' => catalogueFile()]);
 
     $this->seed(CompanySeeder::class);
 
     expect(Department::count())->toBe(9)
-        ->and(Agent::count())->toBe(52)
+        ->and(Agent::count())->toBe(53)
         ->and(CompanyTool::count())->toBe(8)
         ->and(Department::orderBy('sort')->pluck('key')->all())
         ->toBe(['chatbots', 'software', 'growth', 'admin', 'ads', 'faceless', 'data', 'books', 'trading'])
@@ -86,7 +86,7 @@ it('every workflow has the seven headings', function () {
 it('slugs are unique across the company', function () {
     $slugs = array_map(fn ($row) => $row[1]['slug'], catalogueAgents(catalogue()));
 
-    expect($slugs)->toHaveCount(52)
+    expect($slugs)->toHaveCount(53)
         ->and(array_unique($slugs))->toHaveCount(count($slugs));
 });
 
@@ -104,7 +104,7 @@ it('every department has the team of five first, in order, and only the known sp
         $specialists = [...$specialists, ...$rest->map(fn (array $a) => "{$key}.{$a['slug']}")->all()];
     }
 
-    expect($specialists)->toBe(['admin.archivist', 'trading.entry', 'trading.scalper', 'trading.hedge', 'trading.risk', 'trading.exit', 'trading.news']);
+    expect($specialists)->toBe(['admin.archivist', 'trading.entry', 'trading.scalper', 'trading.hedge', 'trading.risk', 'trading.exit', 'trading.news', 'trading.pilot']);
 });
 
 it('no agent claims to search the web, send or publish', function () {
@@ -117,7 +117,7 @@ it('no agent claims to search the web, send or publish', function () {
 it('the workflows of the teams are their own texts', function () {
     $steps = array_map(fn ($row) => str($row[1]['workflow'])->between('## Stappen', '## Grenzen')->toString(), catalogueAgents(catalogue()));
 
-    expect(array_unique($steps))->toHaveCount(52);
+    expect(array_unique($steps))->toHaveCount(53);
 });
 
 it('locked agents are tracker, predictor, commander, risk, news, archivist', function () {
@@ -249,7 +249,7 @@ it('the old register becomes the nine departments without a second chat, desk or
     foreach (['tracker' => 'chatbots', 'predictor' => 'chatbots', 'commander' => 'chatbots', 'archivist' => 'admin', 'entry' => 'trading', 'news' => 'trading'] as $slug => $department) {
         expect($now[$slug])->id->toBe($ids[$slug])->key->toBe("{$department}.{$slug}");
     }
-    expect($now)->toHaveCount(52)
+    expect($now)->toHaveCount(53)
         ->and($now['scalper']->enabled)->toBeFalse()
         ->and($now['commander']->workflow)->toBe('oud')
         ->and($now['tracker']->workflow)->not->toBe('oud')

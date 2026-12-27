@@ -1,0 +1,227 @@
+{
+  "checked_at": "2026-12-26",
+  "items": [
+    {
+      "key": "wijzer",
+      "name": "Beleggen",
+      "provider": "Wijzer in geldzaken",
+      "stands_for": "Uitleg voor consumenten van een platform van de overheid. Er is geen diploma en niemand verkoopt je iets.",
+      "level": "Begin",
+      "learn": [
+        "Wat beleggen is",
+        "Welke risico's erbij horen",
+        "Een checklist: past beleggen bij mij?"
+      ],
+      "cost": "Gratis",
+      "time": null,
+      "credential": null,
+      "url": "https://www.wijzeringeldzaken.nl/beleggen/",
+      "checked_at": "2026-12-26",
+      "for": "Iedereen die nog nooit heeft belegd."
+    },
+    {
+      "key": "investor_gov",
+      "name": "Introduction to Investing",
+      "provider": "Investor.gov (Amerikaanse toezichthouder SEC)",
+      "stands_for": "Uitleg van de toezichthouder in Amerika. In het Engels, en over Amerikaanse regels.",
+      "level": "Begin",
+      "learn": [
+        "Hoe markten werken",
+        "Welke producten er zijn",
+        "Hoe je oplichting herkent"
+      ],
+      "cost": "Gratis",
+      "time": null,
+      "credential": null,
+      "url": "https://www.investor.gov/introduction-investing",
+      "checked_at": "2026-12-26",
+      "for": "Wie Engels leest en iets wil van een bron zonder verkoopdoel."
+    },
+    {
+      "key": "khan",
+      "name": "Finance and capital markets",
+      "provider": "Khan Academy",
+      "stands_for": "Lessen van een stichting zonder winstdoel. Ze staan ook op YouTube.",
+      "level": "Begin",
+      "learn": [
+        "Aandelen en obligaties",
+        "Short gaan",
+        "Opties"
+      ],
+      "cost": "Gratis",
+      "time": null,
+      "credential": null,
+      "url": "https://www.khanacademy.org/economics-finance-domain/core-finance",
+      "checked_at": "2026-12-26",
+      "for": "Wie liever korte video's kijkt dan leest."
+    },
+    {
+      "key": "yale",
+      "name": "Financial Markets (ECON 252)",
+      "provider": "Yale University, Robert Shiller",
+      "stands_for": "Een echt universitair vak, opgenomen in 2011 en gratis te bekijken. Je krijgt geen studiepunten.",
+      "level": "Gemiddeld",
+      "learn": [
+        "Hoe banken, beurzen en verzekeraars werken",
+        "Risico spreiden",
+        "Waarom mensen domme dingen doen met geld"
+      ],
+      "cost": "Gratis",
+      "time": null,
+      "credential": null,
+      "url": "https://oyc.yale.edu/economics/econ-252",
+      "checked_at": "2026-12-26",
+      "for": "Wie de basis kent en het grote geheel wil snappen."
+    },
+    {
+      "key": "mit_blockchain",
+      "name": "Blockchain and Money (15.S12)",
+      "provider": "MIT OpenCourseWare, Gary Gensler",
+      "stands_for": "Een vak van MIT uit 2018. De docent werd later hoofd van de Amerikaanse toezichthouder SEC.",
+      "level": "Gemiddeld",
+      "learn": [
+        "Hoe een blockchain werkt",
+        "Wat geld eigenlijk is",
+        "Waar blockchain wel en niet helpt"
+      ],
+      "cost": "Gratis",
+      "time": null,
+      "credential": null,
+      "url": "https://ocw.mit.edu/courses/15-s12-blockchain-and-money-fall-2018/",
+      "checked_at": "2026-12-26",
+      "for": "Wie crypto wil begrijpen zonder reclame."
+    },
+    {
+      "key": "coursera_yale",
+      "name": "Financial Markets",
+      "provider": "Yale via Coursera",
+      "stands_for": "De cursusversie van het vak van Shiller, met opdrachten en een certificaat. Dat certificaat laat zien dat je de cursus afmaakte. Het is geen beroepsdiploma.",
+      "level": "Begin tot gemiddeld",
+      "learn": ["Dezelfde onderwerpen als het vak van Yale", "Toetsen per week"],
+      "cost": "Toegang tot het certificaat is betaald. Coursera Plus, met veel meer cursussen, kostte op de dag van controle € 171 per jaar.",
+      "time": "Ongeveer 3 weken van 10 uur",
+      "credential": "Certificaat van deelname",
+      "url": "https://www.coursera.org/learn/financial-markets-global",
+      "checked_at": "2026-12-26",
+      "for": "Wie een stok achter de deur wil."
+    },
+    {
+      "key": "ibkr_academy",
+      "name": "Traders' Academy",
+      "provider": "Interactive Brokers",
+      "stands_for": "Een opleiding van een broker. De uitleg kan goed zijn, maar het bedrijf verdient als jij gaat handelen. Lees het met dat in je achterhoofd.",
+      "level": "Begin tot gevorderd",
+      "learn": [
+        "Producten en ordersoorten",
+        "Hoe hun eigen programma werkt",
+        "Handelen met een programma"
+      ],
+      "cost": "Je kunt de lijst met cursussen zonder rekening bekijken. Of alles gratis is, staat bij de cursus zelf.",
+      "time": null,
+      "credential": null,
+      "url": "https://www.interactivebrokers.com/campus/traders-academy/finance-courses/",
+      "checked_at": "2026-12-26",
+      "for": "Wie wil weten hoe een professioneel handelsprogramma werkt."
+    },
+    {
+      "key": "ig_academy",
+      "name": "IG Academy",
+      "provider": "IG",
+      "stands_for": "Online cursussen van een aanbieder van CFD's. Volgens IG zelf gratis. Het doel van het bedrijf is dat je klant wordt.",
+      "level": "Begin tot gemiddeld",
+      "learn": [
+        "Hoe markten bewegen",
+        "Producten met hefboom",
+        "Risico beperken"
+      ],
+      "cost": "Gratis volgens IG",
+      "time": null,
+      "credential": null,
+      "url": "https://www.ig.com/nl/leer-om-te-handelen/ig-academy",
+      "checked_at": "2026-12-26",
+      "for": "Alleen wie eerst onze les over hefboom heeft gedaan."
+    },
+    {
+      "key": "wft",
+      "name": "Wft-examens",
+      "provider": "Exameninstituten onder toezicht van het CDFD",
+      "stands_for": "Wft betekent Wet op het financieel toezicht. Wie in Nederland financieel advies geeft, moet deze examens halen en bijhouden. Het diploma gaat over advies aan klanten. Het zegt niets over winst maken.",
+      "level": "Beroep",
+      "learn": [
+        "Regels voor financieel advies",
+        "De module Basis en daarna een richting, zoals Vermogen",
+        "Klanten goed informeren"
+      ],
+      "cost": "Verschilt per instituut. Kijk daar voor de prijs.",
+      "time": null,
+      "credential": "Wettelijk diploma voor adviseurs",
+      "url": "https://cdfd.nl/examens/",
+      "checked_at": "2026-12-26",
+      "for": "Wie als adviseur wil werken."
+    },
+    {
+      "key": "dsi",
+      "name": "DSI-certificering",
+      "provider": "DSI",
+      "stands_for": "Een register voor mensen die in de financiële sector werken. DSI kijkt naar kennis, werkervaring en betrouwbaarheid. Je kunt een naam opzoeken in het openbare register. Een registratie betekent niet dat iemand winst voor je maakt.",
+      "level": "Beroep",
+      "learn": [
+        "Kennis die past bij je functie",
+        "Een gedragscode",
+        "Elk jaar bijblijven"
+      ],
+      "cost": "€ 330 bijdrage voor 2027, plus de kosten van opleiding en examen.",
+      "time": "Minstens 12 maanden werkervaring in de laatste 5 jaar",
+      "credential": "Inschrijving in een openbaar register",
+      "url": "https://www.dsi.nl/",
+      "checked_at": "2026-12-26",
+      "for": "Wie bij een bank, broker of vermogensbeheerder werkt."
+    },
+    {
+      "key": "cfa",
+      "name": "Chartered Financial Analyst (CFA)",
+      "provider": "CFA Institute",
+      "stands_for": "Een internationaal erkend beroepsdiploma voor mensen die beleggingen onderzoeken en beheren. Het staat voor jaren studie en werk. Het is geen cursus daghandel.",
+      "level": "Beroep, zwaar",
+      "learn": [
+        "Bedrijven waarderen",
+        "Portefeuilles samenstellen",
+        "Statistiek en ethiek"
+      ],
+      "cost": "Alle drie de examens samen ongeveer $ 3.520 tot $ 4.570, vanaf $ 1.140 per examen.",
+      "time": "Drie examens, elk meer dan 300 uur studie, plus 4.000 uur werk in minstens 3 jaar",
+      "credential": "CFA-charter",
+      "url": "https://www.cfainstitute.org/programs/cfa-program/dates-fees",
+      "checked_at": "2026-12-26",
+      "for": "Wie analist of vermogensbeheerder wil worden."
+    },
+    {
+      "key": "cmt",
+      "name": "Chartered Market Technician (CMT)",
+      "provider": "CMT Association",
+      "stands_for": "Het bekendste beroepsdiploma over grafieken en patronen. Het toont dat je de methoden kent. Of die methoden geld opleveren, is een andere vraag.",
+      "level": "Beroep",
+      "learn": [
+        "Grafieken en patronen",
+        "Testen van regels",
+        "Risico"
+      ],
+      "cost": "Examen van juni 2027: $ 875 tot $ 1.475, afhankelijk van hoe vroeg je inschrijft.",
+      "time": "Drie niveaus",
+      "credential": "CMT-charter",
+      "url": "https://cmtassociation.org/cmt-program/",
+      "checked_at": "2026-12-26",
+      "for": "Wie beroepsmatig met grafieken werkt."
+    }
+  ],
+  "fake": [
+    "De verkoper laat auto's en horloges zien in plaats van een lijst met alle trades, ook de verliezende.",
+    "Er is een gratis les, en daarna moet je snel beslissen over een pakket van duizenden euro's.",
+    "Schermafdrukken van winst gelden als bewijs. Die maak je in één minuut zelf, of met een demorekening.",
+    "Je moet een rekening openen via hun link. De verkoper krijgt dan misschien geld als jij stort of verliest.",
+    "Er hoort een groep bij met koop- en verkooptips. Persoonlijk beleggingsadvies mag alleen met een vergunning.",
+    "Het certificaat komt van het bedrijf zelf en staat in geen enkel openbaar register.",
+    "Negatieve reacties verdwijnen en je geld terugvragen kan niet.",
+    "Stel altijd deze vraag: als de methode zo goed werkt, waarom verkoop je dan een cursus?"
+  ]
+}

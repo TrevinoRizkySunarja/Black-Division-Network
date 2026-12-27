@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\BodySize;
 use App\Models\AgentEvent;
 use App\Models\LabResult;
 use App\Models\Report;
@@ -8,20 +9,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
 
-function labResult(array $overrides = []): array
-{
-    $result = $overrides + [
-        'strategy' => 'ema_trend', 'name' => 'EMA-trend', 'rule' => 'Koop als het snelle gemiddelde boven het trage komt.', 'pair' => 'BTC/EUR',
-        'timeframe' => '1d', 'side' => 'long', 'from' => '2025-01-01', 'to' => '2026-12-20', 'params' => ['fast' => 20, 'slow' => 50], 'combinations' => 24,
-        'net_return' => 0.031, 'benchmark_return' => 0.12, 'max_drawdown' => 0.08, 'benchmark_drawdown' => 0.3, 'trades' => 41, 'win_rate' => 0.39,
-        'profit_factor' => 1.1, 'sharpe' => 0.4, 'mean_trade' => 0.0011, 'interval' => [-0.004, 0.006], 'verdict' => 'none', 'why' => 'Het interval bevat nul.',
-        'candles' => [[1766016000, 100, 110, 95, 105.5], [1766102400, 105.5, 108, 101, 102]],
-        'trades_list' => [['side' => 'long', 'in_ts' => 1766016000, 'in_price' => 100, 'out_ts' => 1766102400, 'out_price' => 102, 'net' => 0.0149]],
-        'equity' => [[1766016000, 1, 1], [1766102400, 1.0149, 1.02]],
-    ];
-
-    return $overrides + ['id' => "{$result['strategy']}:".str_replace('/', '-', $result['pair']).":{$result['timeframe']}:{$result['side']}"] + $result;
-}
+require_once __DIR__.'/../Fixtures/trading.php';
 
 function labPut(array $results, ?string $madeAt = null): TestResponse
 {
@@ -80,6 +68,9 @@ it('refuses a set that breaks the contract and keeps the old one', function (str
     'extra field' => ['.advice', fn (array $r) => $r + ['advice' => 'koop']],
     'id' => ['.id', fn (array $r) => ['id' => '../x'] + $r],
     'pair' => ['.pair', fn (array $r) => ['pair' => 'DOGE/EUR'] + $r],
+    'stock token both ways' => ['.side', fn (array $r) => labResult(['pair' => 'AAPLx/USD', 'side' => 'long_short'])],
+    'stock token on 15 minutes' => ['.timeframe', fn (array $r) => labResult(['pair' => 'SPYx/USD', 'timeframe' => '15m'])],
+    'stock token on 4 hours' => ['.timeframe', fn (array $r) => labResult(['pair' => 'SPYx/USD', 'timeframe' => '4h'])],
     'timeframe' => ['.timeframe', fn (array $r) => ['timeframe' => '1m'] + $r],
     'verdict' => ['.verdict', fn (array $r) => ['verdict' => 'buy'] + $r],
     'verdict with too few trades' => ['.verdict', fn (array $r) => ['verdict' => 'weak', 'interval' => [0.001, 0.01], 'trades' => 29] + $r],
@@ -102,7 +93,7 @@ it('refuses a set that breaks the contract and keeps the old one', function (str
 
 it('refuses an empty set, too many results, a double id and a time in the future', function () {
     labPut([])->assertJsonValidationErrors('results');
-    labPut(array_fill(0, 101, labResult()))->assertJsonValidationErrors('results');
+    labPut(array_fill(0, 401, labResult()))->assertJsonValidationErrors('results');
     labPut([labResult(), labResult()])->assertJsonValidationErrors('results.1.id');
     labPut([labResult()], now()->addDay()->toIso8601String())->assertJsonValidationErrors('made_at');
     labPut([labResult()], 'gisteren')->assertJsonValidationErrors('made_at');
@@ -110,34 +101,54 @@ it('refuses an empty set, too many results, a double id and a time in the future
     expect(LabResult::count())->toBe(0);
 });
 
-it('takes a full daily set of a few MB, quickly', function () {
-    // 6 strategies x 2 pairs x 3 timeframes x 2 sides, with every list as long as the contract allows.
+it('takes a full daily set of 400 results, within the time and memory of a normal web server', function () {
+    // Every list about as long as a real run makes it.
     $start = 1766016000;
     $big = [
         'candles' => array_map(fn ($i) => [$start + $i * 3600, 84321.1, 84999.9, 83111.5, 84500.2], range(0, 299)),
-        'trades_list' => array_map(fn ($i) => ['side' => 'long', 'in_ts' => $start + $i * 7200, 'in_price' => 84321.12, 'out_ts' => $start + $i * 7200 + 3600, 'out_price' => 84500.33, 'net' => -0.003412], range(0, 99)),
+        'trades_list' => array_map(fn ($i) => ['side' => 'long', 'in_ts' => $start + $i * 7200, 'in_price' => 84321.12, 'out_ts' => $start + $i * 7200 + 3600, 'out_price' => 84500.33, 'net' => -0.003412], range(0, 49)),
         'equity' => array_map(fn ($i) => [$start + $i * 3600, $i ? 1.01234 : 1, $i ? 1.05432 : 1], range(0, 399)),
     ];
-    $results = array_map(fn ($i) => labResult(['strategy' => "strategie_{$i}"] + $big), range(1, 72));
-    expect(strlen(json_encode($results)))->toBeGreaterThan(2 * 1024 * 1024); // more than PHP's usual post_max_size
+    $results = array_map(fn ($i) => labResult(['strategy' => "strategie_{$i}"] + $big), range(1, 400));
+    expect(strlen(json_encode($results)))->toBeGreaterThan(8 * 1024 * 1024)->toBeLessThan(BodySize::LAB_MAX);
 
     $before = microtime(true);
     app(LabContract::class)->check(['made_at' => now()->toIso8601String(), 'results' => $results]);
-    expect(microtime(true) - $before)->toBeLessThan(2.0);
+    expect(microtime(true) - $before)->toBeLessThan(5.0);
 
-    labPut($results)->assertOk()->assertJsonPath('data.results', 72);
-    expect(LabResult::count())->toBe(72);
+    labPut($results)->assertOk()->assertJsonPath('data.results', 400);
+    expect(LabResult::count())->toBe(400);
 });
 
-it('only the lab call with the service token may have a large body', function () {
-    $body = ['made_at' => now()->toIso8601String(), 'results' => []];
-    $token = ['X-Service-Token' => 'test-service-token'];
-    $call = fn (string $method, string $path, int $mb, array $headers) => $this->call($method, $path, [], [], [],
-        $this->transformHeadersToServerVars($headers + ['Accept' => 'application/json', 'Content-Type' => 'application/json']) + ['CONTENT_LENGTH' => $mb * 1024 * 1024], json_encode($body));
+it('knows the new rules and the stock tokens', function () {
+    $new = ['macd', 'supertrend', 'keltner', 'opening_range', 'vwap_reversion', 'inside_bar', 'engulfing_trend', 'turtle'];
+    $stocks = ['AAPLx/USD', 'NVDAx/USD', 'TSLAx/USD', 'SPYx/USD', 'QQQx/USD'];
+    $results = [];
+    foreach ($new as $strategy) {
+        foreach ($stocks as $pair) {
+            $results[] = labResult(['strategy' => $strategy, 'pair' => $pair]);
+        }
+    }
 
-    $call('PUT', '/api/service/trading/lab', 8, $token)->assertUnprocessable(); // read, and refused for its content
-    $call('PUT', '/api/service/trading/lab', 9, $token)->assertStatus(413);
-    $call('PUT', '/api/service/trading/lab', 3000, ['X-Service-Token' => 'wrong'])->assertStatus(413);
+    labPut($results)->assertOk()->assertJsonPath('data.results', 40);
+    labReader();
+    $this->getJson('/api/trading/lab/turtle:QQQx-USD:1d:long')->assertOk()->assertJsonPath('pair', 'QQQx/USD');
+});
+
+it('only the calls of the agents with the service token may have a large body', function () {
+    $token = ['X-Service-Token' => 'test-service-token'];
+    $call = fn (string $method, string $path, float $mb, array $headers) => $this->call($method, $path, [], [], [],
+        $this->transformHeadersToServerVars($headers + ['Accept' => 'application/json', 'Content-Type' => 'application/json']) + ['CONTENT_LENGTH' => (int) ($mb * 1024 * 1024)], '{}');
+    $job = '/api/service/trading/jobs/0b0b0b0b-0b0b-4b0b-8b0b-0b0b0b0b0b0b';
+
+    // [address, takes, refuses]
+    foreach ([['lab', 20, 21], ['pilot', 4, 4.1], ['candle-stats', 0.5, 0.6]] as [$path, $fits, $large]) {
+        $call('PUT', "/api/service/trading/{$path}", $fits, $token)->assertUnprocessable(); // read, and refused for its content
+        $call('PUT', "/api/service/trading/{$path}", $large, $token)->assertStatus(413);
+        $call('PUT', "/api/service/trading/{$path}", 3000, ['X-Service-Token' => 'wrong'])->assertStatus(413);
+    }
+    $call('PUT', $job, 2, $token)->assertNotFound();
+    $call('PUT', $job, 2.1, $token)->assertStatus(413);
     $call('POST', '/api/service/events', 3000, $token)->assertStatus(413);
 });
 

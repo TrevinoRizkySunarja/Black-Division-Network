@@ -14,6 +14,7 @@ use App\Models\LabResult;
 use App\Models\PaperPosition;
 use App\Models\Report;
 use App\Models\TeamRun;
+use App\Models\TradingJob;
 use App\Models\User;
 use App\Services\Company\CompanySync;
 use App\Services\Trading\Ledger;
@@ -48,6 +49,8 @@ const ROUTES = [
     'PATCH api/service/trading/positions/{id}' => 'service', 'POST api/service/trading/equity' => 'service',
     'POST api/service/trading/halt' => 'service', 'POST api/service/trading/snapshot' => 'service',
     'PUT api/service/trading/lab' => 'service', 'GET api/service/agents' => 'service',
+    'GET api/service/trading/pilot' => 'service', 'PUT api/service/trading/pilot' => 'service',
+    'PUT api/service/trading/jobs/{uuid}' => 'service', 'PUT api/service/trading/candle-stats' => 'service',
     'PUT api/service/team-runs/{run}' => 'service', 'PUT api/service/team-runs/{run}/steps/{position}' => 'service',
 
     'POST logout' => 'company', 'DELETE api/auth/token' => 'company', 'GET api/me' => 'company',
@@ -63,16 +66,21 @@ const ROUTES = [
     'GET api/departments/{department}/items/{item}/file' => 'view', 'GET api/departments/{department}/page' => 'view',
     'GET api/agents/{agent}' => 'view', 'GET api/team-runs/{run}' => 'view',
     'GET api/trading' => 'view', 'GET api/trading/lab' => 'view', 'GET api/trading/lab/{result}' => 'view',
+    'GET api/trading/pilot' => 'view', 'GET api/trading/jobs' => 'view', 'GET api/trading/jobs/{uuid}' => 'view',
+    'GET api/trading/candle-stats' => 'view', 'GET api/trading/library/{name}' => 'view', 'GET api/trading/assignments' => 'view',
 
     'POST api/departments/{department}/items' => 'edit', 'PATCH api/departments/{department}/items/{item}' => 'edit',
     'DELETE api/departments/{department}/items/{item}' => 'edit', 'POST api/departments/{department}/items/{item}/restore' => 'edit',
     'PUT api/departments/{department}/page' => 'edit', 'POST api/team-runs' => 'edit',
+    'POST api/trading/jobs' => 'edit', 'PUT api/trading/assignments/{key}' => 'edit',
     // With a department in the body or on the entry; general knowledge needs manage-knowledge (KnowledgeDepartmentTest).
     'POST api/knowledge' => 'edit', 'PUT api/knowledge/{knowledge}' => 'edit', 'DELETE api/knowledge/{knowledge}' => 'edit',
 
     'PUT api/departments/{department}/handbook' => 'lead', 'POST api/departments/{department}/page/publish' => 'lead',
     'POST api/departments/{department}/page/revert' => 'lead',
     'POST api/team-runs/{run}/approve' => 'lead', 'POST api/team-runs/{run}/reject' => 'lead',
+    'PUT api/trading/pilot' => 'lead', 'POST api/trading/pilot/start' => 'lead', 'POST api/trading/pilot/stop' => 'lead',
+    'POST api/trading/pilot/reset' => 'lead', 'POST api/trading/pilot/changes/{id}' => 'lead',
 
     'GET api/departments/{department}/access' => 'role:hand-out-levels', 'PUT api/departments/{department}/access/{user}' => 'role:hand-out-levels',
     'PATCH api/agents/{agent}' => 'role:manage-agents', 'POST api/trading/reset' => 'role:manage-agents',
@@ -106,6 +114,12 @@ function appRoutes(): array
     return $routes;
 }
 
+/** Always about trading: its address does not say which department. */
+function onlyTrading(string $name): bool
+{
+    return str_contains($name, ' api/trading');
+}
+
 function routesOf(string ...$kinds): array
 {
     return array_keys(array_filter(ROUTES + QUERIES, fn (string $kind) => in_array($kind, $kinds, true) || in_array(strstr($kind, ':', true), $kinds, true)));
@@ -137,6 +151,10 @@ function secrets(): array
         $places[$key] = ['department' => $key, 'agent' => $agent->key, 'run' => $run->uuid, 'knowledge' => $entry->id, 'item' => $item->id, 'user' => $owner->id, 'result' => 'x'];
     }
     (new LabResult)->forceFill(['key' => 'x', 'made_at' => now(), 'summary' => ['params' => [], 'name' => 'GEHEIM-trading', 'verdict' => 'none'], 'series' => []])->save();
+    $job = (new TradingJob)->forceFill(['uuid' => (string) Str::uuid(), 'kind' => 'trial', 'title' => 'GEHEIM-trading', 'input' => [], 'status' => 'queued', 'heard_at' => now()]);
+    $job->save();
+    $places = array_map(fn (array $place) => $place + ['uuid' => $job->uuid, 'name' => 'basics', 'key' => 'risico-1'], $places);
+    AgentEvent::record('pilot', 'trading.pilot_review', 'GEHEIM-trading');
     app(Ledger::class)->account();
     app(Ledger::class)->open(['agent' => 'entry', 'pair' => 'BTC/EUR', 'side' => 'long', 'size' => '1', 'entry_price' => '100', 'stop_price' => '90', 'fee' => '0.1', 'reason' => 'GEHEIM-trading']);
 
@@ -187,7 +205,7 @@ it('without a department every route inside one is closed', function (string $ro
     $this->actingAs(User::factory()->create(['role' => $role]), 'sanctum');
 
     foreach (routesOf('view', 'edit', 'lead') as $name) {
-        foreach (str_starts_with($name, 'GET api/trading') ? ['trading'] : array_keys($places) as $key) {
+        foreach (onlyTrading($name) ? ['trading'] : array_keys($places) as $key) {
             expect(callRoute($name, $places[$key])->getStatusCode())->toBe(403, "{$role}, {$name}, {$key}");
         }
     }
@@ -201,11 +219,23 @@ it('a level opens exactly its own routes, only in its own department', function 
     $this->actingAs(withLevels(User::factory()->create(['role' => 'viewer']), ['ads' => $level]), 'sanctum');
 
     foreach (routesOf('view', 'edit', 'lead') as $name) {
-        if (! str_starts_with($name, 'GET api/trading')) {
+        if (onlyTrading($name)) {
+            expect(callRoute($name, $places['trading'])->getStatusCode())->toBe(403, "{$level} at ads: {$name}");
+        } else {
             $allowed = callRoute($name, $places['ads'])->getStatusCode() !== 403;
             expect($allowed)->toBe(in_array((ROUTES + QUERIES)[$name], $open, true), "{$level}: {$name}")
                 ->and(callRoute($name, $places['books'])->getStatusCode())->toBe(403, "{$level} elsewhere: {$name}");
         }
+    }
+})->with([['view', ['view']], ['edit', ['view', 'edit']], ['lead', ['view', 'edit', 'lead']]]);
+
+it('a level on trading opens exactly its own routes there', function (string $level, array $open) {
+    [$places] = secrets();
+    $this->withoutMiddleware(ThrottleRequests::class);
+    $this->actingAs(withLevels(User::factory()->create(['role' => 'viewer']), ['trading' => $level]), 'sanctum');
+
+    foreach (array_filter(routesOf('view', 'edit', 'lead'), onlyTrading(...)) as $name) {
+        expect(callRoute($name, $places['trading'])->getStatusCode() !== 403)->toBe(in_array(ROUTES[$name], $open, true), "{$level}: {$name}");
     }
 })->with([['view', ['view']], ['edit', ['view', 'edit']], ['lead', ['view', 'edit', 'lead']]]);
 

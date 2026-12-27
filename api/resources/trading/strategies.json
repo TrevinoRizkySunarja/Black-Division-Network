@@ -1,0 +1,552 @@
+{
+  "checked_at": "2026-12-26",
+  "note": "Uitleg van regels, geen advies. Papier, geen echt geld. Getallen uit ons eigen lab komen van de test van 25 december 2026 op BTC en ETH. Nieuwe tests staan in het lab.",
+  "items": [
+    {
+      "key": "ema_trend",
+      "name": "EMA-trend",
+      "kind": "trend",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Een EMA is een gemiddelde van de laatste slotkoersen, waarbij nieuwe koersen zwaarder tellen. Staat het snelle gemiddelde boven het trage, dan stijgt de markt al een tijdje. De regel gokt dat dat nog even doorgaat. In onze eerste test (25 december 2026, BTC en ETH) gaf deze regel geen bewijs dat hij werkt.",
+      "rules": {
+        "in": [
+          "Bereken een snel gemiddelde (bijvoorbeeld 20 candles) en een traag gemiddelde (bijvoorbeeld 50 candles).",
+          "Wacht tot een candle gesloten is en het snelle gemiddelde boven het trage staat.",
+          "Stap in op de open van de volgende candle."
+        ],
+        "out": [
+          "Stap uit zodra het snelle gemiddelde weer onder het trage sluit."
+        ],
+        "stop": "De regel heeft zelf geen vaste stop. Zet er een onder, bijvoorbeeld op 2 keer de ATR. De ATR is de gemiddelde afstand die een candle aflegt."
+      },
+      "fits": "Een markt die weken achter elkaar één kant op gaat.",
+      "fails": "Een markt die heen en weer schuift. De gemiddelden kruisen dan steeds, en elke kruising is een kleine verliespost.",
+      "costs": "Op candles van 5 minuten deed de regel 67 trades op BTC in ongeveer een maand en verloor hij 28,3%. Eén keer kopen en verkopen kostte 0,55%. Dat telt snel op.",
+      "warning": null
+    },
+    {
+      "key": "donchian",
+      "name": "Donchian-uitbraak",
+      "kind": "breakout",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Kijk naar de hoogste en laagste koers van de laatste periode. Breekt de koers door de top, dan is er iets veranderd, is het idee. Genoemd naar handelaar Richard Donchian. In onze eerste test (25 december 2026, BTC en ETH) gaf deze regel geen bewijs dat hij werkt.",
+      "rules": {
+        "in": [
+          "Zoek de hoogste koers van de laatste 20 candles.",
+          "Wacht op een candle die daarboven sluit.",
+          "Stap in op de open van de volgende candle."
+        ],
+        "out": [
+          "Stap uit als een candle sluit onder de laagste koers van de laatste 10 candles."
+        ],
+        "stop": "De uitstap is meteen de stop: hij schuift mee omhoog met de laagste koers van de laatste 10 candles."
+      },
+      "fits": "Grote bewegingen die lang duren. Eén grote winst moet veel kleine verliezen betalen.",
+      "fails": "Valse uitbraken: de koers prikt boven de top en valt terug. Dat gebeurt vaak.",
+      "costs": "In onze test op candles van 4 uur eindigde de versie zonder short op BTC op min 27,5%, terwijl vasthouden 40,3% verloor. Minder slecht is nog geen winst.",
+      "warning": null
+    },
+    {
+      "key": "momentum",
+      "name": "Momentum",
+      "kind": "trend",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Staat de koers hoger dan een vast aantal candles geleden, dan zit er vaart in. De regel gaat mee met die vaart. In onze eerste test (25 december 2026, BTC en ETH) gaf deze regel geen bewijs dat hij werkt.",
+      "rules": {
+        "in": ["Vergelijk de laatste slotkoers met die van bijvoorbeeld 20 candles geleden.", "Is hij hoger, stap dan in op de volgende open."],
+        "out": [
+          "Stap uit zodra de koers lager staat dan 20 candles geleden."
+        ],
+        "stop": "Geen eigen stop. De regel is altijd binnen of buiten. Voeg zelf een stop toe, bijvoorbeeld 2 keer de ATR."
+      },
+      "fits": "Markten waarin nieuws langzaam doorwerkt.",
+      "fails": "Rond het omslagpunt wisselt de regel steeds van mening. Hij koopt en verkoopt dan bijna elke paar candles.",
+      "costs": "Hij handelt vaak. Op candles van 5 minuten deed hij 232 trades op BTC en verloor hij 75,2%, bijna helemaal door kosten.",
+      "warning": null
+    },
+    {
+      "key": "rsi_pullback",
+      "name": "RSI-terugval",
+      "kind": "reversion",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "De RSI is een getal van 0 tot 100 dat zegt hoe eenzijdig de laatste bewegingen waren. Laag betekent: bijna alleen dalingen. Deze regel koopt een korte dip binnen een langere stijging. In onze eerste test (25 december 2026, BTC en ETH) gaf deze regel geen bewijs dat hij werkt.",
+      "rules": {
+        "in": [
+          "Controleer dat de koers boven zijn gemiddelde van 100 candles staat.",
+          "Wacht tot de RSI onder 30 zakt.",
+          "Stap in op de open van de volgende candle."
+        ],
+        "out": ["Stap uit als de RSI weer boven 60 komt.", "Stap ook uit als de koers onder het gemiddelde van 100 candles sluit."],
+        "stop": "De gebroken trend is de uitstap. Een extra stop op 2 keer de ATR vangt een plotselinge val op."
+      },
+      "fits": "Een rustige stijging met korte dippen.",
+      "fails": "Als de dip het begin van een echte daling is. Je koopt dan een vallende koers.",
+      "costs": "Weinig trades, dus weinig kosten, maar ook weinig bewijs. Op candles van 4 uur deed de regel in vier maanden 1 trade op BTC.",
+      "warning": null
+    },
+    {
+      "key": "bollinger",
+      "name": "Bollinger-terugkeer",
+      "kind": "reversion",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Om een gemiddelde lopen twee banden die breder worden als de koers wilder is. Onder de onderste band is de koers ongewoon laag. De regel gokt op terugkeer naar het midden. In onze eerste test (25 december 2026, BTC en ETH) gaf deze regel geen bewijs dat hij werkt.",
+      "rules": {
+        "in": [
+          "Bereken het gemiddelde van 20 candles en een band op 2 keer de standaardafwijking. Dat is een maat voor hoe ver koersen uit elkaar liggen.",
+          "Wacht op een slot onder de onderste band.",
+          "Stap in op de volgende open."
+        ],
+        "out": [
+          "Stap uit als de koers het gemiddelde weer raakt."
+        ],
+        "stop": "De standaardregel heeft geen stop, en dat is meteen het grootste gevaar."
+      },
+      "fits": "Een markt die rond een vaste prijs schommelt.",
+      "fails": "Een lange daling. De regel blijft kopen terwijl de koers doorzakt. In onze test was dit de slechtste regel.",
+      "costs": "Kosten waren hier niet het probleem: 5 trades op dagcandles van BTC gaven samen min 63,3%.",
+      "warning": "Zonder stop kan één trade een groot deel van je rekening kosten. In de test was de diepste daling 68,3%."
+    },
+    {
+      "key": "desk_entry",
+      "name": "Entry-regel van de desk",
+      "kind": "trend",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "De regel van onze eigen papieren desk. Twee gemiddelden kruisen terwijl de RSI in een vaste zone ligt. Twee signalen zouden beter zijn dan één. Na kosten bleek dat niet: ook hier geen bewijs.",
+      "rules": {
+        "in": [
+          "Wacht tot het gemiddelde van 20 candles dat van 50 candles omhoog kruist.",
+          "Controleer dat de RSI tussen 50 en 70 ligt.",
+          "Stap in op de volgende open."
+        ],
+        "out": ["Neem winst op 2 keer het risico.", "Stap uit op de stop."],
+        "stop": "1,5 keer de ATR onder de instap."
+      },
+      "fits": "Het begin van een nieuwe trend, als die er echt komt.",
+      "fails": "Op korte candles kruisen de gemiddelden vaak zonder vervolg.",
+      "costs": "Over 30 dagen lag het verlies van de desk bijna precies op de betaalde kosten. Het signaal zelf kwam rond nul uit.",
+      "warning": null
+    },
+    {
+      "key": "macd",
+      "name": "MACD-kruising",
+      "kind": "trend",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "De MACD is het verschil tussen een snel en een traag gemiddelde. Daar loopt weer een gemiddelde van dat verschil overheen: de signaallijn. Kruisen ze, dan verandert de vaart. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": [
+          "Bereken EMA 12 min EMA 26, en het gemiddelde van 9 candles daarvan.",
+          "Wacht tot de MACD-lijn boven zijn signaallijn kruist en de candle gesloten is.",
+          "Stap in op de volgende open."
+        ],
+        "out": [
+          "Stap uit als de MACD-lijn weer onder zijn signaallijn zakt."
+        ],
+        "stop": "Geen eigen stop. Zet er een op 2 keer de ATR."
+      },
+      "fits": "Lange golven, waarin vaart rustig opbouwt en afneemt.",
+      "fails": "Zijwaartse markten. De lijnen liggen dan op elkaar en kruisen om niets.",
+      "costs": "De getallen 12, 26 en 9 zijn gewoonte, geen wet. Wie ze bijstelt tot de grafiek mooi wordt, meet geluk.",
+      "warning": null
+    },
+    {
+      "key": "supertrend",
+      "name": "Supertrend",
+      "kind": "trend",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Een lijn die een paar keer de ATR onder de koers meeloopt en nooit terugzakt. Zolang de koers erboven sluit, blijf je binnen. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": ["Teken een lijn op 3 keer de ATR van 10 candles onder het midden van de candle.", "Sluit de koers door de lijn omhoog, stap dan in op de volgende open."],
+        "out": [
+          "Stap uit als een candle onder de lijn sluit."
+        ],
+        "stop": "De lijn zelf is de stop. Hij schuift alleen in jouw richting."
+      },
+      "fits": "Lange bewegingen met weinig terugval.",
+      "fails": "Een markt met felle uitschieters naar twee kanten. Je wordt er dan steeds uitgegooid.",
+      "costs": "Hoe strakker de lijn, hoe meer trades en hoe meer kosten.",
+      "warning": null
+    },
+    {
+      "key": "keltner",
+      "name": "Keltner-uitbraak",
+      "kind": "breakout",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Rond een gemiddelde ligt een kanaal van een paar keer de ATR. Komt de koers daar bovenuit, dan is de beweging groter dan normaal. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": [
+          "Bereken het gemiddelde van 20 candles.",
+          "Tel daar 1,5 of 2,5 keer de ATR bij op.",
+          "Sluit een candle boven die lijn, stap dan in op de volgende open."
+        ],
+        "out": [
+          "Stap uit als een candle onder het gemiddelde sluit."
+        ],
+        "stop": "Het gemiddelde werkt als meelopende stop. Bij een snelle val ligt dat ver weg."
+      },
+      "fits": "Een markt die uit een rustige fase losbreekt.",
+      "fails": "Een enkele uitschieter door nieuws, waarna alles terugvalt.",
+      "costs": "Je koopt per definitie na een grote beweging. De spread, het verschil tussen koop- en verkoopprijs, is dan vaak ook groter.",
+      "warning": null
+    },
+    {
+      "key": "opening_range",
+      "name": "Openingsuitbraak",
+      "kind": "breakout",
+      "styles": [
+        "day"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Het eerste uur geeft een hoogste en een laagste koers. Breekt de koers daarna uit die ruimte, dan zou dat de richting van de dag zijn. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": [
+          "Noteer de hoogste en laagste koers van het eerste uur. Voor crypto begint de dag om 00.00 uur UTC, voor aandelen als de beurs in New York opent.",
+          "Wacht op de eerste candle die boven de hoogste koers sluit.",
+          "Stap in op de volgende open."
+        ],
+        "out": ["Neem winst op een vast doel, bijvoorbeeld 2 keer het risico.", "Stap uiterlijk uit aan het eind van de dag."],
+        "stop": "Onder de laagste koers van het eerste uur."
+      },
+      "fits": "Dagen met groot nieuws, vooral bij aandelen.",
+      "fails": "Rustige dagen. En crypto kent geen echte opening, dus daar is het eerste uur een afspraak en geen gebeurtenis.",
+      "costs": "Een trade per dag klinkt weinig. Bij 0,55% per keer is dat na 20 dagen 11% van het bedrag per trade.",
+      "warning": null
+    },
+    {
+      "key": "vwap_reversion",
+      "name": "VWAP-terugkeer",
+      "kind": "reversion",
+      "styles": [
+        "day"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "De VWAP is de gemiddelde prijs van vandaag, waarbij drukke momenten zwaarder tellen. De regel koopt ver daaronder en hoopt op terugkeer. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": [
+          "Laat de dag eerst een paar uur lopen, zodat het gemiddelde iets zegt.",
+          "Wacht tot de koers ongeveer 2 keer de normale spreiding onder de VWAP sluit.",
+          "Stap in op de volgende open."
+        ],
+        "out": ["Stap uit als de koers de VWAP raakt.", "Stap anders uit aan het eind van de dag."],
+        "stop": "De standaardregel heeft geen stop. Zet er een, bijvoorbeeld op 2 keer de ATR."
+      },
+      "fits": "Dagen zonder nieuws, waarin de koers rond één prijs hangt.",
+      "fails": "Dagen waarop de koers de hele dag één kant op gaat. Dan koop je steeds te vroeg.",
+      "costs": "De winst per trade is klein, want het doel ligt dichtbij. De kosten eten daar een groot deel van op.",
+      "warning": null
+    },
+    {
+      "key": "inside_bar",
+      "name": "Inside bar met de trend",
+      "kind": "pattern",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Een inside bar, in de candle-lijst binnencandle, is een candle die helemaal binnen de vorige past. De markt wacht even. Breekt de koers daarna uit in de richting van de trend, dan stapt de regel in. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": [
+          "Controleer dat de koers boven zijn gemiddelde van 50 candles staat.",
+          "Zoek een candle die binnen de vorige past.",
+          "Wacht hooguit 3 candles op een slot boven de grote candle. Stap in op de volgende open."
+        ],
+        "out": [
+          "Neem winst op een vast doel, bijvoorbeeld 2 keer het risico."
+        ],
+        "stop": "Onder de laagste koers van de grote candle."
+      },
+      "fits": "Een duidelijke trend met korte pauzes.",
+      "fails": "Een markt zonder richting. Dan zijn binnencandles overal en betekenen ze niets.",
+      "costs": "Bij een kleine grote candle ligt de stop dichtbij. Dan zijn de kosten een flink deel van je risico.",
+      "warning": null
+    },
+    {
+      "key": "engulfing_trend",
+      "name": "Omhelzing met de trend",
+      "kind": "pattern",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Een groene candle die de rode ervoor helemaal bedekt, in een markt die al stijgt. In de candle-lijst heet dit omhelzing omhoog. Kopers nemen het na een kleine dip weer over, is het idee. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": [
+          "Controleer dat de koers boven zijn gemiddelde van 50 candles staat.",
+          "Zoek een groene candle met een groter lichaam dan de rode ervoor, die dat lichaam helemaal bedekt.",
+          "Stap in op de volgende open."
+        ],
+        "out": [
+          "Neem winst op een vast doel, bijvoorbeeld 2 keer het risico."
+        ],
+        "stop": "Onder de laagste koers van de twee candles."
+      },
+      "fits": "Een stijging met korte, scherpe dippen.",
+      "fails": "Als de grote groene candle meteen het einde van de beweging was.",
+      "costs": "Na een grote candle ligt de stop ver weg. Je positie wordt dan kleiner bij hetzelfde risico.",
+      "warning": null
+    },
+    {
+      "key": "turtle",
+      "name": "Turtle",
+      "kind": "breakout",
+      "styles": ["swing", "position"],
+      "markets": ["crypto", "stocks"],
+      "tested": true,
+      "idea": "Een Donchian-uitbraak met een vaste stop erbij. De naam komt van een groep beginners die in de jaren tachtig vaste regels leerde volgen. Deze regel zit in ons lab. De laatste uitkomst staat op zijn testkaart, met kosten en onzekerheid erbij.",
+      "rules": {
+        "in": ["Zoek de hoogste koers van de laatste 20 candles.", "Sluit een candle daarboven, stap dan in op de volgende open."],
+        "out": [
+          "Stap uit onder de laagste koers van de laatste 10 candles."
+        ],
+        "stop": "2 keer de ATR van 20 candles onder de instap."
+      },
+      "fits": "Zeldzame, heel grote bewegingen.",
+      "fails": "Lange stille periodes. Reken op veel kleine verliezen achter elkaar.",
+      "costs": "Weinig trades, dus weinig kosten. Maar je hebt ook jaren nodig voordat je iets kunt bewijzen.",
+      "warning": null
+    },
+    {
+      "key": "dca",
+      "name": "Elke maand een vast bedrag",
+      "kind": "passive",
+      "styles": [
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "In het Engels dollar-cost averaging, kort DCA. Je koopt op vaste dagen voor hetzelfde bedrag, wat de koers ook doet. Bij een lage koers krijg je vanzelf meer stukken.",
+      "rules": {
+        "in": ["Kies vooraf een bedrag, een dag en een product.", "Koop op die dag, ook als het nieuws slecht is."],
+        "out": [
+          "Er is geen verkoopsignaal. Je bepaalt vooraf waar je het geld voor nodig hebt en wanneer."
+        ],
+        "stop": "Geen. De koers kan jaren onder je gemiddelde aankoopprijs blijven."
+      },
+      "fits": "Mensen die uit hun inkomen beleggen en geen moment willen kiezen.",
+      "fails": "Als je het geld op een slecht moment nodig hebt, of als het product zelf niets meer waard wordt.",
+      "costs": "Let op vaste kosten. € 2 per order op € 50 is 4%.",
+      "warning": "Niet getest: er valt niets te voorspellen, het is een spaarritme. Het voorkomt geen verlies."
+    },
+    {
+      "key": "buy_hold",
+      "name": "Kopen en vasthouden",
+      "kind": "passive",
+      "styles": [
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "Je koopt één keer en doet daarna niets. Dit is onze meetlat: een regel met veel werk moet beter zijn dan dit, en anders is het werk voor niets.",
+      "rules": {
+        "in": [
+          "Koop één keer aan het begin."
+        ],
+        "out": [
+          "Verkoop aan het eind van de periode."
+        ],
+        "stop": "Geen. Je gaat elke daling helemaal mee."
+      },
+      "fits": "Als vergelijking bij elke test.",
+      "fails": "In een lange daling. In onze testperiode verloor vasthouden 4,5% tot 61,5%, afhankelijk van munt en periode.",
+      "costs": "Heel laag: één keer kopen en één keer verkopen.",
+      "warning": "Niet als strategie getest, want het is de maatstaf. Hij staat naast elke uitkomst in het lab."
+    },
+    {
+      "key": "grid",
+      "name": "Grid",
+      "kind": "other",
+      "styles": ["day", "swing"],
+      "markets": [
+        "crypto"
+      ],
+      "tested": false,
+      "idea": "Je legt een raster van koop- en verkooporders om de koers heen. Bij elke stap omlaag koop je iets, bij elke stap omhoog verkoop je iets.",
+      "rules": {
+        "in": ["Kies een onder- en bovengrens en verdeel de ruimte in gelijke stappen.", "Zet op elke stap een order."],
+        "out": [
+          "Elke gekochte stap wordt één stap hoger weer verkocht."
+        ],
+        "stop": "Vaak ontbreekt hij. Onder de ondergrens zit je vol met stukken die in waarde dalen."
+      },
+      "fits": "Een koers die lang binnen dezelfde grenzen blijft.",
+      "fails": "Een echte daling. Alle kleine winsten verdwijnen dan in één grote open positie.",
+      "costs": "Veel orders, dus veel kosten. Een stap van 0,5% is kleiner dan onze 0,55% per keer kopen en verkopen.",
+      "warning": "Niet getest: candles laten niet zien in welke volgorde de prijzen binnen een candle kwamen. Een test zou te mooi uitvallen."
+    },
+    {
+      "key": "martingale",
+      "name": "Martingale",
+      "kind": "other",
+      "styles": ["day", "swing"],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "Na elk verlies verdubbel je je inzet, zodat één winst alles goedmaakt. Het komt uit het casino.",
+      "rules": {
+        "in": ["Begin met een kleine inzet.", "Verdubbel na elk verlies."],
+        "out": [
+          "Begin na een winst weer opnieuw."
+        ],
+        "stop": "Er is geen stop. Het hele idee is om bij verlies meer in te zetten."
+      },
+      "fits": "Nergens. Je hebt oneindig veel geld nodig om het vol te houden.",
+      "fails": "Bij een gewone reeks pech. Start met € 10 en verlies 7 keer: je bent € 1.270 kwijt en moet € 1.280 inzetten voor € 10 winst.",
+      "costs": "De inzet groeit, dus de kosten groeien mee.",
+      "warning": "Doe dit niet. Veel kleine winsten verbergen één verlies dat alles kost. We testen het niet, omdat de uitkomst vastligt: de vraag is alleen wanneer het misgaat."
+    },
+    {
+      "key": "copy_trading",
+      "name": "Anderen kopiëren",
+      "kind": "other",
+      "styles": [
+        "day",
+        "swing",
+        "position"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "Copytrading: jouw rekening doet automatisch na wat een ander doet. Je geeft je beslissingen uit handen.",
+      "rules": {
+        "in": [
+          "Je kiest iemand op een platform en koppelt een bedrag."
+        ],
+        "out": [
+          "Je verkoopt als die ander verkoopt, vaak net iets later en tegen een andere prijs."
+        ],
+        "stop": "Je hebt alleen wat het platform biedt, bijvoorbeeld een maximaal verlies per gevolgde persoon."
+      },
+      "fits": "Moeilijk te zeggen, want je weet niet waarom iemand handelt.",
+      "fails": "Je ziet vooral de winnaars van dit moment. Wie verloor, verdween uit de lijst. Dat heet overlevingsvertekening.",
+      "costs": "Je betaalt spread en kosten over elke kopie, en soms een vergoeding aan de aanbieder.",
+      "warning": "Niet getest: we kennen de regel van de ander niet. De AFM noemt de risico's groot, omdat je de controle weggeeft. Controleer altijd de vergunning."
+    },
+    {
+      "key": "arbitrage",
+      "name": "Arbitrage",
+      "kind": "other",
+      "styles": [
+        "day"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "Dezelfde munt kost op twee beurzen even iets anders. Je koopt op de goedkope en verkoopt op de dure plek.",
+      "rules": {
+        "in": ["Vergelijk prijzen op twee plekken op hetzelfde moment.", "Koop en verkoop tegelijk."],
+        "out": [
+          "Beide kanten zijn direct afgerond."
+        ],
+        "stop": "Niet nodig als beide orders tegelijk lukken. Lukt er maar één, dan heb je opeens een gewone positie."
+      },
+      "fits": "Bedrijven met snelle verbindingen, lage kosten en geld op elke beurs.",
+      "fails": "Voor particulieren is het verschil meestal kleiner dan de kosten. Geld overmaken duurt langer dan het verschil bestaat.",
+      "costs": "Twee keer 0,25% kosten vraagt een verschil van meer dan 0,5%. Zo'n verschil is op grote munten zeldzaam.",
+      "warning": "Niet getest: onze candles komen van één beurs. Wie jou gegarandeerde arbitragewinst belooft, verkoopt bijna altijd een zwendel."
+    },
+    {
+      "key": "news",
+      "name": "Handelen op nieuws",
+      "kind": "other",
+      "styles": ["day", "swing"],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "Je handelt op het moment dat er cijfers, een rentebesluit of een groot bericht komt.",
+      "rules": {
+        "in": [
+          "Je kent vooraf het tijdstip en bedenkt wat je doet bij goed en bij slecht nieuws."
+        ],
+        "out": [
+          "Meestal binnen minuten, voordat de eerste schrik wegebt."
+        ],
+        "stop": "Een stop helpt minder dan je denkt: de koers kan eroverheen springen. Je verkoopt dan lager dan gepland. Dat heet slippage."
+      },
+      "fits": "Partijen die het nieuws in duizendsten van een seconde lezen.",
+      "fails": "Jij leest het bericht als de koers al bewogen heeft. En goed nieuws kan een daling geven als men op beter had gerekend.",
+      "costs": "Vlak na nieuws wordt de spread groter, soms vele malen.",
+      "warning": "Niet getest: we hebben geen archief van koppen met het juiste tijdstip. Onze desk opent juist niets rond een plotselinge sprong."
+    },
+    {
+      "key": "scalping",
+      "name": "Scalpen",
+      "kind": "other",
+      "styles": [
+        "day"
+      ],
+      "markets": ["crypto", "stocks"],
+      "tested": false,
+      "idea": "Tientallen trades per dag, elk van seconden tot minuten, voor heel kleine winsten.",
+      "rules": {
+        "in": [
+          "Je zoekt kleine verschillen in vraag en aanbod in het orderboek, de lijst met wachtende orders."
+        ],
+        "out": [
+          "Uitstappen na een paar honderdsten van een procent."
+        ],
+        "stop": "Heel dicht op de instap, dus je wordt vaak uitgestopt."
+      },
+      "fits": "Professionele partijen die bijna geen kosten betalen.",
+      "fails": "Bij gewone kosten. Een doel van 0,2% met 0,55% kosten is verlies, ook als je altijd gelijk hebt.",
+      "costs": "Kosten bepalen alles. 20 trades per dag van € 1.000 kosten bij 0,55% samen € 110 per dag.",
+      "warning": "Niet getest: candles van een minuut zijn te grof en we hebben geen orderboek uit het verleden. Op 5 minuten verloren alle zes regels uit onze eerste ronde."
+    }
+  ]
+}

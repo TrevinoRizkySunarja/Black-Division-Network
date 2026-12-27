@@ -1,0 +1,169 @@
+{
+  "checked_at": "2026-12-26",
+  "items": [
+    {
+      "key": "strategie_testen",
+      "name": "Strategie laten testen",
+      "for": "Mensen die zelf een regel hebben bedacht en willen weten of die op oude koersen iets had opgeleverd.",
+      "get": [
+        "Hun regel, scherp opgeschreven",
+        "Een test met kosten en een vergelijking met niets doen",
+        "Een rapport met aantal trades, periode en onzekerheid",
+        "Een eerlijk oordeel, ook als dat geen bewijs is"
+      ],
+      "needs": [
+        "Een regel die de klant zelf aanlevert",
+        "Koersen die wij mogen gebruiken voor betaald werk",
+        "Een akkoord op de tekst van het rapport door een jurist",
+        "Voorwaarden waarin staat dat dit geen advies is"
+      ],
+      "never": [
+        "Zeggen wat iemand moet kopen of verkopen.",
+        "Zelf regels aanraden of verkopen.",
+        "Een rapport mooier maken dan de test."
+      ],
+      "status": "preparing",
+      "legal": "In voorbereiding en nog niet te boeken. Een regel testen die de klant zelf meebrengt lijkt op rekenwerk. Toch kan een oordeel over een belegging onder de regels voor advies of aanbeveling vallen. Vraag dit eerst na bij een jurist of het Ondernemersloket van de AFM."
+    },
+    {
+      "key": "pilot",
+      "name": "De Pilot: papieren agent",
+      "for": "Onszelf. Om te leren hoe een agent binnen vaste grenzen werkt.",
+      "get": [
+        "Een agent die op papier handelt volgens jouw instellingen",
+        "Een verslag van elke keuze",
+        "Een terugblik met voorstellen om iets te veranderen"
+      ],
+      "needs": ["Instellingen die passen bij wat je wilt testen", "Iemand die de voorstellen leest"],
+      "never": [
+        "Echt geld gebruiken.",
+        "Zijn eigen grenzen verruimen.",
+        "Zeggen wat iemand moet kopen of verkopen."
+      ],
+      "status": "internal",
+      "legal": "Alleen intern en op papier. Een agent die met geld van klanten handelt, is het beheren van vermogen. Daar is een vergunning voor nodig. Dat doen we niet."
+    },
+    {
+      "key": "lab",
+      "name": "Strategielab",
+      "for": "Onszelf. Om regels te meten voordat iemand erin gelooft.",
+      "get": [
+        "Tests van 14 regels op crypto en aandelen-tokens",
+        "Vergelijking met kopen en vasthouden",
+        "Een oordeel met onzekerheid"
+      ],
+      "needs": ["Openbare koersen", "Genoeg trades: minstens 30 per test"],
+      "never": ["Uitkomsten naar buiten brengen als tip.", "Winst beloven."],
+      "status": "internal",
+      "legal": "Intern gebruik. Zet je uitkomsten online met de boodschap dat iets een goede koop is, dan kan dat een beleggingsaanbeveling zijn. Daar gelden regels voor."
+    },
+    {
+      "key": "leeromgeving",
+      "name": "Leeromgeving over traden",
+      "for": "Scholen, clubs en teams die willen begrijpen hoe het werkt en waarom de meeste mensen verliezen.",
+      "get": [
+        "Lessen, opdrachten en een candle-oefening",
+        "Rekenhulpen voor kosten en risico",
+        "Uitleg over oplichting"
+      ],
+      "needs": ["Een controle van alle teksten en bronnen, minstens elk half jaar", "Toestemming voor de koersen die je laat zien"],
+      "never": [
+        "Zeggen wat iemand moet kopen of verkopen.",
+        "Vragen beantwoorden als: wat moet ik met mijn € 5.000 doen?",
+        "Geld krijgen van een broker voor nieuwe klanten."
+      ],
+      "status": "possible",
+      "legal": "Algemene uitleg is iets anders dan advies. De AFM waarschuwt dat het verbod op advies zonder vergunning ook geldt in betaalde cursussen en vragenrondes. Een zinnetje dat het geen advies is, is niet genoeg."
+    },
+    {
+      "key": "workshop_oplichting",
+      "name": "Workshop: nepbeleggingen herkennen",
+      "for": "Bedrijven, scholen en verenigingen.",
+      "get": [
+        "Een les van een uur met echte voorbeelden",
+        "De checklist voor tokens en platforms",
+        "Een kaart met wat je doet als het misgaat"
+      ],
+      "needs": ["Actuele voorbeelden met bron", "Verwijzing naar politie, bank, Fraudehelpdesk en AFM"],
+      "never": ["Zeggen dat een bepaald product veilig is.", "Geld terughalen voor slachtoffers."],
+      "status": "possible",
+      "legal": "Voorlichting over oplichting vraagt voor zover wij zien geen vergunning. Wees voorzichtig met namen: zeg alleen wat een rechter of toezichthouder heeft vastgesteld."
+    },
+    {
+      "key": "logboek",
+      "name": "Handelslogboek op maat",
+      "for": "Mensen die al zelf handelen en overzicht willen.",
+      "get": [
+        "Een webapp waarin zij hun eigen trades inlezen",
+        "Overzicht van kosten, resultaat in R en grootste daling",
+        "Een export voor hun boekhouder"
+      ],
+      "needs": [
+        "Een bestand met trades van hun broker",
+        "Goede beveiliging: dit zijn privégegevens",
+        "Een verwerkersovereenkomst"
+      ],
+      "never": [
+        "Zeggen wat iemand moet kopen of verkopen.",
+        "Wachtwoorden of sleutels van een broker bewaren.",
+        "Belastingadvies geven."
+      ],
+      "status": "possible",
+      "legal": "Dit is software die laat zien wat al gebeurd is. De privacywet geldt. Laat nakijken of de app nergens een oordeel geeft over wat iemand moet doen."
+    },
+    {
+      "key": "eigen_alarm",
+      "name": "Meldingen op eigen grenzen",
+      "for": "Mensen die een seintje willen als een koers een grens raakt die zij zelf hebben gekozen.",
+      "get": ["Zelf een markt en een grens instellen", "Een neutraal bericht: de koers van X staat op Y"],
+      "needs": ["Een bron voor koersen met de juiste licentie", "Een tekst zonder oordeel"],
+      "never": [
+        "Zelf grenzen voorstellen.",
+        "Woorden als kans of koopmoment gebruiken.",
+        "Orders plaatsen."
+      ],
+      "status": "possible",
+      "legal": "Een feit melden dat de gebruiker zelf heeft gekozen, lijkt niet op advies. Zodra wij de grenzen kiezen, wordt het een signaal en kan er een vergunning nodig zijn. Laat dit vooraf bevestigen."
+    },
+    {
+      "key": "kosten_overzicht",
+      "name": "Kostencheck",
+      "for": "Mensen die willen weten wat handelen hen per jaar kost.",
+      "get": ["Hun eigen trades doorgerekend: orderkosten, spread en omwisselen", "Wat dat is in procenten van hun geld"],
+      "needs": ["Een export van hun trades", "De prijslijst van hun aanbieder, met datum"],
+      "never": ["Een andere broker aanraden.", "Een vergoeding van een broker aannemen."],
+      "status": "possible",
+      "legal": "Rekenen met kosten is geen advies over een product. Ga je zeggen naar welke aanbieder iemand moet overstappen, dan kom je dichter bij bemiddelen. Doe dat dus niet."
+    },
+    {
+      "key": "koersdashboard",
+      "name": "Dashboard voor een redactie of school",
+      "for": "Een klant die koersen en uitleg wil laten zien op een eigen site.",
+      "get": [
+        "Grafieken in hun eigen stijl",
+        "Uitleg bij elk begrip",
+        "Datum en bron bij elk getal"
+      ],
+      "needs": [
+        "Een licentie voor de koersen. Gratis koersen mag je vaak niet doorverkopen."
+      ],
+      "never": ["Zeggen wat iemand moet kopen of verkopen.", "Reclame voor een broker inbouwen."],
+      "status": "possible",
+      "legal": "Een gewone bouwopdracht. De klant is zelf verantwoordelijk voor wat er op zijn site staat. Leg dat vast."
+    },
+    {
+      "key": "testrekening",
+      "name": "Koppeling met een testrekening",
+      "for": "Onszelf, later. Om te zien of papieren trades ook lukken bij een echte broker met nepgeld.",
+      "get": ["De Pilot die orders stuurt naar een demo-omgeving", "Verschil tussen verwachte en gekregen prijs"],
+      "needs": [
+        "Een broker met een demorekening en een koppeling",
+        "Sleutels die alleen voor nepgeld werken",
+        "Een besluit van de eigenaar"
+      ],
+      "never": ["Verbinden met een rekening met echt geld.", "Handelen met geld van een ander."],
+      "status": "preparing",
+      "legal": "Nog niet gebouwd. Met nepgeld van onszelf is er geen klant en geen echt geld. Lees wel de voorwaarden van de broker over automatische orders."
+    }
+  ]
+}

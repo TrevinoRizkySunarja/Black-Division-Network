@@ -12,6 +12,7 @@ Copy it into `docs/api-contract.md` in Task 1. JSON everywhere. Timestamps are I
 | `POST /v1/contact` | `{"submission_id":int,"name":str,"email":str,"message":str}` | `{"suggested_reply":str,"flags":[str]}` |
 | `POST /v1/report` | `{"date":"YYYY-MM-DD"}` | `{"markdown":str}` |
 | `POST /v1/team-runs` | `{"run_id":uuid,"department","title","brief","workflows":{"tracker","predictor","commander","maker","reflector"}}` | 202; the team works in the background and reports on `/api/service/team-runs`. Too busy → 503 |
+| `POST /v1/trading/jobs` | `{"job_id":uuid,"kind":"trial"\|"test","input":{...}}`, see "The Pilot" | 202; the work goes on in the background and reports on `/api/service/trading/jobs`. Two jobs already run → 429 |
 
 Wrong or missing token → 401 `{"detail":"invalid service token"}`.
 
@@ -61,6 +62,15 @@ strings in responses; requests may send strings or numbers.
 
 **Strategy lab, agents → Laravel**: `PUT /api/service/trading/lab` with `{"made_at":ISO,"results":[Result]}` → 200
 `{"data":{"results":int}}`. It replaces the whole previous set and adds a `trading.lab` event. See "Strategy lab" below.
+
+**The Pilot, agents → Laravel** (header `X-Service-Token`). Fake money only. Shapes and rules: "The Pilot" below.
+
+| Method + path | Request | Response |
+|---|---|---|
+| `GET /api/service/trading/pilot` | – | 200 `{"running":bool,"revision":int,"settings":Settings,"state":obj\|null,"decisions":[{"change_id","accept":bool}],"instructions":str\|null,"started_at":ISO\|null}` |
+| `PUT /api/service/trading/pilot` | `{"revision":int,"state":obj,"report":Report}` | 200 `{"revision"}`; 409 when a person changed something since, or the pilot is off: drop the work and read again; 422 when the report breaks the contract |
+| `PUT /api/service/trading/jobs/{uuid}` | `{"status":"running"\|"done"\|"failed","progress"?:0..1,"result"?:obj,"error"?:str}`; `done` needs a `result` | 200 `{"data":{"uuid","status","progress"}}`; the same end twice → 200, a call about a job that ended otherwise → 409 |
+| `PUT /api/service/trading/candle-stats` | `{"made_at":ISO,"results":[Stat]}` | 200 `{"data":{"results":int}}`; replaces the whole set |
 
 **Team runs, agents → Laravel** (header `X-Service-Token`)
 
@@ -113,6 +123,7 @@ strings in responses; requests may send strings or numbers.
 | `POST /api/team-runs/{uuid}/approve`, `POST /api/team-runs/{uuid}/reject` | the lead level at the run's department, whatever the role; reject needs `{"reason"≤1000}` → 200 `{"data":Run}`; 409 unless the status is `review`. Approving marks the draft approved and sends nothing |
 | `GET /api/trading/lab`, `GET /api/trading/lab/{id}` | view on trading: the strategy lab, see below |
 | `GET /api/trading` | view on trading: the paper trading desk, see below |
+| `GET/PUT /api/trading/pilot`, `POST /api/trading/pilot/...`, `/api/trading/jobs`, `/api/trading/candle-stats`, `/api/trading/library/{name}`, `/api/trading/assignments` | by level on trading, see "The Pilot" and "Library and assignments" |
 | `POST /api/trading/reset` | director and owner, 3 per hour → 200, same shape as `GET /api/trading`. Closes open positions at the last price without a fee and sets the account to 10,000. Nothing is deleted: totals, trade log and curve count from the reset |
 
 Every role can read these, except what is inside a department: that needs a level there (see "Departments"). Without the
@@ -122,7 +133,7 @@ ability or the level: 403 on a single item, and lists leave it out.
 // GET /api/company
 {
   "tools": [{"key": "inbox", "name": "Inbox", "status": "internal", "note": "Chat en formulieren van de website"}],
-  "claude": {"agents_total": 52, "agents_enabled": 52, "agents_running": 15},   // departments with a level only
+  "claude": {"agents_total": 53, "agents_enabled": 53, "agents_running": 16},   // departments with a level only
   "departments": [{"key": "chatbots", "name": "AI-chatbots", "mission": "...", "accent": "#A6CF6A", "for_sale": true,
                    "total": 5, "enabled": 5, "status": {"running": 3, "ready": 2, "needs_tool": 0}, "pending_approvals": 0,
                    "access": "view"},   // view, edit, lead
@@ -285,10 +296,110 @@ Paper only. It says what a rule did on old prices and how strong the evidence is
 
 - The whole set is refused with 422, and the old one stays, when anything is off: a missing or unknown field, a number
   sent as text, times out of order or in milliseconds (they are whole seconds), a high below the close.
-- Sizes: 1 to 100 results; per result at most 300 candles, 300 trades and 400 equity points. Equity starts at 1 for both
-  lines. The body may be 8 MB, whatever `post_max_size` says; a web server in front needs the same limit.
+- `pair` ∈ `BTC/EUR, ETH/EUR` (crypto) and `AAPLx/USD, NVDAx/USD, TSLAx/USD, SPYx/USD, QQQx/USD` (tokens that follow a share or
+  fund, not a share). `timeframe` ∈ `15m, 1h, 4h, 1d`. A stock token is tested `long` only, on `1h` and `1d`.
+- Sizes: 1 to 400 results; per result at most 300 candles, 300 trades and 400 equity points. Equity starts at 1 for both
+  lines. The body may be 20 MB, whatever `post_max_size` says; a web server in front needs the same limit.
 - `win_rate`, `profit_factor`, `sharpe`, `mean_trade` and `interval` may be `null`.
 - A verdict of `weak` or `strong_so_far` needs at least 30 trades and an interval that does not go below zero.
+
+## The Pilot
+
+The automatic practice agent. Paper only: no endpoint reaches an exchange, and nothing here is advice. The agents service does
+the sums, Laravel keeps settings, state and reports, checks them, and decides who may do what.
+
+| Method + path | Level on trading | Notes |
+|---|---|---|
+| `GET /api/trading/pilot` | view | `Pilot`, see below, not wrapped in `data` |
+| `PUT /api/trading/pilot` | lead | `{"settings":Settings,"revision"?:int}` → `Pilot`. All settings, every time. Money and history stay. 422 per field: `settings.risk_per_trade` |
+| `POST /api/trading/pilot/start`, `/stop` | lead | → `Pilot`. Already on (or off) → 200, nothing changes. Start while the agent is switched off in the register → 422 on `pilot` |
+| `POST /api/trading/pilot/reset` | lead | → `Pilot`. 6 per hour. Keeps the old report as a finished job of kind `round`, "Afgesloten ronde", then starts empty. Settings and the switch stay as they are |
+| `POST /api/trading/pilot/changes/{id}` | lead | `{"accept":bool}` → `Pilot`. Only while the change is `proposed`; decided, unknown or gone → 409 |
+| `GET /api/trading/jobs?kind=&page=` | view | newest first, 20 per page (`data`, `current_page`, `last_page`, `total`), without `result` |
+| `GET /api/trading/jobs/{uuid}` | view | `{"data":Job}` |
+| `POST /api/trading/jobs` | edit | `{"kind":"trial"\|"test","title"≤160,"input"}` → 201 `{"data":Job}`. 20 per hour per person. Errors per field: `input.market`, `input.risk_per_trade` |
+| `GET /api/trading/candle-stats` | view | `{"made_at":ISO\|null,"disclaimer","results":[Stat]}` |
+
+```jsonc
+// Pilot
+{"running": true,              // the switch on this page
+ "enabled": true,              // the switch of agent trading.pilot in the register; false = the pilot does nothing
+ "settings": Settings, "revision": 7,
+ "report": Report,             // null until the first round of work, and after a reset
+ "updated_at": "...",          // when the last report came in, null without one
+ "started_at": "...",          // the last time somebody pressed start
+ "instructions": "## Doel\n...",   // workflow of agent trading.pilot, edited at PATCH /api/agents/trading.pilot (director, owner)
+ "limits": {"budget": {"min": 1000, "max": 100000}, "risk_per_trade": {"min": 0.0025, "max": 0.01}, "max_exposure": {"min": 0.1, "max": 1},
+            "max_positions": {"min": 1, "max": 6}, "daily_loss": {"min": 0.01, "max": 0.05}, "max_drawdown": {"min": 0.05, "max": 0.3},
+            "markets": {"crypto": ["BTC/EUR", "ETH/EUR"], "stocks": ["AAPLx/USD", "..."]}, "style": ["day", "swing", "position"],
+            "strategies": ["ema_trend", "..."], "intraday_only": ["opening_range", "vwap_reversion"],   // only with style day
+            "evidence": ["explore", "strict"], "adjust": ["auto", "ask"], "review_every": ["day", "week"]},
+ "disclaimer": "Papier, geen echt geld, geen advies"}
+
+// Settings: every field, nothing else
+{"budget": 10000, "markets": ["BTC/EUR", "ETH/EUR"], "style": "swing", "strategies": ["ema_trend", "donchian"], "shorts": false,
+ "risk_per_trade": 0.005, "max_exposure": 0.5, "max_positions": 3, "daily_loss": 0.02, "max_drawdown": 0.15,
+ "evidence": "explore", "adjust": "auto", "review_every": "day"}
+
+// Report, for the live pilot and for a trial. Every *_ts and ts is in whole seconds; from and to are ISO dates
+{"disclaimer", "from", "to", "currency": "EUR", "settings": Settings, "start": 10000, "equity": 10123.4, "cash": 8000.1,
+ "net_return": 0.0123, "benchmark_return": -0.05, "benchmark": "Gelijk verdeeld kopen en vasthouden", "max_drawdown": 0.03, "costs": 81.2,
+ "trades_count": 34, "win_rate": 0.41, "mean_trade": 0.0004, "interval": [-0.001, 0.002],   // these three may be null
+ "verdict": "none", "why": "...", "status": "trading", "now": "...",      // status: trading, waiting, day_stop, stopped
+ "risk": {"per_trade": 0.005, "setting": 0.005, "exposure": 0.2, "day_loss": 0.001, "drawdown": 0.02},
+ "markets": [{"market", "timeframe", "rule", "rule_name", "params": {}, "state": "active", "why", "price", "trades", "net"}],  // state: active, paused, cash
+ "positions": [{"market", "side", "rule", "opened_ts", "entry", "stop", "target", "size", "value", "pnl"}],
+ "trades": [{"market", "side", "rule", "in_ts", "in_price", "out_ts", "out_price", "size", "costs", "pnl", "net", "reason"}],  // last 200
+ "equity_curve": [[1766016000, 10000, 10000]],                               // ts, pilot, holding; at most 400
+ "reviews": [{"id", "ts", "by": "rules", "summary", "good": [], "bad": [], "numbers": {"net", "costs", "benchmark", "trades"},  // by: rules, claude
+   "changes": [{"id", "kind", "market", "before", "after", "reason", "status": "applied", "effect": null}]}],   // last 60, at most 2 changes each
+ "log": [{"ts", "market", "kind": "look", "text"}]}                             // last 200; kind: look, skip, open, close, stop, review, change, halt
+
+// Job
+{"uuid", "kind": "trial", "title", "input": {}, "status": "queued", "progress": 0.4, "result": null, "error": null, "by": "Mila",
+ "created_at", "finished_at"}   // status: queued, running, done, failed; error is Dutch
+// input and result per kind
+// trial: input = Settings, result = Report
+// test:  input = {"strategy", "market", "timeframe", "side": "long" | "long_short", "params": {"fast": 20} | null}   null = the lab chooses
+//        result = a lab Result (see "Strategy lab") plus "report_text", Dutch markdown
+// round: made by a reset, input = the settings of that round, result = the last Report
+
+// Stat: how often a candle pattern came and what the next 5 candles did
+{"pattern": "hammer", "timeframe": "1d", "count": 41, "mean_move": 0.002, "baseline": 0.001, "difference": 0.001, "interval": [-0.004, 0.006],
+ "verdict": "none", "why": "..."}   // the four figures may be null
+```
+
+- **Settings**: a rule in `intraday_only` alone needs style `day`. `budget` is the starting amount: a new one counts from the next
+  reset. A new set of settings, start, stop, reset and a decision each raise `revision`; a report never does.
+- **Two people at once**: send the `revision` you started from; somebody was first → 409 and nothing is stored. Without it the last
+  one wins.
+- **The switch**: `running` in the service answer is both switches together. Off → the agents do nothing, and a late report gets
+  409. A report with status `stopped` (the drawdown limit) and no open positions switches the pilot off; until then it goes on, so
+  it can close everything at the next open. Only a person starts it again: `started_at` is then later than the stop.
+- **Decisions** stay in the service answer until a report comes in on that revision. Until then the page already shows
+  `accepted` or `rejected`.
+- **Instructions** are wishes of the owner. They never overrule the fixed instructions or the rules.
+- **State** goes back exactly as it came in. At most 2 MB as JSON; a report 1 MB; the body of the call 4 MB, that of a job 2 MB.
+- **What a report may claim**: `equity = cash + the sum of value`, up to the rounding of cents, so `value` is what the position adds:
+  the amount that went in plus its open result, for a short too. `net_return` fits `equity` and `start`. The settings are the ones Laravel
+  has. `risk.per_trade` is never above `risk.setting`. A position opened under these settings is in a chosen market, by a
+  chosen rule, short only when that is allowed, and there are never more of them than `max_positions`. Above the drawdown limit the
+  status is `stopped`, above the daily loss `day_stop` or `stopped`. For a trial this always holds; for the live pilot from two days after
+  new settings or a start, so the engine has time to make everything fit. A trial has `by: rules` only. `weak` and `strong_so_far` need 30 trades and an interval above zero. Anything else → 422, and the old report stays.
+- **Ids** of reviews and changes: letters, digits and `: . _ -`, at most 80, each used once per report. A change id is part of an address.
+- **Jobs**: without a sign of life for 30 minutes a job becomes `failed` (`blackdivision:expire-trading-jobs`, every minute), so send
+  `running` with `progress` now and then. A trial needs the agent `trading.pilot` switched on.
+- Events: `trading.pilot_started`, `trading.pilot_stopped`, `trading.pilot_reset`, `trading.pilot_settings`, `trading.pilot_review`,
+  `trading.pilot_change`, `trading.job_started`, `trading.job_done`, `trading.job_failed`, `trading.candle_stats`.
+- All text from the agents is plain text or markdown source. Show it as text, never as HTML.
+
+## Library and assignments
+
+| Method + path | Level on trading | Notes |
+|---|---|---|
+| `GET /api/trading/library/{name}` | view | `name` ∈ `basics, candles, strategies, prices, rugpulls, brokers, courses, videos, ai, services, assignments`: the file `api/resources/trading/<name>.json` as it is, with an ETag. Any other name, or no file yet → 404 |
+| `GET /api/trading/assignments` | view | `{"done":[key]}`, only your own |
+| `PUT /api/trading/assignments/{key}` | edit | `{"done":bool}` → `{"done":[key]}`. A key that is not in the library → 404 |
 
 ## Proposals (module 4)
 

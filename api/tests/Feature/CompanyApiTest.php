@@ -97,13 +97,13 @@ it('company map serves the real catalogue', function () {
         ->assertJsonCount(9, 'departments');
 
     // Running: the live chat (3), the archivist, the paper desk (6) and the daily lab (5).
-    expect($response->json('claude'))->toBe(['agents_total' => 52, 'agents_enabled' => 52, 'agents_running' => 15])
-        ->and(collect($response->json('departments'))->sum('total'))->toBe(52)
+    expect($response->json('claude'))->toBe(['agents_total' => 53, 'agents_enabled' => 53, 'agents_running' => 16])
+        ->and(collect($response->json('departments'))->sum('total'))->toBe(53)
         ->and(collect($response->json('departments'))->where('for_sale', false)->pluck('key')->all())->toBe(['trading']);
 
     $trading = $this->getJson('/api/departments/trading')->assertOk();
     expect(collect($trading->json('agents'))->pluck('role')->all())
-        ->toBe(['tracker', 'predictor', 'commander', 'maker', 'reflector', ...array_fill(0, 6, 'specialist')]);
+        ->toBe(['tracker', 'predictor', 'commander', 'maker', 'reflector', ...array_fill(0, 7, 'specialist')]);
     $this->getJson('/api/agents/trading.risk')->assertOk()->assertJsonPath('agent.locked_reason', 'veiligheid');
     $this->getJson('/api/agents/admin.archivist')->assertOk()->assertJsonPath('agent.locked_reason', 'wettelijk');
 });

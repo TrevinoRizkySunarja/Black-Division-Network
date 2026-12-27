@@ -1,0 +1,97 @@
+{
+  "checked_at": "2026-12-26",
+  "helps": [
+    {
+      "title": "Van idee naar scherpe regel",
+      "without": "Je hebt een gevoel over de markt. Je weet pas na weken dat het geen regel was.",
+      "with": "De assistent vraagt door: welk tijdframe, welke stop, wat als er een gat in de koers zit? Aan het eind staat er een regel die een computer kan volgen."
+    },
+    {
+      "title": "Testen op oude koersen",
+      "without": "Met de hand door grafieken scrollen. Je slaat de verliezen onbewust over.",
+      "with": "Het lab rekent elke trade na, met kosten, en vergelijkt met niets doen. Dat rekenwerk is gewone code, dus dezelfde test geeft altijd hetzelfde antwoord."
+    },
+    {
+      "title": "Dag en nacht opletten",
+      "without": "Je zet een wekker of je mist het.",
+      "with": "De Pilot kijkt bij elke gesloten candle en volgt zijn regels. Alles is papier."
+    },
+    {
+      "title": "Je logboek bijhouden",
+      "without": "Na een drukke dag schrijf je niets op.",
+      "with": "Bij de Pilot staat elke papieren trade er vanzelf in, met reden, kosten en resultaat."
+    },
+    {
+      "title": "Terugkijken op je fouten",
+      "without": "Je herinnert je vooral je beste trades.",
+      "with": "Je krijgt een kort verslag: wat ging volgens plan, wat niet, en wat kostte het."
+    },
+    {
+      "title": "Nieuws lezen",
+      "without": "Tien websites, veel dubbel.",
+      "with": "Eén samenvatting met links. Je leest zelf de bron als het ertoe doet."
+    },
+    {
+      "title": "Moeilijke documenten begrijpen",
+      "without": "Je klikt weg wat je niet snapt, zoals de voorwaarden van een CFD.",
+      "with": "Je vraagt om uitleg in gewone taal en om de plek in het document waar het staat. Die plek controleer je."
+    },
+    {
+      "title": "Een token controleren",
+      "without": "Je kijkt naar de website en de sfeer in de groep.",
+      "with": "De checklist stelt steeds dezelfde vragen. Jij zoekt de antwoorden op in de verkenner."
+    },
+    {
+      "title": "Zelf iets leren",
+      "without": "Je zoekt uren naar een video op jouw niveau.",
+      "with": "Je krijgt uitleg met een voorbeeld en een vraag om te oefenen."
+    }
+  ],
+  "cannot": [
+    "De koers voorspellen. Een taalmodel weet niet wat er morgen gebeurt, ook niet als het heel zeker klinkt.",
+    "Een slechte regel goed maken. Onze eerste 72 tests gaven geen bewijs voor welke regel dan ook. AI verandert die uitkomst niet.",
+    "Altijd de waarheid zeggen. Een model kan getallen, bronnen en regels verzinnen. Controleer elk getal waar je iets mee doet.",
+    "Weten wat bij jou past. Het kent je huur, je schulden en je slaap niet. Persoonlijk beleggingsadvies hoort bij iemand met een vergunning.",
+    "Verantwoordelijkheid nemen. Als het misgaat, is het jouw geld.",
+    "Sneller zijn dan professionele handelaren. Die reageren in een fractie van een seconde.",
+    "Een oplichter altijd herkennen. Oplichters gebruiken dezelfde hulpmiddelen, ook voor nepstemmen en nepvideo's.",
+    "Zonder grenzen werken. Daarom heeft onze Pilot vaste limieten in de code. Hij kan die niet zelf verruimen."
+  ],
+  "service": [
+    {
+      "step": "Vraag binnen",
+      "ai": "Vat samen wat iemand wil en merkt op welke gegevens ontbreken.",
+      "human": "Beslist of wij dit mogen en kunnen doen. Vraagt iemand om advies, dan zeggen we nee."
+    },
+    {
+      "step": "Regel opschrijven",
+      "ai": "Zet de woorden om in een regel en legt onduidelijke plekken voor.",
+      "human": "De klant bevestigt dat dit precies zijn regel is."
+    },
+    {
+      "step": "Koersen klaarzetten",
+      "ai": "Zoekt gaten en vreemde uitschieters.",
+      "human": "Bekijkt wat er gevonden is en kiest de periode voordat er een uitkomst is."
+    },
+    {
+      "step": "Testen",
+      "ai": "Doet niets. Vaste code rekent, zodat dezelfde test altijd hetzelfde antwoord geeft.",
+      "human": "Controleert of de kosten kloppen met die van de klant."
+    },
+    {
+      "step": "Uitkomst uitleggen",
+      "ai": "Schrijft een eerste versie in gewone taal, alleen met getallen uit de test.",
+      "human": "Leest alles na. Ook geen bewijs is een uitkomst, en die gaat ongewijzigd mee."
+    },
+    {
+      "step": "Rapport versturen",
+      "ai": "Controleert of periode, kosten, aantal trades, onzekerheid en de vaste waarschuwing erin staan.",
+      "human": "Verstuurt het. AI verstuurt niets zelf."
+    },
+    {
+      "step": "Nazorg",
+      "ai": "Beantwoordt vragen over woorden in het rapport.",
+      "human": "Neemt over zodra iemand vraagt wat hij moet kopen of verkopen. Dat antwoord geven we niet."
+    }
+  ]
+}

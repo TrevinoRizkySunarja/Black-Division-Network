@@ -1,0 +1,1070 @@
+{
+  "checked_at": "2026-12-26",
+  "lessons": [
+    {
+      "key": "wat_is_traden",
+      "title": "Wat is traden?",
+      "group": "start",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Traden is iets kopen en later weer verkopen, met het doel te verdienen aan het verschil in prijs. Dat kan met aandelen, crypto, valuta en nog veel meer."
+        },
+        {
+          "p": "Beleggen lijkt erop, maar duurt langer. Een belegger houdt iets jaren vast. Een trader houdt het minuten, dagen of weken vast."
+        },
+        {
+          "h": "Drie snelheden"
+        },
+        {
+          "list": [
+            "Dagtraden: alles is aan het eind van de dag verkocht.",
+            "Swingtraden: je houdt iets een paar dagen tot een paar weken vast.",
+            "Positie: maanden of langer. Dit ligt dicht tegen beleggen aan."
+          ]
+        },
+        {
+          "h": "Waar komt winst vandaan?"
+        },
+        {
+          "p": "Een bedrijf kan groeien en winst uitkeren. Daar kunnen alle aandeelhouders samen op vooruitgaan. Bij kort handelen is dat effect bijna nul. Wat jij wint, verliest een ander, en jullie betalen allebei kosten. Gemiddeld houdt de groep dus minder over."
+        },
+        {
+          "example": {
+            "title": "Twee traders tegenover elkaar",
+            "rows": [
+              ["Trader A wint", "€ 100"],
+              ["Trader B verliest", "€ 100"],
+              ["Kosten voor beiden, bij een inzet van € 1.000 elk", "€ 11"],
+              ["Samen", "€ 11 verlies"]
+            ]
+          }
+        },
+        {
+          "warn": "Alles in deze module is papier: oefenen met nepgeld. Het is uitleg en geen advies."
+        }
+      ]
+    },
+    {
+      "key": "eerlijke_cijfers",
+      "title": "Hoeveel mensen verdienen ermee?",
+      "group": "start",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Begin met het belangrijkste feit: de meeste dagtraders verliezen geld. Dat is gemeten, meer dan eens."
+        },
+        {
+          "list": [
+            "Brazilië: onderzoekers volgden mensen die begonnen met dagtraden in futures op de beurs. Een future is een contract op een latere prijs. Van wie langer dan 300 dagen volhield, verloor 97%. Slechts 0,4% verdiende meer dan een baliemedewerker bij een bank.",
+            "Taiwan: over veel jaren was minder dan 1% van de dagtraders na kosten steeds in de plus.",
+            "Europa: de toezichthouder ESMA zag dat 74% tot 89% van de particuliere rekeningen verlies leed op CFD's. Een CFD is een contract waarmee je met geleend geld op een prijs gokt."
+          ]
+        },
+        {
+          "h": "Wordt het beter met oefening?"
+        },
+        {
+          "p": "In het Braziliaanse onderzoek niet: de onderzoekers vonden geen teken dat mensen leerden van langer doorgaan. Dat is geen reden om niets te leren. Het is wel een reden om eerst op papier te bewijzen dat iets werkt."
+        },
+        {
+          "h": "En wijzelf?"
+        },
+        {
+          "p": "Ons eigen lab deed op 25 december 2026 een eerste ronde van 72 tests op bitcoin en ether. Geen enkele gaf bewijs dat de regel werkt. Dat staat ook gewoon zo op de testkaarten."
+        },
+        {
+          "warn": "Wie zegt dat bijna iedereen het kan leren, spreekt deze cijfers tegen. Vraag dan om bewijs over honderden trades, na kosten."
+        }
+      ]
+    },
+    {
+      "key": "bied_laat_spread",
+      "title": "Er zijn altijd twee prijzen",
+      "group": "start",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Op je scherm staat één koers. In het echt zijn het er twee. De biedprijs is wat een koper nu wil betalen. De laatprijs is wat een verkoper nu wil hebben."
+        },
+        {
+          "p": "Het verschil heet de spread. Jij koopt tegen de hoge prijs en verkoopt tegen de lage. Je begint elke trade dus met een klein verlies."
+        },
+        {
+          "example": {
+            "title": "Spread in getallen",
+            "rows": [
+              ["Laatprijs (jij koopt)", "€ 50,02"],
+              ["Biedprijs (jij verkoopt)", "€ 49,98"],
+              ["Spread", "€ 0,04"],
+              ["In procenten", "0,08%"]
+            ]
+          }
+        },
+        {
+          "p": "Bij grote aandelen en munten is de spread klein. Bij een onbekende munt kan hij 5% of meer zijn. Ook 's nachts en vlak na groot nieuws wordt hij vaak groter."
+        },
+        {
+          "h": "Liquiditeit"
+        },
+        {
+          "p": "Liquiditeit zegt hoeveel je kunt kopen of verkopen zonder de prijs zelf te verschuiven. Veel kopers en verkopers betekent veel liquiditeit. Weinig liquiditeit betekent dat je er misschien niet uit kunt op het moment dat je wilt."
+        }
+      ]
+    },
+    {
+      "key": "candles_lezen",
+      "title": "Een candle lezen",
+      "group": "start",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Een candle, in het Nederlands kaars, vat een stukje tijd samen in vier prijzen: open, hoogste, laagste en slot. Op een uurgrafiek is elke candle één uur."
+        },
+        {
+          "example": {
+            "title": "Een candle van een uur",
+            "rows": [
+              ["Open: de eerste prijs", "€ 100"],
+              ["Hoogste prijs", "€ 106"],
+              ["Laagste prijs", "€ 98"],
+              ["Slot: de laatste prijs", "€ 104"]
+            ]
+          }
+        },
+        {
+          "p": "Het dikke deel tussen open en slot heet het lichaam. Is het slot hoger dan de open, dan is het lichaam meestal groen. Lager is rood. De dunne lijntjes heten lonten. Ze laten zien waar de prijs wel is geweest, maar niet bleef."
+        },
+        {
+          "candle": "hammer"
+        },
+        {
+          "p": "Dit is een hamer: een klein lichaam met een lange lont eronder. Verkopers duwden de prijs omlaag, kopers haalden hem weer op. Mensen zien daar een ommekeer in."
+        },
+        {
+          "h": "Werkt dat?"
+        },
+        {
+          "p": "Een bekend onderzoek testte 28 candle-signalen op de grote Amerikaanse aandelen uit de Dow Jones, over 1992 tot en met 2002. Het vond geen betrouwbare voorspellende kracht. Zie candles als een manier om te lezen wat er gebeurd is. Ze vertellen niet wat er komt."
+        },
+        {
+          "warn": "Een candle telt pas als hij gesloten is. Halverwege kan een hamer nog in een gewone rode candle veranderen."
+        }
+      ]
+    },
+    {
+      "key": "ordertypes",
+      "title": "Orders: hoe je koopt en verkoopt",
+      "group": "start",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Een order is een opdracht aan je broker of beurs. Een broker is het bedrijf dat jouw order naar de markt brengt. Vier soorten kom je overal tegen."
+        },
+        {
+          "list": [
+            "Marktorder: koop of verkoop nu, tegen de prijs die er is. Je krijgt bijna altijd iets, maar je weet de prijs niet precies.",
+            "Limietorder: koop alleen tegen deze prijs of lager, of verkoop alleen tegen deze prijs of hoger. Je kent de prijs, maar misschien gebeurt er niets.",
+            "Stop-order: wacht tot de prijs een grens raakt en word dan een marktorder. Dit gebruik je om verlies te beperken.",
+            "Stop-limietorder: hetzelfde, maar dan met een laagste prijs erbij. Valt de markt daar snel doorheen, dan blijf je zitten."
+          ]
+        },
+        {
+          "h": "Slippage"
+        },
+        {
+          "p": "Slippage is het verschil tussen de prijs die je verwachtte en de prijs die je kreeg. Bij een stop-order in een snelle val is dat verschil het grootst."
+        },
+        {
+          "example": {
+            "title": "Een stop die niet precies raakt",
+            "rows": [
+              ["Gekocht", "€ 50,00"],
+              ["Stop ingesteld op", "€ 48,00"],
+              ["Volgende prijs in de markt", "€ 47,40"],
+              ["Verlies per stuk, verwacht", "€ 2,00"],
+              ["Verlies per stuk, echt", "€ 2,60"]
+            ]
+          }
+        },
+        {
+          "p": "Maker en taker zijn twee woorden uit de tarieflijst van cryptobeurzen. Een maker legt een order neer die wacht. Een taker pakt een order die er al ligt. Taker is meestal duurder."
+        }
+      ]
+    },
+    {
+      "key": "kosten",
+      "title": "Kosten: de stille tegenstander",
+      "group": "start",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Elke trade kost geld bij het kopen en bij het verkopen. Daarnaast is er de spread. Samen heet dat de kosten van een ronde."
+        },
+        {
+          "p": "Ons lab rekent met 0,25% per kant plus een spread van 0,05%. Een ronde kost dan ongeveer 0,55%."
+        },
+        {
+          "example": {
+            "title": "Eén ronde van € 1.000",
+            "rows": [
+              ["Kosten bij kopen (0,25%)", "€ 2,50"],
+              ["Kosten bij verkopen (0,25%)", "€ 2,50"],
+              ["Spread (0,05%)", "€ 0,50"],
+              ["Samen", "€ 5,50"],
+              ["Elke werkdag een ronde, 20 dagen", "€ 110"]
+            ]
+          }
+        },
+        {
+          "p": "De koers moet dus eerst 0,55% stijgen voordat je op nul staat. Met één ronde per dag betaal je in een maand 11% van je inzet. Zo hard moet je het dus beter doen dan de markt, alleen om quitte te spelen."
+        },
+        {
+          "tool": "costs"
+        },
+        {
+          "h": "Kosten die je minder snel ziet"
+        },
+        {
+          "list": [
+            "Omwisselkosten, als je in euro betaalt en het aandeel in dollar noteert.",
+            "Kosten per nacht bij CFD's en andere producten met geleend geld.",
+            "Vaste kosten per order. € 3 op een order van € 100 is al 3%.",
+            "Belasting. Zie de lessen over box 3."
+          ]
+        }
+      ]
+    },
+    {
+      "key": "dagtraden",
+      "title": "Dagtraden: hoe ziet dat eruit?",
+      "group": "daytrading",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Een dagtrader opent en sluit alles op dezelfde dag. Zo heb je geen risico op nieuws in de nacht. Daar staat tegenover dat je vaker handelt en dus vaker kosten betaalt."
+        },
+        {
+          "h": "Het rekenprobleem"
+        },
+        {
+          "p": "Binnen een dag beweegt een groot aandeel vaak maar een paar procent. Daar moet je een deel van pakken, en de kosten gaan er nog af. Hoe korter je handelt, hoe groter het deel dat naar kosten gaat."
+        },
+        {
+          "example": {
+            "title": "Zelfde kosten, ander doel",
+            "rows": [
+              ["Doel van 5%, kosten 0,55%", "11% van je winst gaat weg"],
+              ["Doel van 2%, kosten 0,55%", "27,5% gaat weg"],
+              ["Doel van 0,5%, kosten 0,55%", "meer dan je hele winst"]
+            ]
+          }
+        },
+        {
+          "p": "In onze eigen test op candles van 5 minuten eindigde geen van de 24 tests boven nul. De gemiddelde trade verloor 0,53%. Dat ligt heel dicht bij de kosten."
+        },
+        {
+          "play": "opening_range"
+        },
+        {
+          "p": "Hierboven zie je de openingsuitbraak: een regel die het eerste uur gebruikt om de rest van de dag te handelen. Let op waar de stop ligt en wanneer hij uitstapt."
+        },
+        {
+          "warn": "De Amerikaanse toezichthouder noemt dagtraden extreem riskant. Doe het nooit met geld dat je nodig hebt, zoals huur of studiegeld."
+        }
+      ]
+    },
+    {
+      "key": "tijdframes",
+      "title": "Tijdframes: van 5 minuten tot een dag",
+      "group": "daytrading",
+      "minutes": 3,
+      "body": [
+        {
+          "p": "Een tijdframe is de lengte van één candle. Op 5 minuten zie je elke rimpel. Op een dag zie je de golven."
+        },
+        {
+          "list": [
+            "5 en 15 minuten: veel signalen, veel toeval, veel kosten.",
+            "1 en 4 uur: minder trades, je hoeft niet de hele dag te kijken.",
+            "1 dag: rustig. Het duurt wel lang voordat je genoeg trades hebt om iets te weten."
+          ]
+        },
+        {
+          "p": "Veel mensen kijken eerst op een groot tijdframe naar de richting en daarna op een klein tijdframe naar het moment. Dat klinkt logisch. Het is ook een makkelijke manier om altijd wel een reden te vinden om te kopen."
+        },
+        {
+          "p": "Kies vooraf één tijdframe en schrijf het op. Van 1 uur naar 1 dag wisselen omdat je verlies hebt, heet een trade redden. Dat is een nieuw plan verzinnen terwijl je al in de problemen zit."
+        },
+        {
+          "play": "ema_trend"
+        }
+      ]
+    },
+    {
+      "key": "beurstijden",
+      "title": "Wanneer is de markt open?",
+      "group": "daytrading",
+      "minutes": 3,
+      "body": [
+        {
+          "p": "Een aandelenbeurs heeft openingstijden. De beurs in New York is op werkdagen open van 9.30 tot 16.00 uur plaatselijke tijd. In Nederland is dat meestal 15.30 tot 22.00 uur. Een paar weken per jaar scheelt het een uur, omdat de klok in Amerika op een andere datum verspringt."
+        },
+        {
+          "p": "Tussen twee beursdagen kan er veel gebeuren. De volgende ochtend begint de koers dan opeens hoger of lager. Dat gat heet een gap. Je stop beschermt je daar niet tegen: hij wordt pas uitgevoerd op de eerste prijs na het gat."
+        },
+        {
+          "example": {
+            "title": "Een gap over je stop heen",
+            "rows": [
+              ["Slot op maandag", "€ 50,00"],
+              ["Jouw stop", "€ 48,00"],
+              ["Open op dinsdag, na slecht nieuws", "€ 43,00"],
+              ["Verlies per stuk", "€ 7,00 in plaats van € 2,00"]
+            ]
+          }
+        },
+        {
+          "p": "Crypto is altijd open, ook op zondagnacht. Dat voorkomt de meeste gaps, maar je kunt nooit rustig zeggen dat het voor vandaag klaar is. Juist in stille uren kan de koers hard bewegen, omdat er dan minder kopers en verkopers zijn."
+        }
+      ]
+    },
+    {
+      "key": "papieren_dag",
+      "title": "Een oefendag op papier",
+      "group": "daytrading",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Zo ziet een goede oefendag eruit. Hij is saai, en dat hoort zo."
+        },
+        {
+          "list": [
+            "Vooraf (10 minuten): welke markt, welke regel, welk groot nieuws staat er vandaag op de agenda?",
+            "Vooraf: hoeveel mag je vandaag hoogstens verliezen? Bijvoorbeeld 2% van je papieren rekening.",
+            "Tijdens: neem alleen trades die je regel geeft. Schrijf elke trade op voordat je hem neemt.",
+            "Na twee verliezen achter elkaar: een kwartier weg van het scherm.",
+            "Bij je dagelijkse grens: stoppen. Ook als de mooiste kans van de week net langskomt.",
+            "Na afloop (10 minuten): logboek bijwerken. Volgde je je plan? Dat telt zwaarder dan de uitkomst."
+          ]
+        },
+        {
+          "example": {
+            "title": "Dagverslag",
+            "rows": [
+              ["Trades volgens de regel", "3"],
+              ["Trades zonder regel", "1"],
+              ["Resultaat van de drie", "-0,4R"],
+              ["Resultaat van die ene", "+1,5R"],
+              ["Les", "Die ene was geluk. Niet herhalen."]
+            ]
+          }
+        },
+        {
+          "p": "R is je risico per trade. In de lessen over risico leer je daarmee rekenen."
+        }
+      ]
+    },
+    {
+      "key": "wat_is_een_aandeel",
+      "title": "Wat is een aandeel?",
+      "group": "stocks",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Een aandeel is een klein stukje van een bedrijf. Is een bedrijf in 1 miljoen stukjes verdeeld en heb jij er 10, dan bezit je een honderdduizendste."
+        },
+        {
+          "p": "Je kunt op twee manieren verdienen: de koers stijgt, of het bedrijf keert een deel van de winst uit. Dat laatste heet dividend. Geen van beide is zeker."
+        },
+        {
+          "example": {
+            "title": "Marktwaarde",
+            "rows": [
+              ["Aantal aandelen", "1.000.000"],
+              ["Koers", "€ 50"],
+              ["Marktwaarde van het bedrijf", "€ 50.000.000"]
+            ]
+          }
+        },
+        {
+          "p": "Een lage koers betekent dus niet dat een aandeel goedkoop is. Een bedrijf met 10 miljoen aandelen van € 5 is evenveel waard als een bedrijf met 1 miljoen aandelen van € 50."
+        },
+        {
+          "h": "Waarom beweegt de koers?"
+        },
+        {
+          "list": [
+            "Cijfers: hoeveel winst maakt het bedrijf, en was dat meer of minder dan men dacht?",
+            "Rente: als sparen meer oplevert, willen mensen minder betalen voor risico.",
+            "Verwachting: goed nieuws dat iedereen al kende, doet vaak niets meer."
+          ]
+        },
+        {
+          "warn": "Gaat een bedrijf failliet, dan krijgen aandeelhouders als laatste iets terug. Meestal is dat niets."
+        }
+      ]
+    },
+    {
+      "key": "index_en_etf",
+      "title": "Index en ETF",
+      "group": "stocks",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Een index is een lijst met aandelen en één getal dat laat zien hoe het met die lijst gaat. De AEX volgt sinds september 2025 dertig grote fondsen op de beurs van Amsterdam. Daarvoor waren het er 25."
+        },
+        {
+          "p": "Een index kun je niet kopen. Een ETF wel: dat is een fonds op de beurs dat een index probeert na te doen. Met één aankoop heb je dan een klein stukje van alle bedrijven in de lijst."
+        },
+        {
+          "example": {
+            "title": "Spreiding in getallen",
+            "rows": [
+              ["Je hebt 1 aandeel en het halveert", "-50%"],
+              ["Je hebt 30 even grote aandelen en 1 halveert", "-1,7%"]
+            ]
+          }
+        },
+        {
+          "p": "Spreiden helpt tegen pech met één bedrijf. Het helpt niet tegen een daling van de hele markt. Dan daalt alles samen."
+        },
+        {
+          "p": "Een index is ook een meetlat. Kocht iemand tien keer per week en verdiende hij 5% in een jaar waarin de index 9% steeg? Dan was al dat werk slechter dan niets doen."
+        },
+        {
+          "p": "Let bij een ETF op de jaarlijkse kosten, op welke index hij volgt en op of hij hefboom gebruikt. Een ETF met hefboom is iets heel anders dan een gewone."
+        }
+      ]
+    },
+    {
+      "key": "aandelen_token",
+      "title": "Een aandelen-token is geen aandeel",
+      "group": "stocks",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "In ons lab zie je namen als AAPLx en SPYx. De x achteraan is belangrijk. Dit zijn tokens: digitale bewijsjes op een blockchain die de koers van een echt aandeel of fonds volgen."
+        },
+        {
+          "list": [
+            "De uitgever zegt dat er voor elk token één echt aandeel klaarligt.",
+            "Jij bent geen aandeelhouder. Je hebt geen stem.",
+            "Dividend krijg je niet op je rekening. Het wordt verwerkt in extra tokens.",
+            "Je loopt extra risico: gaat het mis bij de uitgever of het platform, dan heb je een probleem dat een gewone aandeelhouder niet heeft."
+          ]
+        },
+        {
+          "p": "Waarom gebruiken wij ze dan? Omdat hun koersen vrij op te vragen zijn, zonder rekening. Wij gebruiken ze alleen om regels te testen op papier."
+        },
+        {
+          "p": "De prijs staat in dollar. Voor iemand met euro's telt ook de wisselkoers mee. Ons lab laat die weg, zodat je alleen de regel meet. In het echt zou je hem wel voelen."
+        },
+        {
+          "warn": "Hetzelfde bedrijf, een ander product. Lees altijd wat je precies koopt: aandeel, token, ETF, turbo of CFD."
+        }
+      ]
+    },
+    {
+      "key": "short_gaan",
+      "title": "Short: verdienen aan een daling",
+      "group": "stocks",
+      "minutes": 3,
+      "body": [
+        {
+          "p": "Long betekent dat je verdient als de prijs stijgt. Short is andersom. Je leent een aandeel, verkoopt het meteen en hoopt het later goedkoper terug te kopen."
+        },
+        {
+          "example": {
+            "title": "Een short die goed gaat",
+            "rows": [
+              ["Geleend en verkocht voor", "€ 50"],
+              ["Teruggekocht voor", "€ 40"],
+              ["Winst voor kosten", "€ 10"]
+            ]
+          }
+        },
+        {
+          "example": {
+            "title": "Een short die fout gaat",
+            "rows": [
+              ["Geleend en verkocht voor", "€ 50"],
+              ["Teruggekocht voor", "€ 130"],
+              ["Verlies voor kosten", "€ 80"]
+            ]
+          }
+        },
+        {
+          "p": "Bij long kun je hoogstens je inzet verliezen. Bij short is er geen bovengrens, want een koers kan blijven stijgen. Je betaalt ook om te lenen."
+        },
+        {
+          "p": "In ons lab staan soms uitkomsten met gesimuleerde shorts. Die zijn te mooi: de kosten van het lenen zitten er niet in. Daarom staat dat er altijd bij."
+        }
+      ]
+    },
+    {
+      "key": "wat_is_crypto",
+      "title": "Wat is crypto?",
+      "group": "crypto",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Bitcoin is een digitaal bezit dat niemand in zijn eentje beheert. Duizenden computers houden samen een lijst bij van wie wat heeft. Die lijst heet een blockchain. Wie iets wil veranderen in het verleden, moet het opnemen tegen al die computers samen."
+        },
+        {
+          "list": [
+            "Munt: heeft een eigen blockchain. Voorbeelden zijn bitcoin en ether.",
+            "Token: draait op de blockchain van een ander. Iedereen kan er in een paar minuten een maken.",
+            "Stablecoin: een token dat ongeveer even veel waard moet blijven als een gewone munt, vaak de dollar. Dat lukt niet altijd."
+          ]
+        },
+        {
+          "h": "Wat zit er achter de prijs?"
+        },
+        {
+          "p": "Bij een aandeel kun je naar winst kijken. Bij de meeste crypto is er geen winst. De prijs is wat een ander ervoor geeft. Dat maakt de bewegingen groot."
+        },
+        {
+          "example": {
+            "title": "Twee munten in ons eigen lab",
+            "rows": [
+              ["Periode van de test", "1 september 2025 tot 25 december 2026"],
+              ["Bitcoin kopen en vasthouden", "-50,8%"],
+              ["Ether kopen en vasthouden", "-61,5%"]
+            ]
+          }
+        },
+        {
+          "warn": "De AFM noemt crypto zeer risicovol: je kunt alles kwijtraken. Sinds de Europese regels voor crypto, MiCA, moet een aanbieder een vergunning hebben. Dat beschermt je niet tegen een koersdaling."
+        }
+      ]
+    },
+    {
+      "key": "wallet_en_beurs",
+      "title": "Bij een beurs of in je eigen wallet",
+      "group": "crypto",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Koop je crypto op een beurs, dan bewaart die beurs hem voor je. Dat is makkelijk. Je moet er wel op vertrouwen dat de beurs blijft bestaan en je laat opnemen."
+        },
+        {
+          "p": "Een wallet is een programma of apparaatje waarmee je zelf de sleutels bewaart. De sleutel is een lange code. De reservekopie daarvan bestaat meestal uit 12 of 24 woorden. Wie die woorden heeft, heeft je crypto."
+        },
+        {
+          "list": [
+            "Schrijf de woorden op papier. Geen foto, geen cloud, geen mail.",
+            "Geef ze nooit aan iemand. Een echte helpdesk vraagt er niet om.",
+            "Kwijt is kwijt. Er is geen knop om je wachtwoord te herstellen.",
+            "Stuur bij een nieuw adres eerst een klein bedrag."
+          ]
+        },
+        {
+          "p": "Het verhaal van de Turkse beurs Thodex laat zien waarom dit telt. In april 2021 ging de beurs op slot en konden klanten niet meer bij hun geld."
+        },
+        {
+          "warn": "Bij een gewone bankrekening kan een betaling soms worden teruggehaald. Bij crypto kan dat bijna nooit."
+        }
+      ]
+    },
+    {
+      "key": "crypto_beweegt",
+      "title": "Waarom crypto zo hard beweegt",
+      "group": "crypto",
+      "minutes": 3,
+      "body": [
+        {
+          "p": "Volatiliteit is een maat voor hoe hard een prijs heen en weer gaat. Een dag van 5% omlaag is bij een groot aandeel nieuws. Bij crypto gebeurt het veel vaker."
+        },
+        {
+          "list": [
+            "De markt is altijd open, ook als er weinig mensen kijken.",
+            "Veel mensen handelen met geleend geld. Daalt de koers, dan worden zij gedwongen te verkopen en daalt hij verder. Dat heet een liquidatie.",
+            "Kleine munten hebben weinig kopers. Eén grote verkoper verschuift de prijs."
+          ]
+        },
+        {
+          "p": "Dit heeft een praktisch gevolg. Een stop op 1% afstand wordt bij bitcoin vaak geraakt door gewone ruis. Een stop die verder weg ligt, vraagt een kleinere positie. Anders neem je meer risico dan je denkt."
+        },
+        {
+          "p": "De ATR helpt hierbij. Dat is de gemiddelde afstand tussen hoog en laag over de laatste candles. In ons lab krijgt een regel zonder eigen stop er een op 2 keer de ATR."
+        },
+        {
+          "play": "donchian"
+        }
+      ]
+    },
+    {
+      "key": "nieuwe_tokens",
+      "title": "Nieuwe tokens en rug pulls",
+      "group": "crypto",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Een rug pull is een zwendel waarbij de makers van een token het geld van de kopers meenemen. Het kleed wordt onder je voeten weggetrokken. Vandaar de naam."
+        },
+        {
+          "h": "Hoe werkt een pool?"
+        },
+        {
+          "p": "Nieuwe tokens worden vaak verhandeld via een pool: een pot met aan de ene kant het token en aan de andere kant bekende crypto. Koop jij, dan stop je bekende crypto in de pot en haal je tokens eruit. Haalt de maker de bekende crypto weg, dan blijft een pot met waardeloze tokens over."
+        },
+        {
+          "example": {
+            "title": "Een pot die leegloopt",
+            "rows": [
+              ["In de pot", "1.000.000 tokens en € 50.000 aan ether"],
+              ["Prijs per token", "€ 0,05"],
+              ["De maker haalt 98% uit de pot", "€ 1.000 aan ether blijft over"],
+              ["Jouw 10.000 tokens stonden op", "€ 500"],
+              ["Alle kopers samen krijgen nu hoogstens", "€ 1.000"]
+            ]
+          }
+        },
+        {
+          "p": "Op de pagina Rug pulls staat een checklist. Eén rode vlag met gewicht 3 is genoeg om weg te blijven."
+        },
+        {
+          "warn": "De checklist kan een token afkeuren. Hij kan er nooit een goedkeuren. Een nette zwendel haalt de meeste punten gewoon."
+        }
+      ]
+    },
+    {
+      "key": "r_en_stop",
+      "title": "Stop en R: rekenen in risico",
+      "group": "risk",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Een stop is de prijs waarop je toegeeft dat je fout zat. Je kiest hem voordat je koopt. Achteraf kies je hem altijd te ver weg."
+        },
+        {
+          "p": "Het verschil tussen je instap en je stop is je risico. Dat noemen we 1R. Verdien je twee keer dat bedrag, dan is dat +2R. Zo kun je trades van verschillende grootte eerlijk vergelijken."
+        },
+        {
+          "example": {
+            "title": "R in getallen",
+            "rows": [
+              ["Instap", "€ 50"],
+              ["Stop", "€ 48"],
+              ["1R per stuk", "€ 2"],
+              ["Verkocht op € 54", "+2R"],
+              ["Verkocht op € 48", "-1R"]
+            ]
+          }
+        },
+        {
+          "h": "Hoe vaak moet je gelijk hebben?"
+        },
+        {
+          "p": "Bij een doel van 2R en een verlies van 1R speel je quitte als je 1 op de 3 keer wint. Dat is zonder kosten. Kosten schuiven die grens omhoog."
+        },
+        {
+          "example": {
+            "title": "Met kosten van 0,55% en een stop op 2%",
+            "rows": [
+              ["Kosten uitgedrukt in R", "0,275R"],
+              ["Winst wordt", "1,725R"],
+              ["Verlies wordt", "1,275R"],
+              ["Zo vaak moet je winnen", "42,5% in plaats van 33,3%"]
+            ]
+          }
+        },
+        {
+          "tool": "rr"
+        },
+        {
+          "warn": "Een stop verder weg zetten omdat hij bijna geraakt wordt, maakt van een klein verlies een groot verlies."
+        }
+      ]
+    },
+    {
+      "key": "positiegrootte",
+      "title": "Hoeveel koop je?",
+      "group": "risk",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "De grootte van je positie volgt uit je risico. Je begint dus bij de vraag: hoeveel euro mag deze trade kosten als hij misgaat?"
+        },
+        {
+          "p": "Veel mensen gebruiken 1% van de rekening of minder. Dat is een gewoonte en geen wet. Bij 1% houd je na tien verliezen achter elkaar nog ongeveer 90% over. Bij 10% is dat nog maar 35%."
+        },
+        {
+          "list": [
+            "Stap 1: rekening keer risico. € 1.000 keer 1% is € 10.",
+            "Stap 2: instap min stop. € 50 min € 48 is € 2 per stuk.",
+            "Stap 3: deel stap 1 door stap 2. € 10 gedeeld door € 2 is 5 stuks.",
+            "Stap 4: 5 stuks keer € 50 is een positie van € 250."
+          ]
+        },
+        {
+          "p": "Je zet dus € 250 in, maar je riskeert € 10. Dat zijn twee verschillende getallen. Haal ze niet door elkaar."
+        },
+        {
+          "tool": "size"
+        },
+        {
+          "p": "De kosten komen er nog bij. Bij 0,55% over € 250 is dat € 1,38. Een verlies kost dan € 11,38. Springt de koers over je stop heen, dan wordt het nog meer."
+        },
+        {
+          "warn": "Ligt je stop heel dichtbij, dan geeft de som een enorme positie. Zet daarom ook een maximum per positie, bijvoorbeeld 25% van je rekening."
+        }
+      ]
+    },
+    {
+      "key": "verlies_terugverdienen",
+      "title": "Waarom verlies zwaarder telt dan winst",
+      "group": "risk",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Verlies je 50%, dan moet je daarna 100% verdienen om terug te zijn. Van € 1.000 blijft € 500 over, en € 500 moet verdubbelen."
+        },
+        {
+          "example": {
+            "title": "Nodig om terug te komen",
+            "rows": [
+              ["Na 10% verlies", "11,1%"],
+              ["Na 20% verlies", "25%"],
+              ["Na 30% verlies", "42,9%"],
+              ["Na 50% verlies", "100%"],
+              ["Na 80% verlies", "400%"]
+            ]
+          }
+        },
+        {
+          "tool": "loss_recovery"
+        },
+        {
+          "p": "De daling van je hoogste stand naar je laagste stand daarna heet drawdown. Het is het getal dat laat zien hoe pijnlijk een strategie onderweg was. Een eindresultaat van +10% klinkt leuk. Stond je halverwege op min 45%, dan had je waarschijnlijk al opgegeven."
+        },
+        {
+          "example": {
+            "title": "In ons eigen lab",
+            "rows": [
+              ["Bollinger-terugkeer op BTC, dagcandles", "5 trades"],
+              ["Eindresultaat na kosten", "-63,3%"],
+              ["Diepste daling", "68,3%"],
+              ["Nodig om die daling goed te maken", "ongeveer 215%"]
+            ]
+          }
+        },
+        {
+          "p": "Daarom letten goede traders eerst op klein verlies en dan pas op winst."
+        },
+        {
+          "play": "bollinger"
+        }
+      ]
+    },
+    {
+      "key": "hefboom",
+      "title": "Hefboom: groter dan je geld",
+      "group": "risk",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Met hefboom handel je met meer geld dan je hebt. De rest is geleend. Bij 5 keer hefboom beweegt je rekening vijf keer zo hard als de koers. Dat geldt naar boven en naar beneden."
+        },
+        {
+          "example": {
+            "title": "€ 200 eigen geld, 5 keer hefboom",
+            "rows": [
+              ["Waarde van je positie", "€ 1.000"],
+              ["Koers stijgt 10%", "+€ 100, dus +50%"],
+              ["Koers daalt 10%", "-€ 100, dus -50%"],
+              ["Koers daalt 20%", "-€ 200, alles weg"]
+            ]
+          }
+        },
+        {
+          "p": "Meestal sluit de aanbieder je positie al eerder. Dat heet liquidatie. Je hebt dan verlies, ook als de koers een uur later weer stijgt."
+        },
+        {
+          "h": "Producten met hefboom"
+        },
+        {
+          "list": [
+            "CFD: een contract met de aanbieder over het verschil in prijs. Je bezit niets.",
+            "Turbo: een product op de beurs met een ingebouwde stop. Raakt de koers die, dan is het voorbij.",
+            "Future en optie: contracten over een latere datum of prijs."
+          ]
+        },
+        {
+          "p": "Voor particulieren in Europa kwam er in 2018 een grens per product. Voor aandelen was dat 5 keer, voor crypto 2 keer. De AFM heeft voor Nederland eigen vaste regels voor CFD's en turbo's. Aanbieders moeten ook vertellen hoeveel procent van hun klanten verliest."
+        },
+        {
+          "warn": "Drie aanbieders in ons overzicht melden op hun eigen website dat 55%, 71% en 74% van hun particuliere klanten verliest op CFD's. Onze Pilot handelt zonder hefboom."
+        }
+      ]
+    },
+    {
+      "key": "verwachting",
+      "title": "Verwachting: het gemiddelde van al je trades",
+      "group": "risk",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Eén trade zegt niets. Het gaat om het gemiddelde over veel trades. Dat heet de verwachting."
+        },
+        {
+          "example": {
+            "title": "Een regel die goed lijkt",
+            "rows": [
+              ["Wint", "40 van de 100 keer, steeds 2R"],
+              ["Verliest", "60 van de 100 keer, steeds 1R"],
+              ["Samen", "80R min 60R is +20R"],
+              ["Per trade, zonder kosten", "+0,20R"],
+              ["Kosten bij een stop op 2%", "-0,275R"],
+              ["Per trade, met kosten", "-0,075R"]
+            ]
+          }
+        },
+        {
+          "p": "Zonder kosten was dit een prima regel. Met kosten verliest hij langzaam. Zo gaat het bij heel veel ideeën."
+        },
+        {
+          "h": "Vaak gelijk hebben is niet genoeg"
+        },
+        {
+          "p": "Een regel die 90 van de 100 keer 1R wint en 10 keer 10R verliest, staat op min 10R. Je voelt je bijna elke dag een winnaar en je verliest toch. Kijk dus nooit alleen naar het percentage winnende trades."
+        }
+      ]
+    },
+    {
+      "key": "toeval_of_bewijs",
+      "title": "Geluk of bewijs?",
+      "group": "risk",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Gooi tien keer een munt op. Zeven keer kop komt best vaak voor. Toch is de munt gewoon eerlijk. Met tien trades is het net zo: je kunt geluk niet van kunnen onderscheiden."
+        },
+        {
+          "list": [
+            "Minder dan 30 trades: ons lab noemt dat te weinig om iets te zeggen.",
+            "De marge: als er staat dat een trade gemiddeld tussen -1% en +2% opleverde, dan kan het echte gemiddelde ook nul of lager zijn.",
+            "Terugkijken: wie genoeg regels probeert op oude koersen, vindt altijd een mooie. Dat heet overfitting. Je hebt dan het verleden uit je hoofd geleerd."
+          ]
+        },
+        {
+          "p": "Daarom test ons lab stap voor stap. De regel wordt afgesteld op een oud stuk en daarna gemeten op een stuk dat hij nog niet kende. Dat heet walk-forward."
+        },
+        {
+          "example": {
+            "title": "De mooiste uitkomst van onze eerste ronde",
+            "rows": [
+              ["Regel", "Entry-regel op ETH, dagcandles, met gesimuleerde shorts"],
+              ["Resultaat na kosten", "+36,2%"],
+              ["Aantal trades", "7"],
+              ["Oordeel", "Geen bewijs"]
+            ]
+          }
+        },
+        {
+          "p": "Zeven trades. Bij 72 tests is er altijd wel een die er zo uitziet. Dat de markt in die tijd hard daalde, hielp de shorts ook nog."
+        },
+        {
+          "warn": "Oude resultaten zeggen weinig over de toekomst. Een goede test sluit slechte ideeën uit. Hij belooft niets over goede."
+        }
+      ]
+    },
+    {
+      "key": "tradingplan",
+      "title": "Je plan op één bladzijde",
+      "group": "mind",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Een tradingplan is een lijst met keuzes die je rustig maakt, zodat je ze niet hoeft te maken als het spannend wordt."
+        },
+        {
+          "list": [
+            "Markt en tijdframe: bijvoorbeeld BTC/EUR op 4 uur.",
+            "Instap: zo precies dat een vriend dezelfde trades zou nemen.",
+            "Uitstap bij winst en bij verlies.",
+            "Risico per trade: bijvoorbeeld 1%.",
+            "Maximaal verlies per dag en per maand.",
+            "Wanneer je niet handelt: vlak voor groot nieuws, als je moe bent, na drie verliezen.",
+            "Wanneer je de regel beoordeelt: bijvoorbeeld na 50 trades. Eerder verander je niets."
+          ]
+        },
+        {
+          "p": "Test je plan met één vraag: kan een computer het uitvoeren? Staat er ergens 'als het er sterk uitziet', dan is het nog geen regel."
+        },
+        {
+          "example": {
+            "title": "Vaag en scherp",
+            "rows": [
+              ["Instap, vaag", "Kopen als de trend omhoog is"],
+              ["Instap, scherp", "Kopen als het slot boven het gemiddelde van 50 candles ligt"],
+              ["Uitstap, vaag", "Verkopen als het genoeg is"],
+              ["Uitstap, scherp", "Verkopen op +2R of op de stop"]
+            ]
+          }
+        },
+        {
+          "play": "inside_bar"
+        }
+      ]
+    },
+    {
+      "key": "logboek",
+      "title": "Een logboek dat je iets leert",
+      "group": "mind",
+      "minutes": 3,
+      "body": [
+        {
+          "p": "Zonder logboek onthoud je je mooiste trades en vergeet je de rest. Schrijf elke trade op, ook de domme."
+        },
+        {
+          "list": [
+            "Datum, markt en regel.",
+            "Instap, stop en doel, genoteerd voordat je instapt.",
+            "Uitkomst in R en de betaalde kosten.",
+            "Volgde je het plan? Ja of nee.",
+            "Eén zin over hoe je je voelde."
+          ]
+        },
+        {
+          "example": {
+            "title": "Vier regels uit een logboek",
+            "rows": [
+              ["Trade 1, plan gevolgd", "-1R"],
+              ["Trade 2, plan gevolgd", "+2R"],
+              ["Trade 3, plan niet gevolgd", "+1R"],
+              ["Trade 4, plan niet gevolgd", "-3R"],
+              ["Alleen volgens plan", "+1R"],
+              ["Alles samen", "-1R"]
+            ]
+          }
+        },
+        {
+          "p": "Kijk elke maand naar twee getallen: het resultaat van de trades volgens plan, en dat van de rest. Bij veel mensen zit het grootste verlies in de rest."
+        },
+        {
+          "p": "De Pilot in dit portaal houdt zijn eigen logboek bij, met een reden bij elke stap. Jouw eigen papieren trades schrijf je zelf op, bijvoorbeeld in een spreadsheet."
+        }
+      ]
+    },
+    {
+      "key": "psychologie",
+      "title": "Je hoofd werkt tegen",
+      "group": "mind",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "Iedereen heeft deze reflexen. Ze horen bij mensen. Ze zijn alleen duur op een beurs."
+        },
+        {
+          "list": [
+            "FOMO, de angst om iets te missen: je koopt omdat de koers al gestegen is.",
+            "Verlies niet willen nemen: zolang je niet verkoopt, voelt het niet echt.",
+            "Wraaktraden: na een verlies meteen groter instappen om het goed te maken.",
+            "Te veel vertrouwen na een paar winsten. Vaak was het gewoon een stijgende markt.",
+            "Alleen zoeken naar nieuws dat je gelijk geeft."
+          ]
+        },
+        {
+          "h": "Reeksen komen altijd"
+        },
+        {
+          "p": "Stel dat je regel 50% van de keren wint. In 100 trades is de kans op minstens één reeks van vijf verliezen op rij ongeveer 81%. Dat is dus normaal. Je regel hoeft niet kapot te zijn."
+        },
+        {
+          "h": "Wat helpt"
+        },
+        {
+          "list": [
+            "Maak je positie zo klein dat je er niet van wakker ligt.",
+            "Leg de stop vast in het systeem, niet in je hoofd.",
+            "Neem na twee verliezen een pauze.",
+            "Spreek met iemand af dat je elkaars logboek leest."
+          ]
+        },
+        {
+          "warn": "Traden kan op gokken gaan lijken: steeds meer inzetten, erover liegen, geld lenen. Herken je dat, stop dan en praat met je huisarts of iemand die je vertrouwt."
+        }
+      ]
+    },
+    {
+      "key": "box3",
+      "title": "Belasting: box 3",
+      "group": "tax",
+      "minutes": 5,
+      "body": [
+        {
+          "p": "In Nederland vallen spaargeld, aandelen en crypto van gewone mensen meestal in box 3. Dat is het deel van je aangifte over bezit. De Belastingdienst kijkt naar wat je op 1 januari had."
+        },
+        {
+          "p": "De eerste laag is vrij. Dat heet het heffingsvrij vermogen. In 2026 is dat € 59.357 per persoon, in 2027 € 60.280. Heb je minder, dan betaal je in box 3 niets. Voor de meeste studenten is dat zo."
+        },
+        {
+          "example": {
+            "title": "€ 80.000 aan aandelen op 1 januari 2026, geen partner",
+            "rows": [
+              ["Heffingsvrij", "€ 59.357"],
+              ["Deel waarover je betaalt", "€ 20.643, dat is 25,8%"],
+              ["Rendement waarmee gerekend wordt: 6% van € 80.000", "€ 4.800"],
+              ["Daarvan 25,8%", "ongeveer € 1.239"],
+              ["Belasting: 36%", "ongeveer € 446"]
+            ]
+          }
+        },
+        {
+          "p": "Die 6% is een aanname voor 2026. Voor 2027 is het 6,38%. Was je echte rendement lager, dan kun je dat doorgeven. Er geldt dan geen heffingsvrij deel."
+        },
+        {
+          "h": "Er komt een nieuw stelsel"
+        },
+        {
+          "p": "Het parlement heeft in 2026 een nieuwe wet aangenomen. Het plan is dat je vanaf 1 januari 2029 belasting betaalt over wat je echt verdiende. Volg de Rijksoverheid voor de details."
+        },
+        {
+          "warn": "Wie heel veel tijd en kennis in handelen steekt, kan in een andere box terechtkomen. Een rechter besliste in 2025 over een dagtrader dat het in zijn geval box 3 was. Dit is algemene uitleg. Vraag het bij twijfel aan de Belastingdienst of een belastingadviseur."
+        }
+      ]
+    },
+    {
+      "key": "aangifte_en_toeslagen",
+      "title": "Bewaren, aangeven en toeslagen",
+      "group": "tax",
+      "minutes": 4,
+      "body": [
+        {
+          "p": "Crypto geef je op als overige bezitting, met de waarde op 1 januari. Gebruik de koers van het platform waar je handelt. Ook crypto in je eigen wallet telt mee."
+        },
+        {
+          "list": [
+            "Maak elk jaar op 1 januari een overzicht van al je rekeningen en wallets.",
+            "Bewaar je jaaroverzicht van broker en beurs.",
+            "Bewaar een lijst van al je trades. Bij een beurs die stopt, kun je er later niet meer bij.",
+            "Schrijf op hoeveel je hebt gestort en opgenomen."
+          ]
+        },
+        {
+          "h": "Let op je toeslagen"
+        },
+        {
+          "p": "Voor toeslagen telt je vermogen ook. Beleggingen en crypto horen daarbij. Kom je boven de grens, dan vervalt de toeslag."
+        },
+        {
+          "example": {
+            "title": "Grenzen op 1 januari 2027, zonder toeslagpartner",
+            "rows": [
+              ["Huurtoeslag", "€ 39.480"],
+              ["Zorgtoeslag", "€ 119.122"]
+            ]
+          }
+        },
+        {
+          "p": "De grens voor zorgtoeslag gaat flink omlaag. In 2026 was hij nog € 146.011."
+        },
+        {
+          "warn": "Winst op papier telt voor de waarde op 1 januari gewoon mee, ook als je nog niets hebt verkocht. Daalt de koers in februari, dan verandert dat niets aan je peildatum."
+        }
+      ]
+    }
+  ]
+}

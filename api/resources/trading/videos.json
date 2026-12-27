@@ -1,0 +1,239 @@
+{
+  "checked_at": "2026-12-26",
+  "items": [
+    {
+      "id": "_htPF65hF68",
+      "title": "Beleggen voor Beginners Afl.1: Beleggen uitgelegd #Beursspel2021",
+      "channel": "RTL Z",
+      "topic": "basics",
+      "language": "nl",
+      "why": "Minder dan drie minuten en in gewone taal. Goed als allereerste video.",
+      "watch_for": "Hij hoorde bij een beursspel uit 2021. Zo'n spel duurt kort en beloont grote gokken. Dat is iets anders dan beleggen."
+    },
+    {
+      "id": "ihBvGnYubtg",
+      "title": "Beginnen met beleggen? Volg deze 6 slimme stappen!",
+      "channel": "Consumentenbond",
+      "topic": "basics",
+      "language": "nl",
+      "why": "Begint bij je doel en hoelang je het geld kunt missen, en pas daarna bij producten.",
+      "watch_for": "Schrijf op wat jouw antwoord is op stap 1 en 2 voordat je verder kijkt."
+    },
+    {
+      "id": "p7HKvqRI_Bo",
+      "title": "How does the stock market work? - Oliver Elfenbaum",
+      "channel": "TED-Ed",
+      "topic": "basics",
+      "language": "en",
+      "why": "Tekenfilm van ruim vier minuten over waar de beurs vandaan komt. Begint bij de VOC.",
+      "watch_for": "Let op waarom een bedrijf aandelen verkoopt. Daarna gaat het geld van trader naar trader, en niet meer naar het bedrijf."
+    },
+    {
+      "id": "Tiyystl8x40",
+      "title": "Understanding Market, Limit, and Stop Orders",
+      "channel": "Charles Schwab",
+      "topic": "basics",
+      "language": "en",
+      "why": "Legt de drie belangrijkste soorten orders uit in vijf minuten.",
+      "watch_for": "Schwab is een Amerikaanse broker en verdient aan klanten. Let op wat er met een stop-order gebeurt als de koers een sprong maakt."
+    },
+    {
+      "id": "BbsvIVjiVNY",
+      "title": "How to Read a Stock Chart",
+      "channel": "Charles Schwab",
+      "topic": "candles",
+      "language": "en",
+      "why": "Korte uitleg over het lezen van een koersgrafiek.",
+      "watch_for": "Kijk welke dingen een feit zijn (de prijs was hier) en welke een mening (dus gaat hij omhoog)."
+    },
+    {
+      "id": "712La2wEBUA",
+      "title": "Candlestick Patterns | What is a Hammer #1",
+      "channel": "Trader Talks: Schwab Coaching Webcasts",
+      "topic": "candles",
+      "language": "en",
+      "why": "Eén patroon, de hamer, rustig uitgelegd in vijf minuten.",
+      "watch_for": "Er wordt verteld wat het patroon zou betekenen. Vraag jezelf af hoe vaak het fout ging. Dat hoor je bijna nooit in dit soort video's."
+    },
+    {
+      "id": "IvvUbh-cnX4",
+      "title": "Stock Trading: Moving Averages",
+      "channel": "Charles Schwab",
+      "topic": "strategies",
+      "language": "en",
+      "why": "Over gemiddelden, de basis van onze regel EMA-trend. Ook de nadelen komen langs.",
+      "watch_for": "Een gemiddelde loopt altijd achter. Zoek in de voorbeelden waar de regel te laat was."
+    },
+    {
+      "id": "UD92QBqA8Eo",
+      "title": "\"Optimizing Trading Strategies without Overfitting\" by Dr. Ernest Chan - QuantCon 2018",
+      "channel": "Quantopian",
+      "topic": "strategies",
+      "language": "en",
+      "why": "Een lezing over het grootste probleem bij testen: te weinig trades om iets te bewijzen. Moeilijk, 46 minuten.",
+      "watch_for": "Je hoeft de wiskunde niet te volgen. Luister naar waarom een mooie uitkomst op oude koersen zo weinig zegt."
+    },
+    {
+      "id": "qhHOmZVAqBE",
+      "title": "The Truth About Day Trading",
+      "channel": "Ben Felix",
+      "topic": "risk",
+      "language": "en",
+      "why": "Een kritische video over dagtraden, met onderzoek als basis.",
+      "watch_for": "De maker werkt bij een vermogensbeheerder en heeft dus belang bij langzaam beleggen. Zoek de onderzoeken die hij noemt zelf op."
+    },
+    {
+      "id": "NkSmgCmYNrM",
+      "title": "Position Sizing & Risk Management - Stock Trading Strategies",
+      "channel": "The Organic Chemistry Tutor",
+      "topic": "risk",
+      "language": "en",
+      "why": "Rekent stap voor stap voor hoe groot je positie mag zijn.",
+      "watch_for": "Reken mee met de rekenhulp in onze les over positiegrootte. Tel daarna de kosten erbij."
+    },
+    {
+      "id": "chSHqogx2CI",
+      "title": "11. Behavioral Finance and the Role of Psychology",
+      "channel": "YaleCourses",
+      "topic": "risk",
+      "language": "en",
+      "why": "Een heel college van Nobelprijswinnaar Robert Shiller over waarom mensen met geld rare keuzes maken.",
+      "watch_for": "Duurt 78 minuten. Schrijf één fout op die je bij jezelf herkent."
+    },
+    {
+      "id": "BuNQfTkvw4k",
+      "title": "Hoe word ik rijk van aandelen?",
+      "channel": "Universiteit van Nederland",
+      "topic": "stocks",
+      "language": "nl",
+      "why": "Hoogleraar Patrick Verwijmeren legt in een kwartier uit hoe aandelen en risico bij elkaar horen.",
+      "watch_for": "Rijk worden in de titel trekt kijkers. Schrijf op welke risico's hij noemt."
+    },
+    {
+      "id": "S__eSqTlb5w",
+      "title": "(4/5) Wie is er beter in beleggen: een geblinddoekte aap of een mens?",
+      "channel": "Universiteit van Nederland",
+      "topic": "stocks",
+      "language": "nl",
+      "why": "Hoogleraar Mathijs van Dijk onderzoekt of experts het echt beter doen dan toeval.",
+      "watch_for": "Denk aan ons lab: ook daar moet een regel eerst beter zijn dan niets doen."
+    },
+    {
+      "id": "98qfFzqDKR8",
+      "title": "What it means to buy a company's stock | Stocks and bonds | Finance & Capital Markets | Khan Academy",
+      "channel": "Khan Academy",
+      "topic": "stocks",
+      "language": "en",
+      "why": "Rustige uitleg op een schoolbord over wat je bezit als je een aandeel koopt.",
+      "watch_for": "Vergelijk dit met een aandelen-token. Wat krijg je bij een token niet?"
+    },
+    {
+      "id": "jAOtWm_WZiE",
+      "title": "Basic shorting | Stocks and bonds | Finance & Capital Markets | Khan Academy",
+      "channel": "Khan Academy",
+      "topic": "stocks",
+      "language": "en",
+      "why": "Legt short gaan uit in drie en een halve minuut.",
+      "watch_for": "Zoek het punt waar het verlies geen bovengrens meer heeft."
+    },
+    {
+      "id": "i8F9Jl15L-A",
+      "title": "Flitshandel | Zondag met Lubach (S11)",
+      "channel": "De Avondshow met Arjen Lubach | VPRO",
+      "topic": "stocks",
+      "language": "nl",
+      "why": "Laat zien tegen wie een dagtrader het opneemt: bedrijven die in een fractie van een seconde handelen.",
+      "watch_for": "Het is satire en geeft een mening. Let op hoeveel sneller deze bedrijven zijn dan jij."
+    },
+    {
+      "id": "SSo_EIwHSd4",
+      "title": "How does a blockchain work - Simply Explained",
+      "channel": "Simply Explained",
+      "topic": "crypto",
+      "language": "en",
+      "why": "De blockchain in zes minuten en in simpel Engels.",
+      "watch_for": "Vraag je af wat er verandert als één partij toch de baas is."
+    },
+    {
+      "id": "bBC-nXj3Ng4",
+      "title": "But how does bitcoin actually work?",
+      "channel": "3Blue1Brown",
+      "topic": "crypto",
+      "language": "en",
+      "why": "Bouwt bitcoin stap voor stap op, met mooie tekeningen. Voor wie het echt wil snappen.",
+      "watch_for": "Dit gaat over de techniek. Het zegt niets over de prijs."
+    },
+    {
+      "id": "EH6vE97qIP4",
+      "title": "1. Introduction for 15.S12 Blockchain and Money, Fall 2018",
+      "channel": "MIT OpenCourseWare",
+      "topic": "crypto",
+      "language": "en",
+      "why": "Het eerste college van een gratis vak aan de universiteit MIT.",
+      "watch_for": "Opgenomen in 2018. Koersen en regels zijn veranderd, de basis niet."
+    },
+    {
+      "id": "EW8XtAKi9TU",
+      "title": "MAKKELIJK RIJK of al je geld KWIJT? | De waarheid over CRYPTO",
+      "channel": "NOS Stories",
+      "topic": "crypto",
+      "language": "nl",
+      "why": "Jongeren vertellen over winst en verlies met crypto.",
+      "watch_for": "Uit 2021. Wie wint, vertelt het graag. Wie verliest, zwijgt vaker."
+    },
+    {
+      "id": "opqaJnSaRhY",
+      "title": "Fraude met nep-beleggingen: zo gaan oplichters te werk",
+      "channel": "AutoriteitFM",
+      "topic": "scams",
+      "language": "nl",
+      "why": "Een halve minuut van de toezichthouder zelf.",
+      "watch_for": "Onthoud één ding: eerst de aanbieder controleren, dan pas verder praten."
+    },
+    {
+      "id": "_EdF1zyOvyE",
+      "title": "Een belegging die te mooi lijkt om waar te zijn? (Dat is het waarschijnlijk ook)",
+      "channel": "AutoriteitFM",
+      "topic": "scams",
+      "language": "nl",
+      "why": "Over nepadvertenties met bekende Nederlanders, en wat je eraan doet.",
+      "watch_for": "Sinds 2020 zijn nepvideo's veel echter geworden. Vertrouw een gezicht dus nog minder."
+    },
+    {
+      "id": "kbMhu4qVyV8",
+      "title": "Tonnen kwijt door geraffineerde truc met beleggingen",
+      "channel": "Radar AVROTROS",
+      "topic": "scams",
+      "language": "nl",
+      "why": "Een man belegt een jaar lang via een nepplatform. Zijn scherm liet steeds winst zien.",
+      "watch_for": "Let op de rol van de vriendelijke adviseur, en op het gebruik van een echte beurs als tussenstap."
+    },
+    {
+      "id": "dOZfAERPpg0",
+      "title": "Alex is ALLES kwijt door FRAUDE met CRYPTO",
+      "channel": "Omroep Gelderland",
+      "topic": "scams",
+      "language": "nl",
+      "why": "Het verhaal van een slachtoffer, in een uitzending over misdaad op internet.",
+      "watch_for": "Kijk op welk moment iemand had kunnen stoppen. Dat is makkelijker te zien achteraf."
+    },
+    {
+      "id": "ehDvr5vVGPg",
+      "title": "I Joined a Pump and Dump Scheme So You Don't Have To",
+      "channel": "Coffeezilla",
+      "topic": "scams",
+      "language": "en",
+      "why": "Een onderzoeker doet mee in groepen die samen een munt opjagen en laat zien wie eraan verdient.",
+      "watch_for": "Let op de tijd tussen het signaal en de top van de koers."
+    },
+    {
+      "id": "MJ_rs47qCvs",
+      "title": "De kunst van online rijk worden",
+      "channel": "NOS+",
+      "topic": "crypto",
+      "language": "nl",
+      "why": "Legt uit wat een NFT is en waarom mensen er zoveel voor betaalden.",
+      "watch_for": "Uit juni 2021, midden in de hype. Bedenk zelf wat er daarna gebeurde."
+    }
+  ]
+}

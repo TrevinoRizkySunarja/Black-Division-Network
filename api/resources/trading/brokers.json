@@ -1,0 +1,302 @@
+{
+  "checked_at": "2026-12-26",
+  "note": "Dit zijn voorbeelden op alfabetische volgorde. Het is geen ranglijst en geen aanbeveling, en wij krijgen er niets voor. Kosten en vergunningen veranderen: kijk zelf bij de aanbieder en in het register voordat je iets doet.",
+  "items": [
+    {
+      "key": "bitvavo",
+      "name": "Bitvavo",
+      "type": "crypto",
+      "country": "Nederland",
+      "supervision": "AFM, met een vergunning onder de Europese cryptoregels (MiCA). In het register sinds juni 2025.",
+      "register_url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica",
+      "products": ["Crypto", "Margin trading (met geleend geld)"],
+      "costs": "Bij weinig handel 0,25% als je direct koopt (taker) en 0,15% als je order wacht (maker), voor paren in euro. Daar komt de spread bij.",
+      "demo": null,
+      "api_test": "Er is een koppeling voor programmeurs. Een aparte testomgeving hebben wij niet gevonden.",
+      "watch": "De margin trading valt volgens Bitvavo zelf buiten de Europese cryptoregels. Je handelt dan met geleend geld en met minder bescherming.",
+      "sources": [
+        {
+          "title": "Tarieven van Bitvavo",
+          "url": "https://bitvavo.com/nl/fees"
+        },
+        {
+          "title": "Margin trading bij Bitvavo",
+          "url": "https://bitvavo.com/nl/margin-trading"
+        },
+        {
+          "title": "Documentatie van de koppeling",
+          "url": "https://docs.bitvavo.com/docs/get-started/"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "bux",
+      "name": "BUX",
+      "type": "broker",
+      "country": "Nederland",
+      "supervision": "AFM. BUX is onderdeel van ABN AMRO.",
+      "register_url": "https://www.afm.nl/nl-nl/sector/registers/vergunningenregisters/beleggingsondernemingen",
+      "products": ["Aandelen", "ETF's"],
+      "costs": "Pakket Basic: geen maandbedrag, wel 0,20% per jaar, en tot € 3,99 per order. Voor Amerikaanse aandelen komt er 0,75% bij. Er zijn ook pakketten van € 2,99 en € 7,99 per maand.",
+      "demo": null,
+      "api_test": null,
+      "watch": "De 0,75% voor Amerikaanse aandelen komt boven op de orderkosten. Op een order van € 1.000 is dat € 7,50.",
+      "sources": [
+        {
+          "title": "Tarieven van BUX",
+          "url": "https://bux.com/nl/tarieven/"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "coinbase",
+      "name": "Coinbase",
+      "type": "crypto",
+      "country": "Luxemburg",
+      "supervision": "De Luxemburgse toezichthouder CSSF, met een vergunning onder de Europese cryptoregels (MiCA). In het register sinds juni 2025.",
+      "register_url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica",
+      "products": [
+        "Crypto"
+      ],
+      "costs": "Hangt af van hoeveel je handelt en of je order wacht of direct wordt uitgevoerd. Je ziet het bedrag voordat je de order bevestigt.",
+      "demo": null,
+      "api_test": "Er is een testomgeving voor programmeurs. Die geeft vaste antwoorden terug en doet geen echte markt na.",
+      "watch": "De gewone koopknop en de uitgebreide handelsomgeving zijn verschillende schermen met eigen kosten. Vergelijk ze voordat je iets doet.",
+      "sources": [
+        {
+          "title": "Kosten van Advanced Trade",
+          "url": "https://help.coinbase.com/en/coinbase/trading-and-funding/advanced-trade/advanced-trade-fees"
+        },
+        {
+          "title": "Testomgeving voor de koppeling",
+          "url": "https://docs.cdp.coinbase.com/coinbase-app/advanced-trade-apis/sandbox"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "degiro",
+      "name": "DEGIRO",
+      "type": "broker",
+      "country": "Duitsland, met een kantoor in Nederland",
+      "supervision": "De Duitse BaFin is de hoofdtoezichthouder. DEGIRO hoort bij flatexDEGIRO Bank. In Nederland kijken ook de AFM en DNB mee.",
+      "register_url": "https://www.afm.nl/nl-nl/sector/registers",
+      "products": [
+        "Aandelen",
+        "ETF's",
+        "Opties",
+        "Obligaties",
+        "Crypto"
+      ],
+      "costs": "Aandeel in Amsterdam: € 2 plus € 1 verwerking. Amerikaans aandeel: € 1 plus € 1. Omwisselen van valuta: 0,25%. Crypto: 0,29%. Per buitenlandse beurs hoogstens € 2,50 per jaar. Prijslijst van 1 oktober 2025.",
+      "demo": null,
+      "api_test": "Nee. DEGIRO biedt geen koppeling voor eigen programma's.",
+      "watch": "Bij kleine orders tellen vaste kosten zwaar: € 3 op € 100 is 3%.",
+      "sources": [
+        {
+          "title": "Tarieven van DEGIRO",
+          "url": "https://www.degiro.nl/tarieven"
+        },
+        {
+          "title": "DEGIRO over een API",
+          "url": "https://www.degiro.nl/helpdesk/handelsplatform/biedt-degiro-een-api-aan"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "etoro",
+      "name": "eToro",
+      "type": "broker",
+      "country": "Cyprus",
+      "supervision": "De Cypriotische toezichthouder CySEC, vergunning 109/10. Ook gemeld in het register van de AFM. Voor crypto een MiCA-vergunning sinds januari 2025.",
+      "register_url": "https://www.afm.nl/nl-nl/sector/registers/vergunningenregisters/beleggingsondernemingen",
+      "products": [
+        "Aandelen",
+        "ETF's",
+        "Crypto",
+        "CFD's",
+        "Copytrading"
+      ],
+      "costs": "Aandelen: $ 1 tot $ 2 per kant. Opnemen is gratis of kost $ 5, afhankelijk van je rekening. Bij CFD's zitten de kosten in de spread en in kosten per nacht.",
+      "demo": "Ja, met $ 100.000 aan nepgeld.",
+      "api_test": "Ja, de koppeling kent een aparte stand voor de demorekening.",
+      "watch": "55% van de particuliere klanten verliest hier geld op CFD's. Dat staat op hun eigen website. Kijk bij elke order of je het echte aandeel koopt of een CFD.",
+      "sources": [
+        {
+          "title": "Kosten van eToro",
+          "url": "https://www.etoro.com/nl/trading/fees/"
+        },
+        {
+          "title": "Demorekening",
+          "url": "https://www.etoro.com/nl/trading/demo-account/"
+        },
+        {
+          "title": "Koppeling voor programmeurs",
+          "url": "https://api-portal.etoro.com/"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "ibkr",
+      "name": "Interactive Brokers",
+      "type": "broker",
+      "country": "Ierland",
+      "supervision": "De centrale bank van Ierland, nummer C423427. Ook gemeld in het register van de AFM.",
+      "register_url": "https://www.afm.nl/nl-nl/sector/registers/vergunningenregisters/beleggingsondernemingen",
+      "products": [
+        "Aandelen",
+        "ETF's",
+        "Opties",
+        "Futures",
+        "Obligaties",
+        "Valuta"
+      ],
+      "costs": "Er zijn twee soorten tarieven. Voor aandelen in West-Europa noemt de prijslijst 0,05% per order, met een minimum van € 1,25 of € 3. Kijk zelf na wat voor Amsterdam geldt.",
+      "demo": "Ja, een papieren rekening. Je hebt daar wel eerst een gewone rekening voor nodig.",
+      "api_test": "Ja, de koppeling werkt ook met de papieren rekening.",
+      "watch": "Gemaakt voor mensen die veel handelen. Het programma is ingewikkeld en je kunt er producten kopen waarbij je meer risico loopt dan je inleg doet vermoeden.",
+      "sources": [
+        {
+          "title": "Tarieven voor aandelen",
+          "url": "https://www.interactivebrokers.ie/en/pricing/commissions-stocks.php"
+        },
+        {
+          "title": "Papieren rekening",
+          "url": "https://www.ibkrguides.com/clientportal/papertradingaccount.htm"
+        },
+        {
+          "title": "Koppeling voor programmeurs",
+          "url": "https://www.interactivebrokers.com/docs/"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "ig",
+      "name": "IG",
+      "type": "cfd",
+      "country": "Duitsland",
+      "supervision": "De Duitse BaFin en de Bundesbank. Ook gemeld in het register van de AFM.",
+      "register_url": "https://www.afm.nl/nl-nl/sector/registers/vergunningenregisters/beleggingsondernemingen",
+      "products": [
+        "CFD's",
+        "Turbo's",
+        "Opties"
+      ],
+      "costs": "De kosten zitten vooral in de spread en in kosten per nacht. IG noemt een spread vanaf 0,6 punt op grote valutaparen en vanaf 0,8 punt op grote indices.",
+      "demo": "Ja, met € 10.000 aan nepgeld.",
+      "api_test": "Er is een koppeling voor programmeurs. Kijk in de documentatie wat er met een demorekening kan.",
+      "watch": "CFD's zijn ingewikkeld en je kunt er door de hefboom snel geld mee verliezen. Bij IG verliest 74% van de particuliere klanten geld op CFD's, volgens hun eigen website.",
+      "sources": [
+        {
+          "title": "IG Nederland",
+          "url": "https://www.ig.com/nl"
+        },
+        {
+          "title": "Kosten van IG",
+          "url": "https://www.ig.com/nl/tarieven"
+        },
+        {
+          "title": "Demorekening",
+          "url": "https://www.ig.com/nl/demo-rekening"
+        },
+        {
+          "title": "Koppeling voor programmeurs",
+          "url": "https://labs.ig.com/"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "kraken",
+      "name": "Kraken",
+      "type": "crypto",
+      "country": "Ierland",
+      "supervision": "De centrale bank van Ierland, met een vergunning onder de Europese cryptoregels (MiCA). In het register sinds juni 2025.",
+      "register_url": "https://www.esma.europa.eu/esmas-activities/digital-finance-and-innovation/markets-crypto-assets-regulation-mica",
+      "products": [
+        "Crypto",
+        "Aandelen-tokens",
+        "Futures"
+      ],
+      "costs": "Tot 0,80% per kant als je weinig handelt en direct koopt. Het tarief daalt als je meer handelt en verschilt per paar.",
+      "demo": null,
+      "api_test": "Alleen voor futures is er een demo-omgeving. De openbare koersen zijn zonder rekening op te vragen.",
+      "watch": "Ons lab gebruikt de openbare koersen van Kraken. Dat is een technische keuze en geen aanbeveling. Ons lab rekent met 0,25% per kant; bij Kraken kan het dus meer zijn. De aandelen-tokens komen van een andere tak van het bedrijf en zijn geen aandelen.",
+      "sources": [
+        {
+          "title": "Hoe de kosten werken",
+          "url": "https://support.kraken.com/articles/201893638-how-trading-fees-work-on-kraken"
+        },
+        {
+          "title": "Aandelen-tokens",
+          "url": "https://eu.kraken.com/xstocks"
+        },
+        {
+          "title": "Demo voor futures",
+          "url": "https://support.kraken.com/articles/360024809011"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    },
+    {
+      "key": "saxo",
+      "name": "Saxo",
+      "type": "broker",
+      "country": "Denemarken, met een kantoor in Nederland",
+      "supervision": "Deense bankvergunning. Ook gemeld in het register van de AFM.",
+      "register_url": "https://www.afm.nl/nl-nl/sector/registers/vergunningenregisters/beleggingsondernemingen",
+      "products": [
+        "Aandelen",
+        "ETF's",
+        "Obligaties",
+        "Opties",
+        "Futures",
+        "Turbo's",
+        "CFD's"
+      ],
+      "costs": "Laagste niveau: 0,08% per order, met minimaal € 2 in Amsterdam en minimaal $ 1 in Amerika. Opties € 0,75 per contract. Servicekosten 0,01% per maand, hoogstens € 40, die je volgens Saxo terugkrijgt als tegoed.",
+      "demo": "Ja, met $ 100.000 aan nepgeld.",
+      "api_test": "Ja, programmeurs krijgen een aparte simulatieomgeving.",
+      "watch": "Er staan ook producten met hefboom tussen. Op CFD's verliest hier 71% van de particuliere klanten, volgens hun eigen website.",
+      "sources": [
+        {
+          "title": "Rekeningen en tarieven",
+          "url": "https://www.home.saxo/nl-nl/accounts/account-levels"
+        },
+        {
+          "title": "Producten en waarschuwingen",
+          "url": "https://www.home.saxo/nl-nl/products"
+        },
+        {
+          "title": "Simulatieomgeving",
+          "url": "https://www.developer.saxo/openapi/learn/environments"
+        }
+      ],
+      "checked_at": "2026-12-26"
+    }
+  ],
+  "choose": [
+    "Staat de precieze naam in het register van de AFM, of in het Europese register voor crypto? Zoek zelf, via de site van de toezichthouder.",
+    "Hoeveel kost één keer kopen en verkopen van jouw bedrag, met spread en omwisselkosten erbij? Reken het uit in procenten.",
+    "Wat koop je: het echte aandeel, een token of een CFD?",
+    "Is er een demorekening? Begin daar.",
+    "Hoe neem je geld op, hoelang duurt het en wat kost het?",
+    "Waar bewaart de aanbieder jouw geld en stukken als hij zelf failliet gaat?",
+    "Kun je je trades als bestand ophalen? Dat heb je nodig voor je logboek en je aangifte.",
+    "Kun je in gewone taal en op werkdagen iemand bereiken?"
+  ],
+  "fake": [
+    "Je kunt de naam niet vinden op checkjeaanbieder.nl, of er staat een waarschuwing.",
+    "De website lijkt op een bekende aanbieder, maar het adres is net anders. Oplichters gebruiken ook echte vergunningsnummers van anderen.",
+    "Iemand belt je en wil je computer overnemen om te helpen met de rekening.",
+    "Je moet storten naar een rekening van een persoon of een bedrijf met een andere naam.",
+    "Vaste winst, een bonus als je vandaag nog stort, of een persoonlijke adviseur die blijft aandringen.",
+    "Opnemen kan pas nadat je belasting of kosten hebt betaald.",
+    "Een bekende Nederlander maakt er reclame voor. Zulke filmpjes zijn vaak nep."
+  ]
+}

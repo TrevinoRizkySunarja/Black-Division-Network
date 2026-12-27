@@ -1,0 +1,264 @@
+{
+  "checked_at": "2026-12-26",
+  "types": [
+    {
+      "key": "pool_leeg",
+      "name": "De pot leeghalen",
+      "how": "Een nieuw token wordt verhandeld via een pot met tokens en bekende crypto. Kopers vullen de pot. De makers halen de bekende crypto eruit en verdwijnen.",
+      "signs": [
+        "De pot is niet op slot gezet, of maar voor een paar dagen.",
+        "De koers zakt in een paar minuten naar bijna nul.",
+        "De website en de groepschat zijn daarna weg."
+      ]
+    },
+    {
+      "key": "honeypot",
+      "name": "Honeypot",
+      "how": "In de code van het token staat dat alleen de maker mag verkopen. Jij kunt wel kopen. De grafiek stijgt daardoor prachtig: niemand kan eruit.",
+      "signs": [
+        "Je ziet alleen aankopen en bijna geen verkopen.",
+        "Een verkoop mislukt steeds met een vage foutmelding.",
+        "Men zegt dat je eerst nog een ander token moet kopen om te mogen verkopen."
+      ]
+    },
+    {
+      "key": "bijdrukken",
+      "name": "Eindeloos bijdrukken",
+      "how": "De maker houdt het recht om nieuwe tokens te maken. Hij drukt er miljoenen bij en verkoopt die. Jouw stukje wordt steeds minder waard.",
+      "signs": [
+        "Het recht om tokens te maken staat nog open. In het Engels: mint.",
+        "Het totale aantal tokens groeit zonder uitleg.",
+        "Een onbekend adres krijgt opeens een groot aantal tokens."
+      ]
+    },
+    {
+      "key": "grote_houders",
+      "name": "De makers dumpen",
+      "how": "De makers en hun vrienden hebben bijna alles. Ze praten de koers omhoog en verkopen dan tegelijk.",
+      "signs": [
+        "Tien adressen hebben samen meer dan de helft.",
+        "Veel nieuwe adressen kregen hun crypto van dezelfde bron.",
+        "Bekende mensen maken reclame zonder te zeggen dat ze betaald zijn."
+      ]
+    },
+    {
+      "key": "pump_dump",
+      "name": "Pump en dump",
+      "how": "Een groep koopt samen een kleine munt en roept daarna iedereen op om in te stappen. Wie de groep leidt, had al eerder gekocht en verkoopt aan de rest.",
+      "signs": [
+        "Een chatgroep belooft een geheim signaal op een vast tijdstip.",
+        "De munt is klein en stijgt zonder nieuws.",
+        "Betalende leden krijgen het signaal eerder."
+      ]
+    },
+    {
+      "key": "project_stopt",
+      "name": "Het project wordt verlaten",
+      "how": "Er is een plan beloofd: een spel, een club, een plaatjesreeks. Na de verkoop gebeurt er niets meer. Het geld is al weg.",
+      "signs": [
+        "Veel beloftes, geen werkend product.",
+        "Het team is anoniem.",
+        "Vragen in de groep worden gewist."
+      ]
+    },
+    {
+      "key": "nep_platform",
+      "name": "Het nepplatform",
+      "how": "Er is helemaal geen handel. Je stort op een website die winst laat zien. Opnemen lukt niet, of alleen als je eerst belasting of kosten betaalt.",
+      "signs": [
+        "Iemand die je online leerde kennen, stuurt je de link.",
+        "Een klein bedrag opnemen lukt wel, een groot bedrag niet.",
+        "Je moet betalen om je eigen geld te krijgen."
+      ]
+    },
+    {
+      "key": "beurs_dicht",
+      "name": "De beurs gaat op slot",
+      "how": "Een handelsplaats bewaart het geld van klanten en stopt opeens met uitbetalen. Bij een eerlijke beurs is dat een faillissement. Bij een oneerlijke is het geld gestolen.",
+      "signs": [
+        "Geen vergunning, of een vergunning uit een land dat niets controleert.",
+        "Een hoge vaste rente op je tegoed.",
+        "Opnames duren steeds langer."
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "key": "lock",
+      "question": "Is de pot met geld voor lange tijd op slot gezet?",
+      "why": "Zonder slot kan de maker de pot op elk moment leeghalen. Een slot van een paar dagen helpt niet.",
+      "where": "Zoek het adres van de pot in een blockchain-verkenner, zoals Etherscan, en kijk wie de pooltokens heeft. Vertrouw niet op een plaatje op de website.",
+      "weight": 3,
+      "bad": "no"
+    },
+    {
+      "key": "mint",
+      "question": "Kan de maker nog nieuwe tokens maken?",
+      "why": "Dan kan hij jouw deel eindeloos kleiner maken.",
+      "where": "Op de contractpagina in de verkenner, of in een tokenscanner. Zoek naar mint en naar owner.",
+      "weight": 3,
+      "bad": "yes"
+    },
+    {
+      "key": "honeypot",
+      "question": "Laten verschillende gewone adressen zien dat verkopen lukt?",
+      "why": "Kun je wel kopen en niet verkopen, dan is het een honeypot.",
+      "where": "Bekijk de laatste verkopen in de verkenner. Een scanner zoals honeypot.is doet een proefverkoop na. Die site zegt er zelf bij dat dit geen garantie is.",
+      "weight": 3,
+      "bad": "no"
+    },
+    {
+      "key": "top10",
+      "question": "Hebben de tien grootste adressen samen meer dan 30%?",
+      "why": "Zij kunnen de prijs in één keer laten instorten. Die 30% is een vuistregel, geen wet.",
+      "where": "Tabblad holders in de verkenner. Haal de pot zelf en adressen van bekende beurzen eraf.",
+      "weight": 2,
+      "bad": "yes"
+    },
+    {
+      "key": "team",
+      "question": "Is bekend wie erachter zit, met een verleden dat je kunt controleren?",
+      "why": "Een anoniem team kan verdwijnen zonder gevolgen.",
+      "where": "Zoek namen op LinkedIn en in het handelsregister. Controleer foto's met een omgekeerde zoekopdracht.",
+      "weight": 2,
+      "bad": "no"
+    },
+    {
+      "key": "audit",
+      "question": "Is de code nagekeken door een bekende partij, en staat het rapport op de site van die partij?",
+      "why": "Een audit is een controle van de code. Een logo op een website is snel geplakt.",
+      "where": "Ga zelf naar de site van de auditor en zoek het rapport daar. Kijk of het contractadres klopt.",
+      "weight": 1,
+      "bad": "no"
+    },
+    {
+      "key": "verified",
+      "question": "Is de broncode van het contract openbaar?",
+      "why": "Zonder leesbare code kan niemand controleren wat het token doet.",
+      "where": "In de verkenner staat bij het contract of de code is geverifieerd.",
+      "weight": 2,
+      "bad": "no"
+    },
+    {
+      "key": "tax",
+      "question": "Vraagt het token meer dan 5% bij kopen of verkopen?",
+      "why": "Sommige tokens houden een deel in. De maker kan dat soms later op 100% zetten. Ook die 5% is een vuistregel.",
+      "where": "Een tokenscanner. Of zoek in de verkenner een verkoop op en kijk hoeveel die persoon overhield.",
+      "weight": 2,
+      "bad": "yes"
+    },
+    {
+      "key": "promise",
+      "question": "Belooft iemand vaste of gegarandeerde winst?",
+      "why": "Niemand kan dat beloven. Het is het duidelijkste teken van oplichting.",
+      "where": "Website, advertenties, berichten in de groep.",
+      "weight": 3,
+      "bad": "yes"
+    },
+    {
+      "key": "haste",
+      "question": "Moet je snel beslissen, met een aftelklok of laatste plekken?",
+      "why": "Haast voorkomt dat je nadenkt of iemand om raad vraagt.",
+      "where": "De berichten die je krijgt.",
+      "weight": 2,
+      "bad": "yes"
+    },
+    {
+      "key": "stranger",
+      "question": "Kwam de tip van iemand die je alleen online kent?",
+      "why": "Veel oplichting begint met een vriendelijk praatje dat weken duurt.",
+      "where": "Denk terug: wie noemde het als eerste?",
+      "weight": 3,
+      "bad": "yes"
+    },
+    {
+      "key": "licence",
+      "question": "Heeft het platform een vergunning in Nederland of de EU?",
+      "why": "Zonder vergunning is er geen toezicht en sta je bijna alleen bij problemen.",
+      "where": "checkjeaanbieder.nl van de AFM, het register van de AFM en het Europese MiCA-register van ESMA. Zoek op de precieze naam en website.",
+      "weight": 3,
+      "bad": "no"
+    },
+    {
+      "key": "age",
+      "question": "Bestaat het token korter dan een maand?",
+      "why": "De meeste ellende gebeurt vroeg. Een langer bestaan bewijst niet dat het goed zit.",
+      "where": "Datum van de eerste transactie in de verkenner.",
+      "weight": 1,
+      "bad": "yes"
+    },
+    {
+      "key": "critic",
+      "question": "Kun je kritische vragen stellen zonder dat ze gewist worden?",
+      "why": "Een groep waarin alleen gejuich mag, verbergt iets.",
+      "where": "Stel een gewone vraag over het slot op de pot en kijk wat er gebeurt.",
+      "weight": 1,
+      "bad": "no"
+    }
+  ],
+  "cases": [
+    {
+      "name": "Squid Game-token",
+      "year": 2021,
+      "what": "Een token dat meeliftte op de bekende serie steeg in korte tijd enorm. Kopers merkten dat ze niet konden verkopen. Daarna zakte de prijs met 99,99%. De BBC noemde een schatting van 3,38 miljoen dollar die de makers meenamen.",
+      "lesson": "Een stijgende grafiek zegt niets als niemand kan verkopen. En een bekende naam op een token bewijst niet dat de eigenaar van die naam meedoet.",
+      "source": {
+        "title": "BBC News: Squid Game crypto token collapses in apparent scam",
+        "url": "https://www.bbc.com/news/business-59129466"
+      }
+    },
+    {
+      "name": "SafeMoon",
+      "year": 2021,
+      "what": "Kopers kregen te horen dat de pot met geld op slot zat. Volgens de Amerikaanse justitie konden mensen van het bedrijf er toch bij en gebruikten zij miljoenen voor zichzelf. Een jury veroordeelde de topman in 2025. In 2026 kreeg hij 100 maanden cel.",
+      "lesson": "Het woord op slot is een bewering. Controleer op de blockchain wie erbij kan en hoelang.",
+      "source": {
+        "title": "IRS Criminal Investigation: CEO of SafeMoon sentenced",
+        "url": "https://www.irs.gov/compliance/criminal-investigation/ceo-of-digital-asset-company-safemoon-sentenced-to-100-months-in-prison-for-multimillion-dollar-crypto-fraud-scheme"
+      }
+    },
+    {
+      "name": "Frosties (NFT)",
+      "year": 2022,
+      "what": "Een reeks digitale plaatjes was snel uitverkocht. Kopers waren cadeaus en een spel beloofd. Volgens de aanklacht stopten de makers binnen uren en verplaatsten zij ongeveer 1,1 miljoen dollar. Wij hebben de afloop van de zaak niet nagezocht.",
+      "lesson": "Een belofte over later is geen product. Kijk wat er vandaag werkt.",
+      "source": {
+        "title": "IRS Criminal Investigation: two defendants charged in NFT fraud scheme",
+        "url": "https://www.irs.gov/compliance/criminal-investigation/two-defendants-charged-in-non-fungible-token-nft-fraud-and-money-laundering-scheme"
+      }
+    },
+    {
+      "name": "Thodex",
+      "year": 2021,
+      "what": "Deze Turkse cryptobeurs stopte in april 2021 plotseling. Klanten konden niet meer bij hun geld en de oprichter vertrok naar het buitenland. Een Turkse rechtbank gaf hem in 2023 een straf van 11.196 jaar.",
+      "lesson": "Crypto op een beurs is een belofte van die beurs. Kijk naar de vergunning en laat er niet meer staan dan nodig.",
+      "source": {
+        "title": "BBC News: Thodex founder jailed",
+        "url": "https://www.bbc.com/news/world-europe-66752785"
+      }
+    },
+    {
+      "name": "De bitcoinfabriek (Nederland)",
+      "year": 2026,
+      "what": "Klanten betaalden € 6.100 per computer die bitcoins zou maken. Volgens het gerechtshof bestonden die computers niet, en kregen de eerste klanten betaald uit de inleg van nieuwe klanten. In hoger beroep kreeg de eigenaar 38 maanden cel.",
+      "lesson": "Ook dichtbij en in gewoon Nederlands. Uitbetalingen in het begin bewijzen niets: die horen bij de truc.",
+      "source": {
+        "title": "NOS: celstraf voor man uit Lelystad",
+        "url": "https://nos.nl/artikel/2597322-celstraf-voor-man-uit-lelystad-die-miljoenen-aftroggelde-voor-bitcoinfabriek"
+      }
+    }
+  ],
+  "after": [
+    "Stop meteen met betalen. Ook als je volgens hen eerst belasting, kosten of een borg moet betalen om je geld terug te krijgen.",
+    "Bel direct je bank. Bij een overboeking of kaartbetaling kan de bank soms nog iets tegenhouden.",
+    "Had iemand toegang tot je computer of telefoon? Haal hem van internet, verander je wachtwoorden op een ander apparaat en laat hem nakijken.",
+    "Heeft een site toegang tot je wallet? Trek die toestemming in en stuur wat over is naar een nieuwe wallet met nieuwe woorden.",
+    "Bewaar alles: schermafdrukken, namen, telefoonnummers, websites, rekeningnummers, walletadressen en transactiecodes. Verwijder de chat niet.",
+    "Doe aangifte bij de politie. Neem die gegevens mee.",
+    "Meld het bij de Fraudehelpdesk: 088 - 786 73 72 of fraudehelpdesk.nl. Zij denken mee over de volgende stap.",
+    "Meld het bij de AFM. Die kan anderen waarschuwen. De AFM kan jouw geld niet terughalen.",
+    "Ging het om een aanbieder met een vergunning? Dien eerst daar een klacht in. Kom je er niet uit, kijk dan of het Kifid je kan helpen. Dat is het klachtenloket voor financiële diensten.",
+    "Pas op voor de tweede zwendel. Wie belooft dat hij je geld tegen betaling terughaalt, is bijna altijd ook een oplichter. De AFM vraagt nooit om geld of wachtwoorden.",
+    "Praat erover met iemand die je vertrouwt. Slachtofferhulp Nederland is gratis. Je bent niet dom: dit is het werk van beroepsoplichters."
+  ]
+}

@@ -2,7 +2,8 @@
 
 $team = require __DIR__.'/_team.php';
 
-// Trading takes no assignments: the five run the strategy lab, the specialists run the paper desk.
+// Trading takes no assignments: the five run the strategy lab, the specialists run the paper desk
+// and the Pilot trades on its own, with settings of its own (also paper).
 $lab = [
     'status' => 'running', // once a day, next to the desk
     'always' => ['Haalt alleen openbare koersen van Kraken op; elke andere host wordt geblokkeerd.'],
@@ -362,6 +363,48 @@ return [
 
                 ## Goedkeuring
                 Nee. Alleen een status.
+                MD,
+        ],
+        [
+            'slug' => 'pilot',
+            'role' => 'specialist',
+            'name' => 'Pilot',
+            'job' => 'Handelt zelfstandig met nepgeld binnen de ingestelde grenzen, kijkt terug op wat dat opleverde en stuurt zichzelf bij.',
+            'trigger' => 'elke 5 minuten, als hij aanstaat',
+            'tools' => [],
+            'needs_approval' => false,
+            'status' => 'running',
+            'workflow' => <<<'MD'
+                ## Doel
+                Eerlijk uitzoeken of een regel werkt op koersen die hij nog niet kende, na kosten, en ondertussen het nepgeld beschermen.
+
+                ## Wanneer
+                Elke 5 minuten, alleen als de Pilot aanstaat. Er gebeurt pas iets als er een candle is gesloten.
+
+                ## Leest
+                - De instellingen van de Pilot: startbedrag, markten, stijl, regels en grenzen.
+                - Gesloten candles uit de publieke Kraken-data.
+                - De eigen posities, trades en eerdere bijsturingen.
+
+                ## Stappen
+                1. Kijken: neem alleen candles die gesloten zijn.
+                2. Kiezen: neem per markt de regel die in de oefenperiode na kosten het best was voor het risico.
+                3. Handelen: open op papier op de volgende openingskoers, altijd met een stop en nooit groter dan de instelling.
+                4. Terugkijken: schrijf per dag of per week op wat het opleverde, wat het kostte en wat vasthouden had gedaan.
+                5. Bijsturen: kies hooguit 2 aanpassingen uit de vaste lijst, met de cijfers die de reden zijn. Niets veranderen mag ook.
+                6. Kijk bij de volgende keer of de vorige aanpassing hielp.
+
+                ## Grenzen
+                - Nooit echte orders, geen beurs, geen sleutels; alleen papier.
+                - Gaat nooit over een instelling heen. Bij twijfel kiest hij de kleinere inzet.
+                - Boven het dagverlies opent hij die dag niets meer. Boven de diepste daling sluit hij alles, tot iemand hem weer aanzet.
+                - Verzint geen cijfers, voorspelt niets en geeft geen advies: "Papier, geen echt geld, geen advies".
+
+                ## Output
+                Korte zinnen in gewoon Nederlands: eerst het resultaat, dan de reden. Verlies staat er net zo duidelijk als winst.
+
+                ## Goedkeuring
+                Alleen als bijsturen op "vraag het eerst" staat: dan wacht elk voorstel op een ja of nee. Alles is papier.
                 MD,
         ],
     ],

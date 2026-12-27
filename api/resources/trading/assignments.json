@@ -1,0 +1,465 @@
+{
+  "checked_at": "2026-12-26",
+  "items": [
+    {
+      "key": "spread_rekenen",
+      "title": "Reken de spread uit",
+      "level": 1,
+      "topic": "Kosten",
+      "task": "De laatprijs is € 20,10. De biedprijs is € 20,00.",
+      "kind": "number",
+      "question": "Hoeveel procent van de laatprijs is de spread? Rond af op twee decimalen.",
+      "answer": 0.5,
+      "tolerance": 0.01,
+      "explain": "Het verschil is € 0,10. € 0,10 gedeeld door € 20,10 is ongeveer 0,50%. Dat verlies heb je meteen als je koopt en direct weer verkoopt.",
+      "links": [
+        "basics/bied_laat_spread"
+      ]
+    },
+    {
+      "key": "kosten_ronde",
+      "title": "Kosten van één ronde",
+      "level": 1,
+      "topic": "Kosten",
+      "task": "Je koopt en verkoopt voor € 400. De kosten zijn 0,25% per kant. De spread kost samen 0,05%.",
+      "kind": "number",
+      "question": "Hoeveel euro kost deze ronde?",
+      "answer": 2.2,
+      "tolerance": 0.01,
+      "explain": "0,25% plus 0,25% plus 0,05% is 0,55%. Over € 400 is dat € 2,20. We rekenen hier voor beide kanten met € 400.",
+      "links": [
+        "basics/kosten"
+      ]
+    },
+    {
+      "key": "kosten_maand",
+      "title": "Kosten van een drukke maand",
+      "level": 1,
+      "topic": "Kosten",
+      "task": "Je doet 3 rondes per dag van € 500, op 20 dagen. Elke ronde kost 0,55%.",
+      "kind": "number",
+      "question": "Hoeveel euro betaal je in die maand aan kosten?",
+      "answer": 165,
+      "tolerance": 0.01,
+      "explain": "60 rondes keer € 2,75 is € 165. Dat is 33% van de € 500 waarmee je werkt. Zoveel moet je dus eerst verdienen om op nul uit te komen.",
+      "links": ["basics/kosten", "basics/dagtraden"]
+    },
+    {
+      "key": "ordertype",
+      "title": "Kies de juiste order",
+      "level": 1,
+      "topic": "Orders",
+      "task": "Je wilt een aandeel kopen, maar zeker niet meer betalen dan € 30.",
+      "kind": "choice",
+      "question": "Welke order past daarbij?",
+      "options": [
+        "Een marktorder",
+        "Een limietorder op € 30",
+        "Een stop-order op € 30"
+      ],
+      "answer": "Een limietorder op € 30",
+      "explain": "Een limietorder koopt alleen voor € 30 of minder. Het nadeel: komt de koers er niet, dan heb je niets. Een stop-order om te kopen wordt juist actief als de koers tot € 30 stijgt, en daarna kun je meer betalen.",
+      "links": [
+        "basics/ordertypes"
+      ]
+    },
+    {
+      "key": "candle_kleur",
+      "title": "Lees de candle",
+      "level": 1,
+      "topic": "Candles",
+      "task": "Open € 50, hoogste € 58, laagste € 49, slot € 51.",
+      "kind": "choice",
+      "question": "Wat zie je?",
+      "options": [
+        "Een groene candle met een lange lont boven",
+        "Een rode candle met een lange lont onder",
+        "Een groene candle zonder lonten"
+      ],
+      "answer": "Een groene candle met een lange lont boven",
+      "explain": "Het slot ligt boven de open, dus groen. De koers kwam tot € 58 en zakte terug naar € 51. Dat is een lont van € 7 boven een lichaam van € 1.",
+      "links": ["basics/candles_lezen", "candles/inverted_hammer"]
+    },
+    {
+      "key": "lont",
+      "title": "Meet de lont",
+      "level": 1,
+      "topic": "Candles",
+      "task": "Open € 100, hoogste € 103, laagste € 92, slot € 102.",
+      "kind": "number",
+      "question": "Hoeveel euro lang is de lont onderaan?",
+      "answer": 8,
+      "tolerance": 0.001,
+      "explain": "De onderste lont loopt van de onderkant van het lichaam naar de laagste koers. De onderkant is hier de open: € 100 min € 92 is € 8.",
+      "links": ["basics/candles_lezen", "candles/hammer"]
+    },
+    {
+      "key": "sluiting",
+      "title": "Is de candle al klaar?",
+      "level": 1,
+      "topic": "Candles",
+      "task": "Het is 14.40 uur. De uurcandle van 14.00 uur ziet eruit als een hamer.",
+      "kind": "choice",
+      "question": "Wat doet iemand die zijn regel volgt?",
+      "options": [
+        "Wachten tot 15.00 uur, want dan pas is de candle gesloten",
+        "Meteen kopen, want de hamer is er al",
+        "Een kleinere positie nemen, want het is nog niet zeker"
+      ],
+      "answer": "Wachten tot 15.00 uur, want dan pas is de candle gesloten",
+      "explain": "In twintig minuten kan de candle nog helemaal veranderen. Een regel op gesloten candles wacht dus tot de candle gesloten is. Ons lab werkt ook zo.",
+      "links": [
+        "basics/candles_lezen"
+      ]
+    },
+    {
+      "key": "procent_terug",
+      "title": "Eerst eraf, dan erbij",
+      "level": 1,
+      "topic": "Rekenen",
+      "task": "Je hebt € 1.000. Je verliest 20% en wint daarna 20%.",
+      "kind": "number",
+      "question": "Hoeveel euro heb je nu?",
+      "answer": 960,
+      "tolerance": 0.01,
+      "explain": "€ 1.000 wordt € 800. 20% van € 800 is € 160. Samen € 960. Winst na verlies werkt over een kleiner bedrag.",
+      "links": ["basics/verlies_terugverdienen", "prices"]
+    },
+    {
+      "key": "marktwaarde",
+      "title": "Welke munt is groter?",
+      "level": 1,
+      "topic": "Prijzen",
+      "task": "Een munt kost € 0,02. Er bestaan 3 miljard stuks.",
+      "kind": "number",
+      "question": "Hoeveel miljoen euro is de marktwaarde?",
+      "answer": 60,
+      "tolerance": 0.001,
+      "explain": "€ 0,02 keer 3.000 miljoen is € 60 miljoen. Aan de lage prijs zie je dat niet.",
+      "links": [
+        "prices"
+      ]
+    },
+    {
+      "key": "aandeel_of_token",
+      "title": "Aandeel of token?",
+      "level": 1,
+      "topic": "Aandelen",
+      "task": "Je ziet AAPLx/USD op het scherm.",
+      "kind": "choice",
+      "question": "Wat is dit?",
+      "options": [
+        "Een aandeel Apple met stemrecht",
+        "Een fonds met alleen technologiebedrijven",
+        "Een token dat de koers van Apple volgt"
+      ],
+      "answer": "Een token dat de koers van Apple volgt",
+      "explain": "De x staat voor een aandelen-token. Je volgt de koers in dollar, maar je bent geen aandeelhouder.",
+      "links": [
+        "basics/aandelen_token"
+      ]
+    },
+    {
+      "key": "positie_basis",
+      "title": "Hoeveel stuks koop je?",
+      "level": 2,
+      "topic": "Risico",
+      "task": "Je rekening is € 2.000. Je riskeert 1%. Je instap is € 25 en je stop € 24.",
+      "kind": "number",
+      "question": "Hoeveel stuks mag je kopen? Laat de kosten weg.",
+      "answer": 20,
+      "tolerance": 0.001,
+      "explain": "1% van € 2.000 is € 20. Per stuk riskeer je € 1. € 20 gedeeld door € 1 is 20 stuks. Je positie is dan € 500.",
+      "links": [
+        "basics/positiegrootte"
+      ]
+    },
+    {
+      "key": "positie_ver",
+      "title": "Een stop die verder weg ligt",
+      "level": 2,
+      "topic": "Risico",
+      "task": "Zelfde rekening van € 2.000 en 1% risico. Je instap is weer € 25, maar je stop ligt nu op € 20.",
+      "kind": "number",
+      "question": "Hoeveel stuks koop je nu?",
+      "answer": 4,
+      "tolerance": 0.001,
+      "explain": "Je riskeert nog steeds € 20, maar nu € 5 per stuk. Dat zijn 4 stuks, samen € 100. Een stop verder weg vraagt dus een kleinere positie.",
+      "links": [
+        "basics/positiegrootte"
+      ]
+    },
+    {
+      "key": "r_uitrekenen",
+      "title": "Reken een trade om naar R",
+      "level": 2,
+      "topic": "Risico",
+      "task": "Instap € 80, stop € 76, verkocht op € 90.",
+      "kind": "number",
+      "question": "Hoeveel R heb je gewonnen, zonder kosten?",
+      "answer": 2.5,
+      "tolerance": 0.001,
+      "explain": "1R is € 4 per stuk. Je won € 10 per stuk. € 10 gedeeld door € 4 is 2,5R.",
+      "links": [
+        "basics/r_en_stop"
+      ]
+    },
+    {
+      "key": "quitte",
+      "title": "Hoe vaak moet je winnen?",
+      "level": 2,
+      "topic": "Risico",
+      "task": "Je wint 3R of je verliest 1R. Kosten tellen we even niet mee.",
+      "kind": "number",
+      "question": "Bij hoeveel procent winnende trades speel je quitte?",
+      "answer": 25,
+      "tolerance": 0.01,
+      "explain": "Van elke 4 trades mag je er 3 verliezen: 3 keer 1R eraf en 1 keer 3R erbij is nul. Dat is 25%. Met kosten ligt de grens hoger.",
+      "links": ["basics/r_en_stop", "basics/verwachting"]
+    },
+    {
+      "key": "verwachting",
+      "title": "Reken de verwachting uit",
+      "level": 2,
+      "topic": "Risico",
+      "task": "Een regel wint 45% van de trades met 1,5R en verliest 55% met 1R. De kosten zijn 0,2R per trade.",
+      "kind": "number",
+      "question": "Wat is de verwachting per trade in R, met kosten? Een verlies schrijf je met een min.",
+      "answer": -0.075,
+      "tolerance": 0.001,
+      "explain": "0,45 keer 1,5 is 0,675. Daar gaat 0,55 af: 0,125R. Na kosten blijft min 0,075R over. Een regel die zonder kosten goed lijkt, verliest dus toch.",
+      "links": ["basics/verwachting", "basics/kosten"]
+    },
+    {
+      "key": "herstel",
+      "title": "Terug naar nul",
+      "level": 2,
+      "topic": "Risico",
+      "task": "Je rekening zakt van € 5.000 naar € 3.000.",
+      "kind": "number",
+      "question": "Hoeveel procent moet je nu winnen om terug te komen op € 5.000? Rond af op één decimaal.",
+      "answer": 66.7,
+      "tolerance": 0.1,
+      "explain": "Je mist € 2.000. € 2.000 gedeeld door € 3.000 is 66,7%. Je verloor 40%, maar je hebt 66,7% nodig.",
+      "links": [
+        "basics/verlies_terugverdienen"
+      ]
+    },
+    {
+      "key": "hefboom_weg",
+      "title": "Wanneer is alles weg?",
+      "level": 2,
+      "topic": "Hefboom",
+      "task": "Je hebt € 300 en gebruikt 5 keer hefboom. Kosten laten we weg.",
+      "kind": "number",
+      "question": "Bij hoeveel procent daling van de koers is je € 300 op?",
+      "answer": 20,
+      "tolerance": 0.01,
+      "explain": "Je positie is € 1.500. € 300 verlies is 20% van € 1.500. In het echt sluit de aanbieder je positie al eerder.",
+      "links": [
+        "basics/hefboom"
+      ]
+    },
+    {
+      "key": "gap",
+      "title": "De stop en het gat",
+      "level": 2,
+      "topic": "Orders",
+      "task": "Je stop-order staat op € 40. Het aandeel sluit op € 42. De volgende ochtend is de eerste prijs € 35.",
+      "kind": "choice",
+      "question": "Tegen welke prijs verkoop je ongeveer?",
+      "options": [
+        "€ 40, want daar stond de stop",
+        "€ 35, de eerste prijs die er is",
+        "Niet, want de stop is overgeslagen"
+      ],
+      "answer": "€ 35, de eerste prijs die er is",
+      "explain": "Een stop-order wordt een marktorder zodra de grens geraakt is. Er is op dat moment niemand die € 40 wil betalen. Je verkoopt rond € 35.",
+      "links": ["basics/beurstijden", "basics/ordertypes"]
+    },
+    {
+      "key": "vals_patroon",
+      "title": "Een patroon zonder trend",
+      "level": 2,
+      "topic": "Candles",
+      "task": "Je ziet een hamer midden in een markt die al weken zijwaarts gaat.",
+      "kind": "choice",
+      "question": "Wat klopt?",
+      "options": [
+        "De hamer telt extra zwaar, want de markt is rustig",
+        "De hamer betekent dat de koers gaat dalen",
+        "De hamer hoort na een daling te komen, dus hier zegt hij weinig"
+      ],
+      "answer": "De hamer hoort na een daling te komen, dus hier zegt hij weinig",
+      "explain": "Een hamer zou een ommekeer laten zien. Zonder daling valt er niets om te keren. Ook na een daling is er geen garantie: in een bekend onderzoek met 28 signalen voorspelden ze niets betrouwbaars.",
+      "links": ["candles/hammer", "basics/candles_lezen"]
+    },
+    {
+      "key": "toeval",
+      "title": "Zeven mooie trades",
+      "level": 2,
+      "topic": "Bewijs",
+      "task": "Een regel staat op +36% na 7 trades. Het was de beste uit 72 tests.",
+      "kind": "choice",
+      "question": "Wat is de beste conclusie?",
+      "options": [
+        "Er is te weinig bewijs: weinig trades en de beste gekozen uit veel tests",
+        "De regel werkt, want 36% is veel",
+        "De regel werkt alleen op ether"
+      ],
+      "answer": "Er is te weinig bewijs: weinig trades en de beste gekozen uit veel tests",
+      "explain": "Wie 72 keer probeert, vindt altijd een uitschieter. Zeven trades zijn te weinig om geluk en kunnen uit elkaar te houden. Ons lab gaf deze uitkomst dan ook het oordeel geen bewijs.",
+      "links": [
+        "basics/toeval_of_bewijs"
+      ]
+    },
+    {
+      "key": "pool",
+      "title": "Wat blijft er in de pot?",
+      "level": 2,
+      "topic": "Rug pulls",
+      "task": "In een pot zit € 80.000 aan ether. De maker haalt 95% weg.",
+      "kind": "number",
+      "question": "Hoeveel euro kunnen alle kopers samen nog hoogstens krijgen?",
+      "answer": 4000,
+      "tolerance": 0.01,
+      "explain": "95% van € 80.000 is € 76.000. Er blijft € 4.000 over, voor iedereen samen. Wat er op je scherm stond, doet er dan niet meer toe.",
+      "links": ["basics/nieuwe_tokens", "rugpulls"]
+    },
+    {
+      "key": "rode_vlag",
+      "title": "Welke vlag weegt het zwaarst?",
+      "level": 2,
+      "topic": "Rug pulls",
+      "task": "Een nieuw token heeft een mooie website, een drukke groep en 4.000 kopers. In de verkenner zie je alleen aankopen en geen enkele verkoop van een gewone gebruiker.",
+      "kind": "choice",
+      "question": "Waar wijst dit op?",
+      "options": [
+        "Kopers hebben veel vertrouwen",
+        "Een honeypot: verkopen lukt misschien niet",
+        "De beurs is even in onderhoud"
+      ],
+      "answer": "Een honeypot: verkopen lukt misschien niet",
+      "explain": "Bij 4.000 kopers wil er altijd wel iemand verkopen. Is er geen enkele verkoop, dan kan het contract dat blokkeren. De stijgende grafiek hoort juist bij deze truc.",
+      "links": [
+        "rugpulls"
+      ]
+    },
+    {
+      "key": "opgelicht",
+      "title": "Wat doe je eerst?",
+      "level": 1,
+      "topic": "Oplichting",
+      "task": "Je hebt gisteren geld overgemaakt naar een platform dat nep blijkt. Zij vragen nu € 200 om je geld vrij te geven.",
+      "kind": "choice",
+      "question": "Wat doe je?",
+      "options": [
+        "De € 200 betalen, want dan krijg je alles terug",
+        "Een bedrijf inhuren dat tegen betaling geld terughaalt",
+        "Niets meer betalen, je bank bellen, bewijs bewaren en aangifte doen"
+      ],
+      "answer": "Niets meer betalen, je bank bellen, bewijs bewaren en aangifte doen",
+      "explain": "Die € 200 is een tweede truc. Een bedrijf dat belooft geld terug te halen, is dat vaak ook. Bel eerst je bank, want soms kan die nog iets tegenhouden.",
+      "links": [
+        "rugpulls"
+      ]
+    },
+    {
+      "key": "box3_som",
+      "title": "Reken met box 3",
+      "level": 3,
+      "topic": "Belasting",
+      "task": "Op 1 januari 2026 heb je alleen aandelen, samen € 100.000. Je hebt geen partner. Heffingsvrij is € 59.357. Het aangenomen rendement is 6% en het tarief 36%.",
+      "kind": "number",
+      "question": "Hoeveel belasting is dat ongeveer? Een verschil van € 5 is goed.",
+      "answer": 878,
+      "tolerance": 5,
+      "explain": "Je betaalt over € 40.643, dat is 40,6% van je vermogen. 6% van € 100.000 is € 6.000. Daarvan 40,6% is ongeveer € 2.439. 36% daarvan is ongeveer € 878. De Belastingdienst rondt soms net anders af.",
+      "links": [
+        "basics/box3",
+        {
+          "title": "Belastingdienst: berekening box 3 in 2026",
+          "url": "https://www.belastingdienst.nl/wps/wcm/connect/nl/box-3/content/berekening-box-3-inkomen-2026"
+        }
+      ]
+    },
+    {
+      "key": "kosten_in_r",
+      "title": "Kosten in R",
+      "level": 3,
+      "topic": "Risico",
+      "task": "Je stop ligt 1% onder je instap. Een ronde kost 0,55% van je positie.",
+      "kind": "number",
+      "question": "Hoeveel R kost elke trade aan kosten?",
+      "answer": 0.55,
+      "tolerance": 0.001,
+      "explain": "1R is 1% van je positie. 0,55% is dus 0,55R. Bij een stop op 5% zou het 0,11R zijn. Dichtbij stoppen maakt kosten zwaar.",
+      "links": ["basics/r_en_stop", "basics/kosten"]
+    },
+    {
+      "key": "quitte_kosten",
+      "title": "Quitte met kosten",
+      "level": 3,
+      "topic": "Risico",
+      "task": "Je doel is 2R, je verlies 1R en de kosten zijn 0,5R per trade.",
+      "kind": "number",
+      "question": "Bij hoeveel procent winnende trades speel je quitte?",
+      "answer": 50,
+      "tolerance": 0.01,
+      "explain": "Een winst wordt 1,5R en een verlies ook 1,5R. Je moet dus de helft van de trades winnen. Zonder kosten was 33,3% genoeg.",
+      "links": ["basics/r_en_stop", "basics/verwachting"]
+    },
+    {
+      "key": "plan_schrijven",
+      "title": "Schrijf je eigen regel",
+      "level": 3,
+      "topic": "Plan",
+      "task": "Kies een regel uit de lijst met strategieën. Schrijf hem op in hoogstens zes zinnen: markt, tijdframe, instap, stop, uitstap en risico.",
+      "kind": "open",
+      "question": "Zou een vriend met jouw zes zinnen precies dezelfde trades nemen?",
+      "explain": "Laat iemand jouw tekst lezen en een oude grafiek erbij pakken. Kiest hij een ander moment, dan is je regel nog niet scherp. Meestal zit het in woorden als sterk, snel of ongeveer.",
+      "links": ["basics/tradingplan", "strategies"]
+    },
+    {
+      "key": "lab_kaart",
+      "title": "Beoordeel een testkaart",
+      "level": 3,
+      "topic": "Bewijs",
+      "task": "Open het lab en kies een test. Zoek vijf dingen op: aantal trades, periode, kosten, resultaat van vasthouden en de marge.",
+      "kind": "open",
+      "question": "Wat zeg je tegen iemand die alleen het percentage winst noemt?",
+      "explain": "Een goed antwoord noemt minstens het aantal trades en de vergelijking met vasthouden. Ligt nul binnen de marge, dan kan het echte gemiddelde ook nul zijn.",
+      "links": [
+        "basics/toeval_of_bewijs"
+      ]
+    },
+    {
+      "key": "aanbieder_controleren",
+      "title": "Controleer een aanbieder",
+      "level": 2,
+      "topic": "Oplichting",
+      "task": "Neem een aanbieder uit het overzicht. Zoek de naam zelf op in het register van de AFM of in het Europese cryptoregister. Schrijf het land, de toezichthouder en de website uit het register op.",
+      "kind": "open",
+      "question": "Klopt de website uit het register letter voor letter met de site die je kende?",
+      "explain": "Oplichters gebruiken namen en nummers van echte bedrijven. Een naam in het register is dus pas genoeg als ook het webadres klopt. Ga altijd zelf naar het register en gebruik geen link uit een bericht.",
+      "links": [
+        "brokers",
+        {
+          "title": "Check je aanbieder (AFM)",
+          "url": "https://www.checkjeaanbieder.nl/"
+        }
+      ]
+    },
+    {
+      "key": "week_papier",
+      "title": "Een week op papier",
+      "level": 3,
+      "topic": "Oefenen",
+      "task": "Handel een week op papier met één regel. Schrijf elke trade vooraf op. Verander niets aan de regel.",
+      "kind": "open",
+      "question": "Hoeveel van je trades volgden het plan, en wat was het verschil in R met de rest?",
+      "explain": "De winst van deze week zegt niets, daarvoor zijn het te weinig trades. Het percentage trades volgens plan zegt wel iets over jou. Onder de 90% is de regel het probleem nog niet.",
+      "links": ["basics/logboek", "basics/papieren_dag"]
+    }
+  ]
+}

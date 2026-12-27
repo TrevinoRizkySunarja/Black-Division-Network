@@ -17,6 +17,7 @@ What a run changes: it resets the paper trading account (the API allows 3 resets
 small paper trade under the agent name "smoke". It asks one team for a draft, which stays as an approved example, and
 replaces the strategy lab's set with one example (the set that was there is put back). It keeps one withdrawn proposal for the client "Smoke test", because
 sent proposals are never deleted. The agent it switches off is put back as it was.
+The Pilot is started and stopped, only when it has no round of its own.
 It publishes an example text for one department that has no text of its own, so the site shows that for a moment, and
 reverts it. The example file goes on that department's board and is deleted (Laravel keeps it 30 days).
 """
@@ -368,6 +369,44 @@ def run(args):
         expect(s, 200, "lab detail")
         check(len(d["candles"]) == 1 and len(d["equity"]) == 2, "the detail misses its series")
         check(b["disclaimer"] == d["disclaimer"] == "Papier, geen echt geld, geen advies", "the paper disclaimer is missing")
+
+    @step("the Pilot starts, a report must fit its settings, a reset keeps the round")
+    def _():
+        own, mine, viewer = {"token": state["token"]}, {"service": args.service_token}, {"token": state["viewer_token"]}
+        path, machine = "/api/trading/pilot", "/api/service/trading/pilot"
+        s, before, _h = c.request("GET", path, **own)
+        expect(s, 200, "pilot")
+        if before["running"] or before["report"]:
+            return  # somebody's round: a test never touches it
+        s, _b, _h = c.request("POST", path + "/start", {}, **viewer)
+        expect(s, 403, "a viewer starts the Pilot")
+        s, _b, _h = c.request("PUT", path, {"settings": {**before["settings"], "risk_per_trade": 0.5}}, **own)
+        expect(s, 422, "half of the money at risk in one trade")
+        s, _b, _h = c.request("POST", path + "/start", {}, **own)
+        expect(s, 200, "start the Pilot")
+        try:
+            s, work, _h = c.request("GET", machine, **mine)
+            expect(s, 200, "the agent reads its settings")
+            check(work["running"] and work["settings"]["budget"] == before["settings"]["budget"], "the agent does not see the start")
+            check(work["instructions"], "the agent gets no instructions of the owner")
+            s, _b, _h = c.request("PUT", machine, {"revision": work["revision"], "state": {}, "report": {"equity": 1}}, **mine)
+            expect(s, 422, "an incomplete report")
+            s, _b, _h = c.request("PUT", machine, {"revision": work["revision"] - 1, "state": {}, "report": {"equity": 1}}, **mine)
+            check(s in (409, 422), f"an old revision gave {s}")
+        finally:
+            s, _b, _h = c.request("POST", path + "/stop", {}, **own)
+        expect(s, 200, "stop the Pilot")
+
+    @step("the trading library is there for the department, not for strangers")
+    def _():
+        for name in ("basics", "candles", "strategies", "rugpulls", "brokers", "courses", "videos"):
+            s, b, _h = c.request("GET", "/api/trading/library/" + name, token=state["token"])
+            expect(s, 200, "library " + name)
+            check(b.get("checked_at"), name + " has no check date")
+        s, _b, _h = c.request("GET", "/api/trading/library/..%2F..%2F.env", token=state["token"])
+        expect(s, 404, "a file outside the library")
+        s, _b, _h = c.request("GET", "/api/trading/library/basics")
+        expect(s, 401, "library without a login")
 
     @step("paper account is 10,000 euro after a reset")
     def _():

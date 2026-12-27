@@ -9,6 +9,7 @@ use App\Models\PaperAccount;
 use App\Models\PaperPosition;
 use App\Services\Trading\Dec;
 use App\Services\Trading\Ledger;
+use App\Services\Trading\Pilot;
 use App\Services\Trading\StrategyLab;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -16,7 +17,7 @@ use Illuminate\Support\Collection;
 /** What the paper agents did in the last 24 hours. It describes; it never recommends a trade. */
 class TradingSection implements ReportSection
 {
-    public function __construct(private readonly Ledger $ledger, private readonly StrategyLab $lab) {}
+    public function __construct(private readonly Ledger $ledger, private readonly StrategyLab $lab, private readonly Pilot $pilot) {}
 
     public function title(): string
     {
@@ -32,14 +33,16 @@ class TradingSection implements ReportSection
     {
         $desk = $this->desk($from, $to);
         $madeAt = LabResult::query()->value('made_at');
-        // A quiet desk only gets a section when the lab has something new.
-        if ($desk === [] && ! $madeAt?->between($from, $to)) {
+        $pilot = $this->pilot->line($from);
+        // A quiet desk only gets a section when the lab or the pilot has something new.
+        if ($desk === [] && $pilot === null && ! $madeAt?->between($from, $to)) {
             return [];
         }
 
         return [
             ...$desk,
             ...($madeAt === null ? [] : ['- Strategielab ('.$this->local($madeAt, 'd-m H:i').'): '.$this->lab->tally()]),
+            ...($pilot === null ? [] : ["- {$pilot}"]),
             '',
             TradingController::DISCLAIMER,
         ];

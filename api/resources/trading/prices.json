@@ -1,0 +1,212 @@
+{
+  "checked_at": "2026-12-26",
+  "topics": [
+    {
+      "key": "wat_zegt_een_koers",
+      "title": "Wat zegt een koers?",
+      "body": [
+        {
+          "p": "Een koers is de prijs van de laatste ruil: iemand wilde kopen en iemand wilde verkopen. Meer staat er niet. Het is geen oordeel van een expert over wat iets waard is."
+        },
+        {
+          "p": "De volgende ruil kan tegen een andere prijs zijn. Koop je veel, dan ruil je met meerdere verkopers achter elkaar en betaal je steeds iets meer."
+        },
+        {
+          "example": {
+            "title": "Kopen uit een klein orderboek",
+            "rows": [
+              ["Te koop", "10 stuks voor € 100"],
+              ["Daarna te koop", "10 stuks voor € 102"],
+              ["Jij koopt", "20 stuks"],
+              ["Je gemiddelde prijs", "€ 101, terwijl het scherm € 100 zei"]
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "key": "een_paar",
+      "title": "Een paar: BTC/EUR",
+      "body": [
+        {
+          "p": "Een prijs heeft altijd twee kanten: wat je koopt en waarmee je betaalt. BTC/EUR 46.000 betekent: één bitcoin kost 46.000 euro. BTC is wat je koopt, EUR is waarmee je betaalt."
+        },
+        {
+          "p": "Je hoeft geen hele bitcoin te kopen. Voor € 46 krijg je bij die koers 0,001 bitcoin."
+        },
+        {
+          "p": "BTC/USD is dezelfde bitcoin, geprijsd in dollar. Dat getal is anders, ook al is er niets met bitcoin gebeurd. Vergelijk dus nooit koersen in verschillende valuta."
+        }
+      ]
+    },
+    {
+      "key": "ticker",
+      "title": "Een ticker: de korte naam",
+      "body": [
+        {
+          "p": "Een ticker is de afkorting van iets op een beurs. AAPL is Apple, ASML is ASML. Handig, maar niet uniek: dezelfde letters kunnen op een andere beurs een ander bedrijf zijn."
+        },
+        {
+          "p": "Een aandeel heeft daarom ook een ISIN. Dat is een code van 12 tekens die overal gelijk is. Voor ASML is dat NL0010273215. De eerste twee letters zijn het land."
+        },
+        {
+          "p": "Bij crypto is het gevaar groter. Iedereen kan een token maken en het de naam van een bekend token geven. Daar telt alleen het contractadres: de lange code op de blockchain."
+        },
+        {
+          "warn": "Zoek een token nooit alleen op naam. Neem het contractadres over van de officiële website, en controleer het teken voor teken."
+        }
+      ]
+    },
+    {
+      "key": "procenten",
+      "title": "Een stijging in procenten",
+      "body": [
+        {
+          "p": "Euro's zeggen weinig zonder de beginprijs. € 5 erbij is veel op € 20 en bijna niets op € 5.000. Reken daarom in procenten."
+        },
+        {
+          "example": {
+            "title": "Zo reken je het uit",
+            "rows": [
+              ["Oude koers", "€ 80"],
+              ["Nieuwe koers", "€ 92"],
+              ["Verschil", "€ 12"],
+              ["€ 12 gedeeld door € 80", "15%"]
+            ]
+          }
+        },
+        {
+          "p": "Procenten tellen niet gewoon op. Eerst 10% erbij en dan 10% eraf brengt € 100 naar € 110 en dan naar € 99. Je staat dus 1% lager."
+        },
+        {
+          "tool": "loss_recovery"
+        }
+      ]
+    },
+    {
+      "key": "marktwaarde",
+      "title": "Goedkoop is iets anders dan een lage prijs",
+      "body": [
+        {
+          "p": "Een munt van € 0,001 lijkt goedkoop. Wat telt, is de prijs keer het aantal dat bestaat. Dat heet de marktwaarde, in het Engels market cap."
+        },
+        {
+          "example": {
+            "title": "Twee munten",
+            "rows": [
+              ["Munt A", "€ 0,001 keer 500 miljard stuks is € 500 miljoen"],
+              ["Munt B", "€ 200 keer 1 miljoen stuks is € 200 miljoen"],
+              ["De grootste", "Munt A, ondanks de lage prijs"]
+            ]
+          }
+        },
+        {
+          "p": "Kijk ook of er nog stukken bij kunnen komen. Verdubbelt het aantal en blijft de marktwaarde gelijk, dan halveert de prijs."
+        }
+      ]
+    },
+    {
+      "key": "volume",
+      "title": "Volume: hoe druk was het?",
+      "body": [
+        {
+          "p": "Volume is hoeveel er in een periode is verhandeld. Onder een grafiek staan vaak balkjes die dat laten zien."
+        },
+        {
+          "p": "Een grote beweging met veel volume betekent dat veel mensen meededen. Een grote beweging met bijna geen volume kan door één order komen."
+        },
+        {
+          "p": "Geloof volume niet blind. Op slecht gecontroleerde cryptobeurzen kan iemand met zichzelf handelen om drukte te laten zien. Dat heet wash trading."
+        }
+      ]
+    },
+    {
+      "key": "dag_en_nacht",
+      "title": "Slotkoers, voorbeurs en weekend",
+      "body": [
+        {
+          "p": "Een aandelenbeurs sluit. De slotkoers is de laatste officiële prijs van die dag. Nieuws dat daarna komt, zie je pas in de volgende open. Tussen die twee zit dan een gat."
+        },
+        {
+          "p": "Crypto sluit niet. Elke website kiest dus zelf wanneer een dag begint. Wij gebruiken middernacht UTC, de wereldtijd. In Nederland is dat 1.00 uur in de winter en 2.00 uur in de zomer. Zo kan de dagcandle op een andere site er iets anders uitzien."
+        }
+      ]
+    },
+    {
+      "key": "welke_koers",
+      "title": "Welke koers zie je bij ons?",
+      "body": [
+        {
+          "p": "Ons lab gebruikt de openbare koersen van Kraken, een cryptobeurs. Daar is geen rekening voor nodig. Het gaat om bitcoin en ether in euro, en vijf aandelen-tokens in dollar."
+        },
+        {
+          "list": [
+            "Een andere beurs kan een paar honderdsten van een procent hoger of lager staan. Dat is normaal.",
+            "Een aandelen-token kan iets afwijken van het echte aandeel, vooral als de echte beurs dicht is.",
+            "Gratis koersen op websites lopen soms een kwartier achter. Dat staat meestal klein onder de grafiek."
+          ]
+        },
+        {
+          "warn": "Een koers op een scherm bewijst niet dat je ertegen kunt verkopen. Bij nepplatforms is het hele scherm verzonnen."
+        }
+      ]
+    }
+  ],
+  "symbols": [
+    {
+      "symbol": "BTC/EUR",
+      "name": "Bitcoin in euro",
+      "means": "Prijs van één bitcoin in euro. Getest in ons lab."
+    },
+    {
+      "symbol": "ETH/EUR",
+      "name": "Ether in euro",
+      "means": "Prijs van één ether, de munt van het netwerk Ethereum. Getest in ons lab."
+    },
+    {
+      "symbol": "AAPLx/USD",
+      "name": "Token op Apple",
+      "means": "Aandelen-token, geen aandeel. Volgt de koers van Apple in dollar."
+    },
+    {
+      "symbol": "NVDAx/USD",
+      "name": "Token op Nvidia",
+      "means": "Aandelen-token, geen aandeel. Volgt de koers van chipmaker Nvidia in dollar."
+    },
+    {
+      "symbol": "TSLAx/USD",
+      "name": "Token op Tesla",
+      "means": "Aandelen-token, geen aandeel. Volgt de koers van Tesla in dollar."
+    },
+    {
+      "symbol": "SPYx/USD",
+      "name": "Token op SPY",
+      "means": "Aandelen-token, geen aandeel. SPY is een ETF die de S&P 500 volgt, een index van grote Amerikaanse bedrijven."
+    },
+    {
+      "symbol": "QQQx/USD",
+      "name": "Token op QQQ",
+      "means": "Aandelen-token, geen aandeel. QQQ is een ETF op de Nasdaq-100, een index met veel technologie."
+    },
+    {
+      "symbol": "AEX",
+      "name": "Amsterdamse index",
+      "means": "Dertig grote fondsen op de beurs van Amsterdam. Een index kun je niet zelf kopen."
+    },
+    {
+      "symbol": "ASML",
+      "name": "ASML Holding",
+      "means": "Aandeel op Euronext Amsterdam, in euro. Hetzelfde bedrijf staat ook in New York, in dollar."
+    },
+    {
+      "symbol": "EUR/USD",
+      "name": "Euro in dollar",
+      "means": "Hoeveel dollar je krijgt voor één euro. Telt mee zodra je iets in dollar koopt."
+    },
+    {
+      "symbol": "USDC",
+      "name": "Dollar-stablecoin",
+      "means": "Een token dat ongeveer één dollar waard moet blijven. Er zit een bedrijf achter dat die belofte moet waarmaken."
+    }
+  ]
+}

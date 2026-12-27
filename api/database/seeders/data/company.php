@@ -1,7 +1,7 @@
 <?php
 
 /*
- * Company catalogue: the 8 company tools, 9 departments and 52 agents of Black Division.
+ * Company catalogue: the 8 company tools, 9 departments and 53 agents of Black Division.
  *
  * Read by App\Services\Company\CompanySync (used by CompanySeeder and `php artisan blackdivision:sync-company`).
  * One file per department in company/, in site order. Shape of a department: key, name, mission, accent, for_sale and

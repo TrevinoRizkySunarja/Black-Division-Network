@@ -5,6 +5,7 @@ namespace App\Services\Agents;
 use App\Models\ContactSubmission;
 use App\Models\Conversation;
 use App\Models\TeamRun;
+use App\Models\TradingJob;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
@@ -79,6 +80,12 @@ class AgentClient
             'brief' => $run->brief,
             'workflows' => $workflows,
         ]);
+    }
+
+    /** Hands over a trial or a test. 202, or 429 while two already run; the agents report on /api/service/trading/jobs. */
+    public function tradingJob(TradingJob $job): void
+    {
+        $this->post('/v1/trading/jobs', ['job_id' => $job->uuid, 'kind' => $job->kind, 'input' => $job->input]);
     }
 
     /** @return array<string, mixed> */

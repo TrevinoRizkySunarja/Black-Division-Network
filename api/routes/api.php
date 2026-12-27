@@ -45,6 +45,10 @@ Route::prefix('service')->middleware(ServiceToken::class)->group(function () {
     Route::post('trading/halt', [Service\TradingController::class, 'halt']);
     Route::post('trading/snapshot', [Service\TradingController::class, 'snapshot']);
     Route::put('trading/lab', Service\LabController::class);
+    Route::get('trading/pilot', [Service\PilotController::class, 'show']);
+    Route::put('trading/pilot', [Service\PilotController::class, 'update']);
+    Route::put('trading/jobs/{uuid}', [Service\PilotController::class, 'job'])->whereUuid('uuid');
+    Route::put('trading/candle-stats', [Service\PilotController::class, 'candles']);
     Route::get('agents', Service\AgentRegistryController::class);
 
     // Team runs: the agents report each step and the end.
@@ -84,6 +88,23 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('trading', [Owner\TradingController::class, 'show']);
         Route::get('trading/lab', [Owner\LabController::class, 'index']);
         Route::get('trading/lab/{result:key}', [Owner\LabController::class, 'show']);
+        Route::get('trading/pilot', [Owner\PilotController::class, 'show']);
+        Route::get('trading/jobs', [Owner\TradingJobController::class, 'index']);
+        Route::get('trading/jobs/{uuid}', [Owner\TradingJobController::class, 'show']);
+        Route::get('trading/candle-stats', [Owner\TradingJobController::class, 'candles']);
+        Route::get('trading/library/{name}', [Owner\TradingLibraryController::class, 'show']);
+        Route::get('trading/assignments', [Owner\TradingLibraryController::class, 'progress']);
+    });
+    Route::middleware("can:edit-department,'trading'")->group(function () {
+        Route::post('trading/jobs', [Owner\TradingJobController::class, 'store'])->middleware('throttle:20,60,trading-jobs');
+        Route::put('trading/assignments/{key}', [Owner\TradingLibraryController::class, 'mark'])->middleware('throttle:department-writes');
+    });
+    Route::middleware(["can:lead-department,'trading'", 'throttle:department-writes'])->prefix('trading/pilot')->group(function () {
+        Route::put('/', [Owner\PilotController::class, 'update']);
+        Route::post('start', [Owner\PilotController::class, 'start']);
+        Route::post('stop', [Owner\PilotController::class, 'stop']);
+        Route::post('reset', [Owner\PilotController::class, 'reset'])->middleware('throttle:6,60,pilot-reset');
+        Route::post('changes/{id}', [Owner\PilotController::class, 'decide']);
     });
     Route::get('agents/{agent:key}', [Owner\AgentController::class, 'show'])->middleware('can:view-department,agent');
     Route::get('team-runs/{run}', [Owner\TeamRunController::class, 'show'])->whereUuid('run')->middleware('can:view-department,run');

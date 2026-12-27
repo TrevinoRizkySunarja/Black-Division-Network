@@ -50,18 +50,37 @@ describe('LabPage', () => {
     expect(names()[0]).toBe('Donchian-uitbraak')
   })
 
-  it('filters by pair and candle', async () => {
+  it('filters by rule, market and candle', async () => {
     mockFetch([VIEWER, LIST])
     const user = userEvent.setup()
     at('/portal/trading/lab')
-    await user.click(await screen.findByRole('button', { name: 'ETH/EUR' }))
+    await user.selectOptions(await screen.findByLabelText('Markt'), 'ETH/EUR')
     expect(names()).toEqual(['Donchian-uitbraak', 'RSI-dip'])
     await user.click(screen.getByRole('button', { name: '4 uur' }))
     expect(names()).toEqual(['Donchian-uitbraak'])
     expect(screen.getByRole('status')).toHaveTextContent('1 van 4')
-    await user.click(screen.getByRole('button', { name: 'BTC/EUR' }))
+    await user.selectOptions(screen.getByLabelText('Markt'), 'BTC/EUR')
     await user.click(screen.getByRole('button', { name: '1 uur' }))
     expect(screen.getByText('Geen uitslagen met deze keuze.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Alle' }))
+    await user.selectOptions(screen.getByLabelText('Regel'), 'Momentum')
+    expect(names()).toEqual(['Momentum'])
+    await user.selectOptions(screen.getByLabelText('Regel'), '')
+    expect(names()).toHaveLength(2)
+  })
+
+  it('stays quick with 400 results: 50 rows at a time, and says what a token is', async () => {
+    const many = Array.from({ length: 400 }, (_, i) => row({ id: `r${i}`, strategy: `s${i % 14}`, name: `Regel ${i % 14}`, pair: i % 2 ? 'NVDAx/USD' : 'BTC/EUR', trades: i }))
+    mockFetch([VIEWER, { path: '/api/trading/lab', body: { ...lab, results: many } }])
+    const user = userEvent.setup()
+    at('/portal/trading/lab?regel=s3')
+    expect(await screen.findByRole('status')).toHaveTextContent('29 van 400')
+    await user.selectOptions(screen.getByLabelText('Regel'), '')
+    expect(names()).toHaveLength(50)
+    await user.click(screen.getByRole('button', { name: 'Meer tonen (350)' }))
+    expect(names()).toHaveLength(100)
+    expect(screen.getByText(/is geen aandeel/)).toBeInTheDocument()
+    expect(screen.getAllByText(/NVDAx\/USD \(Nvidia, aandelen-token\)/).length).toBeGreaterThan(0)
   })
 
   it('explains the command and the daily run while there is nothing yet', async () => {

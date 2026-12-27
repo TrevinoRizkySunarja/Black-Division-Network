@@ -7,7 +7,8 @@ import { usePolling } from '../usePolling'
 import { CandleChart } from './CandleChart'
 import { EquityChart } from './EquityChart'
 import { IntervalPlot } from './IntervalPlot'
-import { MIN_TRADES, SIDE, TIMEFRAME, change, change2, day, number, params, share } from './lab'
+import { MIN_TRADES, SIDE, TIMEFRAME, change, change2, currencyOf, day, number, params, share } from './lab'
+import { TOKEN_NOTE, isToken, marketLabel } from '../trading/names'
 import { Verdict } from './Verdict'
 import '../worlds.css'
 
@@ -52,9 +53,17 @@ function Result({ r }: { r: LabResult }) {
   return (
     <>
       <TabHead title={r.name} sub={r.rule}>
-        <p className="pt-meta">{r.pair}, candles van {TIMEFRAME[r.timeframe]}</p>
+        <p className="pt-meta">{marketLabel(r.pair)}, candles van {TIMEFRAME[r.timeframe]}</p>
       </TabHead>
+      <ResultBody r={r} />
+    </>
+  )
+}
 
+/** Everything the lab knows about one result. Also the body of a test that somebody asked for. */
+export function ResultBody({ r, own = false, children }: { r: LabResult; own?: boolean; children?: ReactNode }) {
+  return (
+    <>
       <div className="p-card pt-key grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-12">
         <div>
           <h3 className="sr-only">Oordeel</h3>
@@ -68,11 +77,14 @@ function Result({ r }: { r: LabResult }) {
           <Fact label="Diepste dal">{share(r.max_drawdown)}</Fact>
           <Fact label="Dal bij vasthouden">{share(r.benchmark_drawdown)}</Fact>
         </dl>
+        {isToken(r.pair) && <p className="text-sm text-pretty text-muted lg:col-span-2">{TOKEN_NOTE}</p>}
       </div>
 
-      <section aria-labelledby="candles-title" className="p-card">
+      {children}
+
+      <section aria-labelledby="candles-title" className="p-card tr-candles">
         <h3 id="candles-title" className="p-label mb-4">De trades op de koers</h3>
-        <CandleChart candles={r.candles} trades={r.trades_list} timeframe={r.timeframe} label={`Koers van ${r.pair} met ${r.trades_list.length} trades`} />
+        <CandleChart candles={r.candles} trades={r.trades_list} timeframe={r.timeframe} currency={currencyOf(r.pair)} label={`Koers van ${r.pair} met ${r.trades_list.length} trades`} />
       </section>
 
       <section aria-labelledby="equity-title" className="p-card">
@@ -89,7 +101,7 @@ function Result({ r }: { r: LabResult }) {
           <Small label="Plussen gedeeld door minnen" value={number(r.profit_factor)}>Onder 1 kostten de minnen meer dan de plussen opbrachten.</Small>
           <Small label="Sharpe" value={number(r.sharpe)}>Opbrengst gedeeld door de schommelingen. Rond 0 bleef er voor het risico niets over.</Small>
           <Small label="Kant" value={SIDE[r.side]} text>{r.side === 'long' ? 'De regel koopt of staat aan de kant.' : 'De shorts zijn nagebootst; op deze rekening kunnen ze niet echt.'}</Small>
-          <Small label="Laatst gekozen instelling" value={params(r.params) || '–'} text>Elke testperiode kreeg de instelling die in de periode ervoor het best werkte.</Small>
+          <Small label={own ? 'Instelling' : 'Laatst gekozen instelling'} value={params(r.params) || '–'} text>{own ? 'Vooraf opgegeven, dus er is niets gekozen.' : 'Elke testperiode kreeg de instelling die in de periode ervoor het best werkte.'}</Small>
           <Small label="Testperiode" value={`${day(r.from)} tot ${day(r.to)}`} text>Alleen koersen die de regel bij het afstellen niet had gezien.</Small>
         </dl>
       </section>

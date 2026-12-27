@@ -1,16 +1,20 @@
-import { useCallback, useState } from 'react'
+import { memo, useCallback, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { apiFetch } from '../../lib/api'
 import { formatTime, type Lab, type LabRow, type Timeframe, type Verdict as VerdictValue } from '../types'
 import { Loading, Notice, TabHead } from '../ui'
 import { usePolling } from '../usePolling'
 import { LAB_COMMAND, MIN_TRADES, SIDE, SORTS, TIMEFRAME, VERDICT_LABEL, between, change, change2, isSortKey, share, sorted, type Sort, type SortKey } from './lab'
+import { FRAMES, TOKEN_NOTE, isToken, marketLabel } from '../trading/names'
 import { Verdict } from './Verdict'
 import '../worlds.css'
 
+const RULE = 'regel'
 const PAIR = 'paar'
 const FRAME = 'candle'
 const SORT = 'sorteer'
+/** Up to 400 results: the page starts with this many rows. */
+const PAGE = 50
 const RIGHT = new Set<SortKey>(['trades', 'mean_trade', 'net_return', 'benchmark_return', 'max_drawdown'])
 /** What the first tap on a column shows: the strongest evidence, the shallowest dip, A before Z, otherwise the highest. */
 const DOWN_FIRST: Record<SortKey, boolean> = { verdict: true, name: false, trades: true, mean_trade: true, net_return: true, benchmark_return: true, max_drawdown: false }
@@ -52,7 +56,7 @@ function Empty() {
     <div className="p-card pt-key grid max-w-3xl grid-cols-[minmax(0,1fr)] gap-4">
       <h3 className="text-xl font-semibold">Nog geen uitslagen</h3>
       <p className="text-[0.9375rem] text-pretty text-soft">
-        Het lab haalt oude koersen van Kraken op, speelt zes handelsregels na en vergelijkt ze met kopen en vasthouden. Staat de trading desk aan (<code className="font-mono">TRADING_ENABLED=true</code>), dan gebeurt dat vanzelf: een paar minuten nadat de agents starten, en daarna één keer per dag. De uitslag verschijnt dan hier.
+        Het lab haalt oude koersen van Kraken op, speelt handelsregels na en vergelijkt ze met kopen en vasthouden. Staat de trading desk aan (<code className="font-mono">TRADING_ENABLED=true</code>), dan gebeurt dat vanzelf: een paar minuten nadat de agents starten, en daarna één keer per dag. De uitslag verschijnt dan hier.
       </p>
       <div>
         <p className="text-sm text-soft">Niet wachten? Draai dit in de map <code className="font-mono">agents</code>:</p>
@@ -65,32 +69,45 @@ function Empty() {
 
 function Results({ results }: { results: LabRow[] }) {
   const [params, setParams] = useSearchParams()
-  const pairs = [...new Set(results.map((r) => r.pair))].sort()
-  const frames = (['1h', '4h', '1d'] as Timeframe[]).filter((t) => results.some((r) => r.timeframe === t))
+  const { rules, pairs, frames, tokens } = useMemo(() => ({
+    rules: [...new Map(results.map((r) => [r.strategy, r.name]))].sort((a, b) => a[1].localeCompare(b[1], 'nl')),
+    pairs: [...new Set(results.map((r) => r.pair))].sort((a, b) => Number(isToken(a)) - Number(isToken(b)) || a.localeCompare(b)),
+    frames: FRAMES.filter((t: Timeframe) => results.some((r) => r.timeframe === t)),
+    tokens: results.some((r) => isToken(r.pair)),
+  }), [results])
+  const [shown, setShown] = useState(PAGE)
+  const rule = rules.find(([key]) => key === params.get(RULE))?.[0] ?? null
   const pair = pairs.find((p) => p === params.get(PAIR)) ?? null
   const frame = frames.find((f) => f === params.get(FRAME)) ?? null
 
   const asked = params.get(SORT)?.split('.') ?? []
   const key: SortKey = isSortKey(asked[0] ?? null) ? (asked[0] as SortKey) : 'verdict'
-  const sort: Sort = { key, down: asked[1] ? asked[1] === 'af' : DOWN_FIRST[key] }
+  const down = asked[1] ? asked[1] === 'af' : DOWN_FIRST[key]
+  const sort: Sort = { key, down }
 
-  const setParam = (name: string, value: string | null) =>
+  const setParam = (name: string, value: string | null) => {
+    setShown(PAGE)
     setParams((now) => {
       const next = new URLSearchParams(now)
       if (value === null) next.delete(name)
       else next.set(name, value)
       return next
     }, { replace: true })
+  }
   const sortBy = (next: SortKey, down = next === key ? !sort.down : DOWN_FIRST[next]) => setParam(SORT, `${next}.${down ? 'af' : 'op'}`)
 
-  const rows = sorted(results.filter((r) => (!pair || r.pair === pair) && (!frame || r.timeframe === frame)), sort)
+  const rows = useMemo(
+    () => sorted(results.filter((r) => (!rule || r.strategy === rule) && (!pair || r.pair === pair) && (!frame || r.timeframe === frame)), { key, down }),
+    [results, rule, pair, frame, key, down],
+  )
 
   return (
     <>
       <Overview results={results} />
 
-      <div className="flex flex-wrap items-end gap-x-8 gap-y-4">
-        <Chips label="Paar" options={pairs.map((p) => [p, p])} value={pair} onChange={(v) => setParam(PAIR, v)} />
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+        <Pick label="Regel" all="Alle regels" options={rules} value={rule} onChange={(v) => setParam(RULE, v)} />
+        <Pick label="Markt" all="Alle markten" options={pairs.map((p) => [p, marketLabel(p)])} value={pair} onChange={(v) => setParam(PAIR, v)} />
         <Chips label="Candle" options={frames.map((f) => [f, TIMEFRAME[f]])} value={frame} onChange={(v) => setParam(FRAME, v)} />
         {/* On a phone the table has no header to tap. */}
         <div className="flex items-end gap-2 xl:hidden">
@@ -117,33 +134,39 @@ function Results({ results }: { results: LabRow[] }) {
             </tr>
           </thead>
           <tbody role="rowgroup">
-            {rows.map((r) => (
-              <tr key={r.id} role="row" className="pt-go">
-                <td role="cell" className="wide"><Verdict value={r.verdict} /></td>
-                <td role="cell" className="wide">
-                  <Link to={`/portal/company/trading/lab/${encodeURIComponent(r.id)}`} className="pt-stretch font-medium">{r.name}</Link>
-                  <span className="mt-0.5 block text-[0.8125rem] text-muted">{r.pair}, {TIMEFRAME[r.timeframe]}, {SIDE[r.side]}</span>
-                </td>
-                <td role="cell" data-label="Trades" className="num right">{r.trades}</td>
-                <td role="cell" data-label="Gemiddelde trade" className="num right avg">
-                  {r.trades ? change2(r.mean_trade) : '–'}
-                  {r.interval && r.trades >= MIN_TRADES && <span className="block text-muted">{between(r.interval)}</span>}
-                </td>
-                <td role="cell" data-label="Resultaat" className="num right">{change(r.net_return)}</td>
-                <td role="cell" data-label="Vasthouden" className="num right">{change(r.benchmark_return)}</td>
-                <td role="cell" data-label="Diepste dal" className="num right">{share(r.max_drawdown)}</td>
-              </tr>
-            ))}
+            {rows.slice(0, shown).map((r) => <ResultRow key={r.id} r={r} />)}
             {rows.length === 0 && <tr role="row"><td role="cell" colSpan={SORTS.length} className="wide text-soft">Geen uitslagen met deze keuze.</td></tr>}
           </tbody>
         </table>
       </div>
+      {rows.length > shown && <p><button type="button" className="p-button-ghost" onClick={() => setShown((n) => n + PAGE)}>Meer tonen ({rows.length - shown})</button></p>}
+      {tokens && <p className="max-w-3xl text-sm text-pretty text-muted">{TOKEN_NOTE}</p>}
       <p className="max-w-3xl text-sm text-pretty text-muted">
         Alle cijfers zijn na kosten. Onder de gemiddelde trade staat de marge: tussen welke cijfers het echte gemiddelde waarschijnlijk ligt (90%-interval). Onder de {MIN_TRADES} trades is zo'n marge niet te vertrouwen en staat hij er niet. Vasthouden is wat je had gehad door aan het begin te kopen en niets te doen.
       </p>
     </>
   )
 }
+
+const ResultRow = memo(function ResultRow({ r }: { r: LabRow }) {
+  return (
+    <tr role="row" className="pt-go">
+      <td role="cell" className="wide"><Verdict value={r.verdict} /></td>
+      <td role="cell" className="wide">
+        <Link to={`/portal/company/trading/lab/${encodeURIComponent(r.id)}`} className="pt-stretch font-medium">{r.name}</Link>
+        <span className="mt-0.5 block text-[0.8125rem] text-muted">{marketLabel(r.pair)}, {TIMEFRAME[r.timeframe]}, {SIDE[r.side]}</span>
+      </td>
+      <td role="cell" data-label="Trades" className="num right">{r.trades}</td>
+      <td role="cell" data-label="Gemiddelde trade" className="num right avg">
+        {r.trades ? change2(r.mean_trade) : '–'}
+        {r.interval && r.trades >= MIN_TRADES && <span className="block text-muted">{between(r.interval)}</span>}
+      </td>
+      <td role="cell" data-label="Resultaat" className="num right">{change(r.net_return)}</td>
+      <td role="cell" data-label="Vasthouden" className="num right">{change(r.benchmark_return)}</td>
+      <td role="cell" data-label="Diepste dal" className="num right">{share(r.max_drawdown)}</td>
+    </tr>
+  )
+})
 
 /** The whole picture first, so one good-looking row is never read on its own. */
 function Overview({ results }: { results: LabRow[] }) {
@@ -162,6 +185,18 @@ function Overview({ results }: { results: LabRow[] }) {
         Je ziet hier {results.length} proeven naast elkaar. Bij zoveel proeven ziet er altijd wel één goed uit door toeval. Een oordeel gaat over deze oude koersen en zegt niets over morgen.
       </p>
     </div>
+  )
+}
+
+function Pick({ label, all, options, value, onChange }: { label: string; all: string; options: [string, string][]; value: string | null; onChange: (value: string | null) => void }) {
+  return (
+    <label className="pt-field min-w-44 max-sm:flex-1">
+      <span>{label}</span>
+      <select className="p-input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">{all}</option>
+        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
+      </select>
+    </label>
   )
 }
 

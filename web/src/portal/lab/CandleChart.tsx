@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardE
 import { useWidth } from '../charts/useWidth'
 import type { Candle, LabTrade, Timeframe } from '../types'
 import { indexAt, step as stepTo, ticks } from './axis'
-import { change2, day, moment, price, shortDay, toMs } from './lab'
+import { change2, day, moment, price as money, shortDay, toMs, type Currency } from './lab'
 
 const H = 380
 const PAD = { top: 26, bottom: 26 }
@@ -11,7 +11,7 @@ const MAX_STEP = 20
 /** Candles under this width cannot be told apart on a phone; there the chart scrolls instead of shrinking. */
 const PHONE_STEP = 6
 
-type Props = { candles: Candle[]; trades: LabTrade[]; timeframe: Timeframe; label: string }
+type Props = { candles: Candle[]; trades: LabTrade[]; timeframe: Timeframe; label: string; currency?: Currency }
 
 const SIDE_COLOR = { long: 'var(--bd-chart-blue)', short: 'var(--bd-warn)' }
 
@@ -20,7 +20,8 @@ const SIDE_COLOR = { long: 'var(--bd-chart-blue)', short: 'var(--bd-warn)' }
  * in view, and pointing, tapping or the arrow keys read one candle at a time. Up is bright and down is dim, on
  * purpose without green and red: a rising price is not a gain here.
  */
-export function CandleChart({ candles, trades, timeframe, label }: Props) {
+export function CandleChart({ candles, trades, timeframe, label, currency = 'EUR' }: Props) {
+  const price = (v: number) => money(v, currency)
   const [box, width] = useWidth(960)
   const scroller = useRef<HTMLDivElement>(null)
   const n = candles.length
@@ -151,7 +152,7 @@ export function CandleChart({ candles, trades, timeframe, label }: Props) {
         </div>
         <svg aria-hidden="true" width={AXIS} height={H} className="absolute inset-y-0 right-0">
           {ticks(min, max, 5).map((v) => <text key={v} x={8} y={y(v)} dominantBaseline="central" className="lb-tick">{price(v)}</text>)}
-          {last === n - 1 && <LastPrice value={candles[n - 1][4]} y={y(candles[n - 1][4])} />}
+          {last === n - 1 && <LastPrice text={price(candles[n - 1][4])} y={y(candles[n - 1][4])} />}
         </svg>
       </div>
 
@@ -164,7 +165,7 @@ export function CandleChart({ candles, trades, timeframe, label }: Props) {
         <span>{last - first + 1} van {n} candles in beeld{last - first + 1 < n && ', schuif opzij voor de rest'}</span>
       </p>
 
-      <TradeList marks={marks} read={read} onShow={(index) => { show(index); scroller.current?.focus() }} />
+      <TradeList marks={marks} read={read} price={price} onShow={(index) => { show(index); scroller.current?.focus() }} />
     </div>
   )
 }
@@ -184,19 +185,19 @@ function Mark({ number, side, from: [x1, y1], to: [x2, y2] }: { number: number; 
   )
 }
 
-function LastPrice({ value, y }: { value: number; y: number }) {
+function LastPrice({ text, y }: { text: string; y: number }) {
   if (y < PAD.top - 8 || y > H - PAD.bottom + 8) return null
   return (
     <g>
       <rect x={2} y={y - 10} width={AXIS - 2} height={20} rx={3} fill="var(--bd-soft)" />
-      <text x={8} y={y} dominantBaseline="central" className="lb-tick" style={{ fill: 'var(--bd-ink)' }}>{price(value)}</text>
+      <text x={8} y={y} dominantBaseline="central" className="lb-tick" style={{ fill: 'var(--bd-ink)' }}>{text}</text>
     </g>
   )
 }
 
 type Marked = { trade: LabTrade; number: number; from: number; to: number }
 
-function TradeList({ marks, read, onShow }: { marks: Marked[]; read: (at: LabTrade['in_ts']) => string; onShow: (index: number) => void }) {
+function TradeList({ marks, read, price, onShow }: { marks: Marked[]; read: (at: LabTrade['in_ts']) => string; price: (v: number) => string; onShow: (index: number) => void }) {
   if (marks.length === 0) return <p className="mt-4 text-sm text-muted">In deze periode deed de regel geen trades.</p>
   return (
     <details className="lb-trades">

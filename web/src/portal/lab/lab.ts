@@ -2,7 +2,7 @@ import type { LabRow, Stamp, Timeframe, Verdict } from '../types'
 
 export const VERDICT_LABEL: Record<Verdict, string> = { none: 'Geen bewijs', weak: 'Zwak bewijs', strong_so_far: 'Tot nu toe sterk bewijs' }
 export const VERDICT_RANK: Record<Verdict, number> = { none: 0, weak: 1, strong_so_far: 2 }
-export const TIMEFRAME: Record<Timeframe, string> = { '1h': '1 uur', '4h': '4 uur', '1d': '1 dag' }
+export const TIMEFRAME: Record<Timeframe, string> = { '15m': '15 minuten', '1h': '1 uur', '4h': '4 uur', '1d': '1 dag' }
 export const SIDE: Record<LabRow['side'], string> = { long: 'alleen long', long_short: 'long en short (gesimuleerd)' }
 /** Fewer unseen trades than this is never evidence (contract: fixed rules for the verdict). */
 export const MIN_TRADES = 30
@@ -31,11 +31,15 @@ export const day = (at: Stamp) => dayFormat.format(toMs(at))
 export const shortDay = (at: Stamp) => shortFormat.format(toMs(at))
 export const moment = (at: Stamp) => momentFormat.format(toMs(at))
 
-export const price = (v: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR', maximumFractionDigits: v >= 1000 ? 0 : 2 }).format(v)
+export type Currency = 'EUR' | 'USD'
+export const currencyOf = (pair: string): Currency => (/USD$/.test(pair) ? 'USD' : 'EUR')
+const money = (currency: Currency, digits: number) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency, currencyDisplay: 'narrowSymbol', maximumFractionDigits: digits })
+const PRICE = { EUR: [money('EUR', 0), money('EUR', 2)], USD: [money('USD', 0), money('USD', 2)] }
+export const price = (v: number, currency: Currency = 'EUR') => PRICE[currency][v >= 1000 ? 0 : 1].format(v)
 
 const PARAM: Record<string, string> = {
   fast: 'snel', slow: 'langzaam', lookback: 'terugkijken', entry: 'instap', exit: 'uitstap', period: 'periode',
-  stop_atr: 'stop (× ATR)', target_r: 'doel (× risico)', rsi: 'RSI', low: 'ondergrens', width: 'bandbreedte', trend: 'trend',
+  stop_atr: 'stop (× ATR)', target_r: 'doel (× risico)', rsi: 'RSI', low: 'ondergrens', width: 'bandbreedte', trend: 'trend', signal: 'signaal', until: 'instappen tot uur', after: 'candles wachten',
 }
 export const params = (p: LabRow['params']) => Object.entries(p).map(([k, v]) => `${PARAM[k] ?? k.replaceAll('_', ' ')} ${typeof v === 'number' ? n2.format(v) : v}`).join(', ')
 

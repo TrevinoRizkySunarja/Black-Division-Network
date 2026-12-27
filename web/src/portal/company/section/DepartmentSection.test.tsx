@@ -57,7 +57,7 @@ describe('the section of a department', () => {
     renderPortal('/portal/company/trading/desk')
     const nav = await screen.findByRole('navigation', { name: 'Onderdelen van Trading (papier)' })
     const names = within(nav).getAllByRole('link').map((l) => l.textContent)
-    expect(names).toEqual(['Overzicht', 'Team', 'Desk', 'Lab', 'Bord', 'Kennis', 'Website', 'Toegang'])
+    expect(names).toEqual(['Overzicht', 'Team', 'Desk', 'Lab', 'Pilot', 'Tests', 'Leren', 'Bord', 'Kennis', 'Website', 'Toegang'])
     expect(await screen.findByTestId('tile-equity')).toBeInTheDocument()
     expect(screen.getAllByRole('note', { name: 'Papier' })).toHaveLength(1)
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)

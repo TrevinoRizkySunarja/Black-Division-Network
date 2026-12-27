@@ -14,6 +14,8 @@ import '../../worlds.css'
 import './section.css'
 
 type Tab = { path: string; label: string; count?: number; asks?: boolean }
+/** These have a menu of their own that stays while only the part under it changes. */
+const WITH_MENU = new Set(['pilot', 'tests', 'learn'])
 const brand = (import.meta.env.VITE_BRAND_NAME as string | undefined) ?? 'Black Division'
 
 /** One department as a small site of its own: a head in its colour, and tabs that are real addresses. */
@@ -52,7 +54,7 @@ function SectionView({ department }: { department: string }) {
   const tabs: Tab[] = [
     { path: '', label: 'Overzicht' },
     { path: 'team', label: 'Team' },
-    ...(paper ? [{ path: 'desk', label: 'Desk' }, { path: 'lab', label: 'Lab' }] : [{ path: 'runs', label: 'Opdrachten', count: counts?.runs_review, asks: true }]),
+    ...(paper ? [{ path: 'desk', label: 'Desk' }, { path: 'lab', label: 'Lab' }, { path: 'pilot', label: 'Pilot' }, { path: 'tests', label: 'Tests' }, { path: 'learn', label: 'Leren' }] : [{ path: 'runs', label: 'Opdrachten', count: counts?.runs_review, asks: true }]),
     { path: 'board', label: 'Bord', count: counts?.board },
     { path: 'knowledge', label: 'Kennis', count: counts?.knowledge },
     { path: 'website', label: 'Website' },
@@ -100,7 +102,7 @@ function SectionView({ department }: { department: string }) {
       {data && level && (
         <>
           <Tabs department={department} name={name} tabs={tabs} current={current} />
-          <Page key={rest}>
+          <Page key={current && WITH_MENU.has(current.path) ? current.path : rest} place={rest}>
             <Outlet context={{ department, name, data, level, update: (change) => setData((d) => d && change(d)), refresh: () => void load() } satisfies Section} />
           </Page>
         </>
@@ -134,7 +136,7 @@ function Tabs({ department, name, tabs, current }: { department: string; name: s
 }
 
 /** The open tab. A step to another tab stays where the tabs are, and never leaves the focus in the void. */
-function Page({ children }: { children: ReactNode }) {
+function Page({ place, children }: { place: string; children: ReactNode }) {
   const box = useRef<HTMLDivElement>(null)
   const byBack = useNavigationType() === 'POP'
   useLayoutEffect(() => {
@@ -143,7 +145,7 @@ function Page({ children }: { children: ReactNode }) {
     const tabs = el.previousElementSibling as HTMLElement | null
     if (tabs && tabs.getBoundingClientRect().top < 0) tabs.scrollIntoView?.({ block: 'start' })
     if (document.activeElement === document.body) el.focus({ preventScroll: true })
-  }, [byBack])
+  }, [byBack, place])
   return <div ref={box} tabIndex={-1} className="ds-page">{children}</div>
 }
 

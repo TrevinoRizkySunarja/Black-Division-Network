@@ -8,10 +8,10 @@ const H = 260
 const PAD = { top: 14, right: 84, bottom: 26, left: 52 }
 
 /** What one euro became with the rule, next to buying at the start and doing nothing. Both start at zero change. */
-export function EquityChart({ points }: { points: LabResult['equity'] }) {
+export function EquityChart({ points, name = 'regel', label = 'Verloop van de regel naast kopen en vasthouden' }: { points: LabResult['equity']; name?: string; label?: string }) {
   const [box, W] = useWidth(960)
   const [picked, setPicked] = useState<number | null>(null)
-  if (points.length < 2) return <p className="text-sm text-muted">Bij deze uitslag is geen verloop bewaard.</p>
+  if (points.length < 2) return <p className="text-sm text-muted">{name === 'regel' ? 'Bij deze uitslag is geen verloop bewaard.' : 'Er is nog geen verloop. Dat begint na de eerste candles.'}</p>
 
   const times = points.map((p) => toMs(p[0]))
   const last = points.length - 1
@@ -28,7 +28,7 @@ export function EquityChart({ points }: { points: LabResult['equity'] }) {
 
   const at = picked ?? last
   const [ts, rule, hold] = points[at]
-  const sentence = `${day(ts)}: regel ${change(rule - 1)}, vasthouden ${change(hold - 1)}`
+  const sentence = `${day(ts)}: ${name} ${change(rule - 1)}, vasthouden ${change(hold - 1)}`
 
   // The two names at the end never sit on top of each other.
   let [a, b] = [y(points[last][1] - 1), y(points[last][2] - 1)]
@@ -52,12 +52,12 @@ export function EquityChart({ points }: { points: LabResult['equity'] }) {
       <div className="lb-read mb-3">
         <p>{day(ts)}</p>
         <dl>
-          <div><dt><i style={{ borderTop: '2px solid var(--bd-chart-blue)' }} />regel</dt><dd>{change(rule - 1)}</dd></div>
+          <div><dt><i style={{ borderTop: '2px solid var(--bd-chart-blue)' }} />{name}</dt><dd>{change(rule - 1)}</dd></div>
           <div><dt><i style={{ borderTop: '2px dashed var(--bd-muted)' }} />vasthouden</dt><dd>{change(hold - 1)}</dd></div>
         </dl>
       </div>
       <svg
-        viewBox={`0 0 ${W} ${H}`} role="slider" tabIndex={0} aria-label="Verloop van de regel naast kopen en vasthouden. Pijltjestoetsen lopen door de tijd"
+        viewBox={`0 0 ${W} ${H}`} role="slider" tabIndex={0} aria-label={`${label}. Pijltjestoetsen lopen door de tijd`}
         aria-valuemin={1} aria-valuemax={points.length} aria-valuenow={at + 1} aria-valuetext={sentence}
         className="block h-auto w-full touch-pan-y" onPointerMove={point} onPointerDown={point} onPointerLeave={() => setPicked(null)} onKeyDown={onKey}
       >
@@ -72,7 +72,7 @@ export function EquityChart({ points }: { points: LabResult['equity'] }) {
           <text x={W - PAD.right} y={H - 6} textAnchor="end" className="lb-tick">{shortDay(points[last][0])}</text>
           <path d={line(2)} fill="none" stroke="var(--bd-muted)" strokeWidth="1.5" strokeDasharray="5 4" strokeLinejoin="round" />
           <path d={line(1)} fill="none" stroke="var(--bd-chart-blue)" strokeWidth="2" strokeLinejoin="round" />
-          <text x={W - PAD.right + 8} y={a} dominantBaseline="central" className="lb-end">regel</text>
+          <text x={W - PAD.right + 8} y={a} dominantBaseline="central" className="lb-end">{name}</text>
           <text x={W - PAD.right + 8} y={b} dominantBaseline="central" className="lb-end">vasthouden</text>
           {picked !== null && <line x1={x(at)} x2={x(at)} y1={PAD.top} y2={H - PAD.bottom} stroke="var(--bd-muted)" strokeDasharray="2 3" />}
           <circle cx={x(at)} cy={y(hold - 1)} r="4" fill="var(--bd-muted)" stroke="var(--bd-panel)" strokeWidth="2" />

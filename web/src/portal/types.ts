@@ -142,7 +142,7 @@ export type Run = RunRow & { result: string | null; steps: RunStep[] }
 
 // Strategy lab (GET /api/trading/lab, /api/trading/lab/{id}). Paper only.
 export type Verdict = 'none' | 'weak' | 'strong_so_far'
-export type Timeframe = '1h' | '4h' | '1d'
+export type Timeframe = '15m' | '1h' | '4h' | '1d'
 /** Unix seconds, milliseconds or an ISO string; see toMs() in lab/lab.ts. */
 export type Stamp = number | string
 export type LabRow = {

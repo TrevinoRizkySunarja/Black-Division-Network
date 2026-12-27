@@ -33,6 +33,9 @@ import { UsersPage } from './portal/UsersPage'
 
 /** With the real page next to it, so the 3D worlds come along: only for who opens this tab. */
 const WebsiteTab = lazy(() => import('./portal/company/section/WebsiteTab'))
+const PilotTab = lazy(() => import('./portal/trading/PilotTab'))
+const TestsTab = lazy(() => import('./portal/trading/TestsTab'))
+const LearnTab = lazy(() => import('./portal/trading/learn/LearnTab'))
 
 /** The desk and the lab used to stand on their own; every old address, with its filters, still arrives. */
 function OldTrading() {
@@ -63,6 +66,9 @@ export default function PortalApp() {
             <Route path="desk" element={<ForTrading><TradingPage /></ForTrading>} />
             <Route path="lab" element={<ForTrading><LabPage /></ForTrading>} />
             <Route path="lab/:id" element={<ForTrading><LabDetailPage /></ForTrading>} />
+            <Route path="pilot/*" element={<ForTrading><Suspense fallback={<Loading tall />}><PilotTab /></Suspense></ForTrading>} />
+            <Route path="tests/*" element={<ForTrading><Suspense fallback={<Loading tall />}><TestsTab /></Suspense></ForTrading>} />
+            <Route path="learn/*" element={<ForTrading><Suspense fallback={<Loading tall />}><LearnTab /></Suspense></ForTrading>} />
             <Route path="board" element={<BoardTab />} />
             <Route path="knowledge" element={<KnowledgeTab />} />
             <Route path="website" element={<Suspense fallback={<Loading tall />}><WebsiteTab /></Suspense>} />

@@ -41,8 +41,14 @@ money and is not for sale. Nothing goes out until the owner approves it, from th
   market data. Fees and spread are counted, and Risk can block every new trade. It is an experiment on paper: it
   places no real orders, and nothing it shows is advice.
 - **Strategy lab**: tests known trading rules on historical BTC and ETH candles, with costs, on periods the rule was
-  not tuned on, and says how strong the evidence is. The first full run found no evidence for any of the 72 tests.
+  not tuned on, and says how strong the evidence is. The run of 27 December 2026 found no evidence for any of the 338 tests.
   See [docs/strategy-lab.md](docs/strategy-lab.md).
+- **The Pilot**: a practice agent that runs by itself inside the limits you set. It looks, picks a rule, trades with fake
+  money, looks back and changes at most two things. It never predicts or advises. In our own trial runs changing itself
+  mostly did not help, and the site says so. Its instructions are in
+  [pilot/INSTRUCTIONS.md](agents/src/blackdivision/departments/trading/pilot/INSTRUCTIONS.md).
+- **Learning library**: lessons, 31 candle patterns, 22 strategies, rug pulls, brokers, courses and videos, with sources in
+  [docs/trading-sources.md](docs/trading-sources.md). It is shown in the portal only.
 - **Website as a film**: the public site is one scroll through nine 3D worlds. Every world has its own page with
   steps, prices and questions. Visitors who ask for less motion get still pictures.
 - **Dark "night operations" theme** with a light mode toggle, bottom right.

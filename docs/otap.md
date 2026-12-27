@@ -31,7 +31,7 @@ Four stages. Every change walks through all of them, in order.
 - Web: type-check, Vitest, both builds and `npm audit`.
 - Mobile: type-check, Jest and `npm audit`.
 - **Smoke:** boots the API on SQLite and the agents on the fake model with the trading loop off, writes the
-  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (23 steps).
+  company register with `blackdivision:sync-company`, then runs `scripts/smoke.py` over HTTP (25 steps).
 
 Run the smoke test yourself against local servers (API on 8000, a second API on 8001, agents on 8100):
 
@@ -96,6 +96,11 @@ Set `TRADING_ENABLED=true` in `agents/.env`, restart the agents service and let 
 - [ ] Stop the agents service for more than 10 minutes. News and Risk become empty instead of showing old values.
 - [ ] Reset asks for confirmation and brings the account back to 10,000. Only director and owner can do it.
 - [ ] After a closed trade, the P&L is lower than the price move alone: both fees are taken off.
+- [ ] Trading > Pilot: start it, wait one round (up to 5 minutes); it says in one sentence what it does. Stop it.
+- [ ] Trading > Pilot > Proefritten: a trial run ends as "klaar" within a minute or two and its report opens.
+- [ ] Trading > Tests: a test ends as "klaar"; print and copy work.
+- [ ] Trading > Leren: a lesson, a candle, a strategy and an assignment open; a video loads only after a click.
+- [ ] With only view rights on Trading there are no start, stop or settings buttons.
 
 **Look and feel**
 - [ ] Light and dark mode on every page.
@@ -165,7 +170,7 @@ Deploy:
 
 After the release:
 - [ ] Log in, open the hub, send a test chat and a test contact form.
-- [ ] Bedrijf shows 9 departments and 52 agents.
+- [ ] Bedrijf shows 9 departments and 53 agents.
 - [ ] Check `storage/logs/laravel.log` for errors.
 - [ ] Take a fresh backup.
 
